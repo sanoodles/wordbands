@@ -452,6 +452,17 @@ describe("Italian stand-ins", () => {
   });
 });
 
+// Folding takes off a mark, so only a letter Unicode does not split needs a stand-in.
+// @spec BAND-21
+describe("French stand-ins", () => {
+  it("cover every letter of the French list that Unicode does not split", () => {
+    const unsplit = new Set(rankedFr.ranked.flatMap((w) => [...w.toLowerCase()]
+      .filter((ch) => ch > "\u007f" && /\p{L}/u.test(ch) && ch.normalize("NFD") === ch)));
+    expect([...unsplit].filter((ch) => spellOut("fr", ch) === ch)).toEqual([]);
+    expect(unsplit.size).toBeGreaterThan(0);
+  });
+});
+
 // German writes `ss` for `ß` in Switzerland and wrote `ß` for `ss` before 1996. The list
 // holds each word once, in the spelling the dictionary writes.
 // @spec FILTER-15

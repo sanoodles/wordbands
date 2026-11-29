@@ -88,6 +88,10 @@ describe("lettersStoodIn", () => {
     expect(lettersStoodIn("it", "perché", "perche'")).toEqual(["é"]);
   });
 
+  it("names the ligature French oe stood in for", () => {
+    expect(lettersStoodIn("fr", "cœur", "coeur")).toEqual(["œ"]);
+  });
+
   it("names nothing in a language without stand-ins", () => {
     expect(lettersStoodIn("es", "año", "ano")).toEqual([]);
   });

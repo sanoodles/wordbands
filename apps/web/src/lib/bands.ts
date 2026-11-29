@@ -141,9 +141,11 @@ function load(
     bucket(key.slice(0, 1), i);
     if (key.length > 1) bucket(key, i);
     // A word that opens on a stand-in's letter is filed under the stand-in too:
-    // `Ärger` folds to `ar`, and `aerger` asks the `ae` bucket.
+    // `Ärger` folds to `ar`, and `aerger` asks the `ae` bucket. `œ` does not fold at all,
+    // so `œil` needs the one-letter bucket `o` as well.
     const outKey = fold(out.slice(0, 2));
-    if (outKey !== key) bucket(outKey, i);
+    if (outKey[0] !== key[0]) bucket(outKey.slice(0, 1), i);
+    if (outKey.length > 1 && outKey !== key) bucket(outKey, i);
   });
   return {
     ranked: data.ranked,

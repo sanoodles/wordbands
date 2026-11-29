@@ -300,7 +300,7 @@ To add a language: emit its levels in the defining-vocabulary repo, add it to
 | One way, not both | Folding the query too throws away what was typed: `có` would list `con` and `comer` ahead of `cómo` |
 | The exact match leads on its own spelling | The search box looks up the head of the list unasked. So `ano` opens `ano`, and `año` is one row down |
 | `ñ`, `ç` and umlauts fold too | Folding takes off whatever Unicode splits into a letter and a mark. That is also what lets `schon` reach `schön` |
-| `ß` and `œ` do not | Unicode does not split them, so `coeur` finds no `cœur`. `ß` has a stand-in, in the next section |
+| `ß`, `œ` and `æ` do not | Unicode does not split them, so folding alone leaves `coeur` short of `cœur`. Each has a stand-in, in the next section |
 | The index folds only the two letters it is keyed on, and skips ASCII | Every API route loads the six lists. Folding every word there costs about 70ms of cold start, and this about 20ms. A query then folds one letter at a time, and takes under a millisecond at worst |
 | The query is composed first | A pasted decomposed `có` would otherwise carry its accent as a letter of its own |
 | A typed `’` is read as `'` (`BAND-19`) | Phones type the curly apostrophe, and the lists write the straight one, as the build's `norm` does. `asListed` in `languages.ts` does both this and the composing, for the server and for the search box's own comparison |
@@ -313,11 +313,12 @@ To add a language: emit its levels in the defining-vocabulary repo, add it to
 
 ## Typing a letter's stand-in
 
-`BAND-18`, `BAND-20`, `FORM-7` and `FORM-8` are the rules, and `STAND_INS` in
+`BAND-18`, `BAND-20`, `BAND-21`, `FORM-7` and `FORM-8` are the rules, and `STAND_INS` in
 `languages.ts` is the table. German writes `ae`, `oe`, `ue` and `ss` where no `ä`, `ö`, `ü`
 or `ß` is to hand, and Swiss German always writes `ss`. Italian writes the vowel and an
-apostrophe for a final accented vowel: `perche'`, `citta'`. So these are spellings in use,
-not missing accents, and Enter reaches `Straße`, `für` and `perché`.
+apostrophe for a final accented vowel: `perche'`, `citta'`. French writes `oe` and `ae`
+for `œ` and `æ`, which no keyboard has. So these are spellings in use, not missing accents,
+and Enter reaches `Straße`, `für`, `perché` and `cœur`.
 
 | Detail | Why |
 | --- | --- |
@@ -332,7 +333,7 @@ not missing accents, and Enter reaches `Straße`, `für` and `perché`.
 | Two words with one spelled-out key: the more frequent wins | `ueberschuss` is `Überschuss`, not the pre-1996 `Überschuß`, and `floesse` reaches `fließen`, not `flößen` |
 | An entry spelt with a stand-in wins as typed | `masse` is `Masse`, not `Maße`. The list also holds some words in both spellings |
 | Italian's stand-ins hold for any position, though the rule is about the last letter | About 30 loanwords carry an accent inside, such as `élite`, and `e'lite` would reach it too. Nobody types that, and a position rule would cost a second kind of entry in the table |
-| `artifacts.test.ts` checks the Italian table against the list | A final accented vowel the table lacks would leave every word ending on it out of reach |
+| `artifacts.test.ts` checks the Italian and French tables against the lists | A final accented vowel the Italian table lacks would leave every word ending on it out of reach. So would a letter Unicode does not split, if the French table lacked it |
 | A respelling gets its own line, naming the letters | "Showing grüßen, which is “gruessen” written with ü and ß." `grossen` is also a form of `groß`, so it gets the base-form line |
 
 The build has the other half (`FILTER-15`): a spelling the dictionary does not write sums into

@@ -137,6 +137,19 @@ describe("GET /api/word/[word]", () => {
     expect(sara.respelt).toBeUndefined();
   });
 
+  // French writes `oe` and `ae` for `œ` and `æ`, which no keyboard has.
+  // @spec FORM-7, FORM-8
+  it("answers French oe and ae with the ligature", async () => {
+    const askFr = async (word: string) =>
+      (await wordGET(req("/api/word/x?source=fr"), { params: promise({ word }) })).json();
+    expect(await askFr("coeur")).toMatchObject({ word: "cœur", from: "coeur", respelt: true });
+    expect(await askFr("naevus")).toMatchObject({ word: "nævus", respelt: true });
+    // `sœurs` is a form of `sœur`, so the answer is its base word.
+    const soeurs = await askFr("soeurs");
+    expect(soeurs).toMatchObject({ word: "sœur", from: "soeurs" });
+    expect(soeurs.respelt).toBeUndefined();
+  });
+
   // @spec FORM-3, FORM-7
   it("keeps a word spelt with ss that is an entry as typed", async () => {
     const info = await askDe("masse");

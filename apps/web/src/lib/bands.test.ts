@@ -294,6 +294,20 @@ describe("typeahead", () => {
     expect(getSuggestions("it", "perche’")[0]).toBe("perché");
   });
 
+  // No keyboard has `œ` or `æ`, so French writes `oe` and `ae`.
+  // @spec BAND-21
+  it("matches French oe and ae to the ligature", () => {
+    expect(getSuggestions("fr", "coeur")[0]).toBe("cœur");
+    expect(getSuggestions("fr", "noe")).toContain("nœud");
+    expect(getSuggestions("fr", "naev")).toContain("nævus");
+    // The first letter of a pair that ends the query: the next key may finish it.
+    expect(getSuggestions("fr", "ranco")).toContain("rancœur");
+    // `œ` does not fold to `o`, so a word that opens on it is filed under `o` as well.
+    expect(getSuggestions("fr", "o", 100)).toContain("œil");
+    // A word written with `oe` keeps its own spelling.
+    expect(getSuggestions("fr", "moelle")[0]).toBe("moelle");
+  });
+
   // @spec BAND-18
   it("matches a typed ß only to ß", () => {
     const hits = getSuggestions("de", "straß");
