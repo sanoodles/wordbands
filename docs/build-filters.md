@@ -19,8 +19,8 @@ its commands.
 | Own-entry | — | `FILTER-3` | The lists are lemma-sorted, so plain first-wins hands a shared form to the alphabetically-first claimant. That deletes common words (it `governo` into `governare`, fr `tu` into `il`; over 100 of the top 1,000 per language) and floats the absorber into the beginner bands |
 | Dictionary gate | `dictGate` | Past rank 25,000, keep a word only if the lemma list vouches for it, or Wiktionary and the spell checker both do (`FILTER-12`) | Drops about 80 junk words per real one in the subtitle tail. Every language has it, English included |
 | List end | `LIST_END` | `BAND-16` | Every list ends at rank 50,000, where C2 ends. German's compounds would otherwise run past 190,000 |
-| Spell gate | `spellDict`, `spellVariants` | `FILTER-9` | About 1,000 to 7,000 a language. The other half of the same list — see below |
-| Other orthographies | `respell` | `FILTER-15` | A spelling the spell checker refuses sums into the one it takes with `ss` and `ß` swapped. Swiss `strasse` joins `Straße`, pre-1996 `daß` joins `dass`. See below |
+| Spell gate | `spellDict` | `FILTER-9` | About 1,000 to 7,000 a language. The other half of the same list — see below |
+| Other orthographies | `respell` | `FILTER-15` | A spelling the spell checker refuses sums into the one it takes with a pair swapped: `ss` and `ß` in German, `oe` and `œ` in French. Swiss `strasse` joins `Straße`, pre-1996 `daß` joins `dass`, and `coeur` joins `cœur`. See below |
 | Truncated stems | `spellDict`, `STEM_MIN_FORM` | `FILTER-8` | About a dozen in German and a few elsewhere, because michmech headwords German determiners on a bare stem and does not do the same to the Romance five. `jed` → `jeder`, `mehrer` → `mehrere`. A headword with a single form that is a word of its own moves to that form too: `aujourd'huie` → `aujourd'hui` |
 | Morphology | `morphology` | `FILTER-10` | Keeps German compounds past the gate. With the written source they run German past 190,000 words, which `LIST_END` cuts at 50,000. See below |
 | Personal names | `determiners`, `NAME_RANK_FLOOR` | Drop a word that meets all four tests below. Keep a place (`FILTER-14`) | About 1,000 to 4,000 a language |
@@ -219,16 +219,15 @@ vandal. Run on the head it removes `elizabeth` (frequency 5,084), `up`, `janet`,
 `squad` and `scouts` — and every one of its drops is below rank 25,000 by
 construction, which is the range anyone browses.
 
-A word is refused only when **none of the spellings its language writes it in** is a word.
-Both casings, or German's own capitalization decides vocabulary questions. Plus whatever
-`spellVariants` adds, which is French's ligature: the corpus writes `oeil`, `coeur` and
-`soeur`, the dictionary holds `œil`, `cœur` and `sœur`, and `œ` is on no keyboard. Asking about
-the ligature too keeps a few dozen French words, every one of them real, and admits no junk —
-`goes`, `moe` and `tahoe` are no more words with the ligature than without it.
+A word is refused only when **neither casing** is a word, or German's own capitalization
+decides vocabulary questions. French's ligature is settled before the gate. The corpus writes
+`oeil`, `coeur` and `soeur`, the dictionary holds `œil`, `cœur` and `sœur`, and `œ` is on no
+keyboard. `FILTER-15` sums each into its ligature spelling first, so the gate never meets
+`coeur` — see "Spellings of another orthography".
 
-The cost in German is the ~11% it takes with them: real words the dictionary lacks
-(`Viech`, `Klunker`, `rabauke`) and pre-1996 spellings (`daß`, `Haß`, `Imbiß`), which
-igerman98 is post-reform and does not carry.
+The cost in German is the ~11% it takes with them: real words the dictionary lacks, such as
+`Viech`, `Klunker` and `rabauke`. Pre-1996 spellings such as `daß` are not among them:
+`FILTER-15` sums them into the current spelling first.
 
 A spell checker cannot be the judge of a name, and neither can `names.txt`, which is where
 `NAME_RANK_FLOOR` already conceded the point. The Portuguese dictionaries hold `john`, `jack`
@@ -314,17 +313,26 @@ German itself wrote `ß` for some `ss` before 1996. The subtitles write both. Le
 `strasse` did the same for `Strass`, a rhinestone. And `Grossvater` and `bewußt` held
 entries beside `Großvater` and `bewusst`.
 
-`FILTER-15` is the rule, and `respell` names the pair. A token the spell checker refuses
+French writes `oe` for `œ`, since no keyboard has the ligature, and the subtitles write both.
+`coeur` and `cœur` held two entries, and so did about 40 other words, `œil`, `sœur` and
+`belle-sœur` among them. Each now holds one, and `cœur` rises from rank 512 to 286.
+
+`FILTER-15` is the rule, and `respell` names the pairs. A token the spell checker refuses
 moves its counts to a spelling with `ss` and `ß` swapped, if the checker takes that one.
 The lemma list's headwords move the same way, since it heads `blasse` and `blassen` under
 `blaß`.
 
 | Detail | Why |
 | --- | --- |
-| The spell checker decides, not the pair alone | It takes both `Busse` and `Buße`, and both `Masse` and `Maße`, so none of them moves. Each is a word |
-| The spelling moved into must be written at least as often | A respelling is the rarer way to write a word. The subtitles write the name `Russ` nearly five times as often as `Ruß`, and moving it lifted `Ruß` about 12,000 places |
+| The spell checker decides, not the pair alone | It takes both `Busse` and `Buße`, and both `Masse` and `Maße`, so none of them moves. Each is a word. French `moelle` and `coexister` are written with `oe`, and stay |
+| In German, the spelling moved into must be written at least as often (`rarer`) | A respelling is the rarer way to write a German word. The subtitles write the name `Russ` nearly five times as often as `Ruß`, and moving it lifted `Ruß` about 12,000 places |
+| Not in French | No keyboard has `œ`, so `belle-soeur` and `écoeurant` are written more often than their ligature spellings. Held to `rarer`, they stay apart, and the spell gate drops them with their counts. `belle-sœur` then falls from rank 6,941 to 10,276 |
 | The check also stops a wrong turn of the checker's | It refuses the current `Gutenachtkuss` and takes the old `Gutenachtkuß`. The old one is hardly written, so nothing moves |
 | It runs before the merge | A respelt form then counts for its own word. Run after, `grosse` would already sit under `Gros` |
+
+| Measured and rejected | Why not |
+| --- | --- |
+| French `ae` for `æ` | French writes `supernovae`, `personae` and `ex aequo`, though its checker takes only the ligature. The pair also moved the bare token `ae` and the name `Laetitia` |
 
 | Known cost | Detail |
 | --- | --- |

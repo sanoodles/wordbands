@@ -325,7 +325,7 @@ describe("the defining view", () => {
       getBandSummary(lang, "defining").find((b) => b.key === "none")?.count;
     expect(none("pt")).toBe(9081);
     expect(none("it")).toBe(5992);
-    expect(none("fr")).toBe(898);
+    expect(none("fr")).toBe(896);
     expect(none("es")).toBe(8786);
     expect(none("de")).toBe(6322);
     expect(none("en")).toBe(1130);
@@ -343,7 +343,7 @@ describe("the defining view", () => {
     expect(getDefiningPoints("pt").levelCount).toBe(7);
     expect(getDefiningPoints("fr").levelCount).toBe(14);
     expect(getDefiningPoints("en").levelCount).toBe(20);
-    expect(getBand("fr", "defining", "D14")!.words).toHaveLength(23781);
+    expect(getBand("fr", "defining", "D14")!.words).toHaveLength(23773);
     expect(getBand("fr", "defining", "D15")).toBeNull();
     expect(getBand("pt", "defining", "D8")).toBeNull();
     expect(getBand("en", "defining", "D20")!.words).toHaveLength(21150);
@@ -387,8 +387,8 @@ describe("the defining view", () => {
     expect(getWord("en", "be")?.defining?.key).toBe("D1");
     expect(getWord("en", "anymore")?.defining?.key).toBe("none");
     // The dictionary spells it only with the ligature, so the other spelling takes its level.
-    expect(getWord("fr", "coeur")?.defining?.key).toBe(getWord("fr", "cœur")?.defining?.key);
-    expect(getWord("fr", "oeil")?.defining?.key).toBe("D4");
+    expect(getWord("fr", "caecum")?.defining?.key).toBe(getWord("fr", "cæcum")?.defining?.key);
+    expect(getWord("fr", "œil")?.defining?.key).toBe("D3");
   });
 
   // The Spanish Wiktionary's page for `proliferar` numbers two senses and leaves both
@@ -429,8 +429,8 @@ describe("the defining view", () => {
     expect(levelled("pt")).toHaveLength(35271);
     expect(getDefiningPoints("it").words).toHaveLength(41425);
     expect(levelled("it")).toHaveLength(35433);
-    expect(getDefiningPoints("fr").words).toHaveLength(48567);
-    expect(levelled("fr")).toHaveLength(47669);
+    expect(getDefiningPoints("fr").words).toHaveLength(48535);
+    expect(levelled("fr")).toHaveLength(47639);
     expect(getDefiningPoints("en").words).toHaveLength(50000);
     expect(levelled("en")).toHaveLength(48870);
   });

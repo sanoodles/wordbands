@@ -189,11 +189,11 @@ describe("spell gate", () => {
       "celular"]) expect(held("pt", w), w).toBe(true);
   });
 
-  // French writes "coeur" where its dictionary holds "cœur", and the ligature is on no
-  // keyboard. Refusing a word only when no spelling of it is a word is what keeps them.
-  it("keeps a spelling the checker takes only in its other form", () => {
-    for (const w of ["oeil", "coeur", "soeur", "oeuvre", "manoeuvre", "foetus"]) {
-      expect(held("fr", w), w).toBe(true);
+  // The list keys a word in lowercase, and the dictionary capitalizes German nouns.
+  // Refusing a word only when both casings are refused is what keeps them.
+  it("keeps a word the checker takes in only one casing", () => {
+    for (const w of ["Regierung", "Gletscher", "Klempner", "Zahnbürste", "Schwiegermutter"]) {
+      expect(held("de", w), w).toBe(true);
     }
   });
 });
@@ -478,6 +478,28 @@ describe("spellings of another orthography", () => {
     expect(await resolveForm("de", "busse")).toBe("bus");
     expect(held("de", "buße")).toBe(true);
     expect(held("de", "masse")).toBe(true);
+  });
+
+  // No keyboard has `œ`, so the subtitles write `coeur` beside `cœur`.
+  it("holds a French word once, with its ligature", () => {
+    // `belle-soeur` is written more often than `belle-sœur`, which would hold it back in German.
+    for (const [other, word] of [["coeur", "cœur"], ["oeil", "œil"], ["soeur", "sœur"], ["belle-soeur", "belle-sœur"]]) {
+      expect(held("fr", other!), other).toBe(false);
+      expect(held("fr", word!), word).toBe(true);
+    }
+    expect(getWord("fr", "cœur")!.rank).toBeLessThan(400);
+    // Its counts are the other spelling's too: the gate would drop `belle-soeur` alone.
+    expect(getWord("fr", "belle-sœur")!.rank).toBeLessThan(8000);
+  });
+
+  // `moelle` and `coexister` are written with `oe`, and the checker refuses `mœlle`.
+  it("leaves a French word written with oe as it is", () => {
+    for (const w of ["moelle", "coexister"]) expect(held("fr", w), w).toBe(true);
+  });
+
+  // French writes `caecum` and `supernovae`, though its checker takes only `æ`.
+  it("leaves French ae alone", () => {
+    expect(held("fr", "caecum")).toBe(true);
   });
 
   // The subtitles write the name `Russ` more often than `Ruß`, soot.

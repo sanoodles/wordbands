@@ -152,13 +152,13 @@ re-runs the build.
 | FILTER-6 | Display casing is measured mid-sentence, not ruled: German nouns and proper nouns are capitalized, weekdays and months are not |
 | FILTER-7 | A word measured lowercase mid-sentence is stored lowercase, in every language |
 | FILTER-8 | A lemma headword that is not a word of the language holds no entry; its frequency sits under the form that is written |
-| FILTER-9 | Below the dictionary gate, a list holds no word its language's own spell checker rejects in every spelling that language writes |
+| FILTER-9 | Below the dictionary gate, a list holds no word its language's own spell checker rejects both lowercase and capitalized |
 | FILTER-10 | Past the dictionary gate, German keeps a word its own compounding or derivation accounts for, and still drops what the corpus tail is made of |
 | FILTER-11 | A word ranks by the mean of its frequency in the subtitles and its frequency in wordfreq. A proper noun, an abbreviation and a hyphenated word rank by their subtitle frequency alone |
 | FILTER-12 | Past rank 25,000, the list can keep a word that the lemma list lacks. It keeps the word when the language's own Wiktionary holds it and the spell checker accepts it |
 | FILTER-13 | The lemma list lacks some inflected forms. Such a form merges into the lemma that Wiktionary files it under, where Wiktionary names exactly one. A form that Wiktionary also files as a lemma keeps its own entry |
 | FILTER-14 | Wiktionary filing a surname as an ordinary word does not save it from the name filter. A country or a continent is never dropped as a name. Nor is a place that Wiktionary never files as a person |
-| FILTER-15 | In German, a spelling the spell checker refuses holds no entry when it accepts the word with `ss` and `ß` swapped. Its frequency sits under that spelling, if that one is written at least as often |
+| FILTER-15 | A spelling the spell checker refuses holds no entry when the checker accepts it with a pair swapped. The pairs are German `ss` and `ß`, and French `oe` and `œ`. Its frequency sits under the accepted spelling. In German, that spelling must be written at least as often |
 
 ## FORM — looking a word up by an inflected form
 

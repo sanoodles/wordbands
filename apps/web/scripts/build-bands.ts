@@ -250,13 +250,12 @@ function hunspellRefuses(asked: string[], dictBase: string | string[]): Set<stri
  * refuses it and takes a spelling with one side of a `respell` pair swapped for the other:
  * Swiss `strasse` -> `straße`, pre-1996 `daß` -> `dass`. Both spellings of `Busse` and
  * `Buße` are words, so neither moves. Of several such spellings, the more frequent wins.
- * A token moves only into a spelling written at least as often, since a respelling is the
- * rarer way to write a word: the subtitles write the name `Russ` more often than `Ruß`.
+ * With `rarer`, a token moves only into a spelling written at least as often.
  * @spec FILTER-15
  */
 function respellings(
   tokens: Iterable<string>,
-  pairs: [string, string][],
+  { pairs, rarer }: { pairs: [string, string][]; rarer: boolean },
   dictBase: string | string[],
   pm: (w: string) => number,
 ): Map<string, string> {
@@ -287,7 +286,7 @@ function respellings(
     const taken = alts.filter((a) => !refused.has(a));
     if (!taken.length) continue;
     const to = taken.reduce((x, y) => (pm(y) > pm(x) ? y : x));
-    if (pm(to) >= pm(t)) moves.set(t, to);
+    if (!rarer || pm(to) >= pm(t)) moves.set(t, to);
   }
   return moves;
 }
@@ -364,19 +363,16 @@ interface LangConfig {
    */
   spellDict?: string | string[];
   /**
-   * Further spellings of a word to ask the checker about, as literal replacements. French
-   * writes "coeur" where its dictionary holds "cœur", and the ligature is on no keyboard,
-   * so without this the gate takes "oeil", "coeur" and "soeur" with it. Same trade as the
-   * two casings: a word is refused only when none of the spellings the language writes it
-   * in is a word.
-   */
-  spellVariants?: [string, string][];
-  /**
    * Pairs of letters one spelling of the language writes for the other: German `ss` for
-   * `ß`, in Switzerland and before 1996. A token the spell checker refuses moves its counts
-   * to the spelling it takes with the pair swapped (`respellings`).
+   * `ß`, in Switzerland and before 1996, and French `oe` for `œ`, which no keyboard has. A
+   * token the spell checker refuses moves its counts to the spelling it takes with the pair
+   * swapped (`respellings`).
+   *
+   * `rarer` holds a token back unless the spelling it moves into is written at least as
+   * often. German's other spellings are the rarer ones, so the name `Russ` stays out of
+   * `Ruß`. French's need not be: `belle-soeur` is written more often than `belle-sœur`.
    */
-  respell?: [string, string][];
+  respell?: { pairs: [string, string][]; rarer: boolean };
   /**
    * Word-formation this language spells inside a single word, for `vouchMorphology`:
    * the linking morphemes a compound joins with, and the prefixes and suffixes a
@@ -431,7 +427,9 @@ const LANGS: Record<string, LangConfig> = {
     lemmaFile: "lemma-fr.txt",
     dictGate: DICT_GATE,
     spellDict: "fr",
-    spellVariants: [["oe", "œ"]],
+    // Not `ae` for `æ`: French writes `supernovae` and `personae`, though its checker takes
+    // only the ligature.
+    respell: { pairs: [["oe", "œ"]], rarer: false },
     singleLetterOk: new Set(["à", "a", "y"]),
     fragments: new Set(["sync"]),
     spotChecks: ["de", "être", "eau", "gouvernement", "philosophie", "entropie"],
@@ -458,7 +456,7 @@ const LANGS: Record<string, LangConfig> = {
     lemmaFile: "lemma-de.txt",
     dictGate: DICT_GATE,
     spellDict: "de_DE_frami",
-    respell: [["ss", "ß"]],
+    respell: { pairs: [["ss", "ß"]], rarer: true },
     morphology: {
       links: ["", "s", "es", "n", "en", "er", "e", "ns"],
       prefixes: ["ver", "be", "ent", "er", "zer", "ab", "an", "auf", "aus", "ein",
@@ -736,7 +734,6 @@ function stemRepairs(
   loneTarget: (head: string, form: string) => string | null,
   corpus: Map<string, CorpusStat>,
   dictBase: string | string[],
-  variants?: [string, string][],
 ): Map<string, string> {
   const seen = (w: string) => corpus.get(w)?.tot ?? 0;
   const candidates = new Map<string, string>();
@@ -756,7 +753,7 @@ function stemRepairs(
   // adjective is nearly always written declined: bare "afrikanisch" occurs twice in a
   // million sentences, where "jed" occurs three times. Only a dictionary separates them,
   // so a headword is repaired only when the dictionary says it is not a word.
-  const notWords = spellRejects([...candidates.keys()], dictBase, variants);
+  const notWords = spellRejects([...candidates.keys()], dictBase);
   return new Map([...candidates].filter(([head]) => notWords.has(head)));
 }
 
@@ -769,18 +766,13 @@ function stemRepairs(
  * spared and untranslated English, which is exactly what the checker knows is not the
  * language. So the two gates split the list between them at the same rank.
  *
- * A word is refused only when none of the spellings its language writes it in is a word:
- * both casings, since the dictionary capitalizes nouns and a checker takes any word
- * capitalized the way a sentence would, plus whatever `spellVariants` adds. Without that
- * the orthography decides vocabulary questions — German's capitalization, French's
- * ligature.
+ * A word is refused only when neither casing is a word, since the dictionary capitalizes
+ * nouns and a checker takes any word capitalized the way a sentence would. Without that,
+ * German's capitalization would decide vocabulary questions. French's ligature is settled
+ * before the gate: `respellings` sums `coeur` into `cœur`.
  * @spec FILTER-9
  */
-function spellRejects(
-  words: string[],
-  dictBase: string | string[],
-  variants: [string, string][] = [],
-): Set<string> {
+function spellRejects(words: string[], dictBase: string | string[]): Set<string> {
   const bases = [dictBase].flat();
   for (const base of bases) {
     for (const ext of [".dic", ".aff"]) {
@@ -801,22 +793,18 @@ function spellRejects(
     // ENOENT here is the binary missing, which is a broken toolchain rather than a
     // language with nothing to check — say so instead of silently keeping every word.
     if (r.error) throw new Error(`hunspell could not run: ${r.error.message}`);
-    // It echoes the spelling it was given, so a variant's answer is read back by position
-    // rather than by name: "cœur" comes back as "cœur", and the word asked about is "coeur".
+    // It echoes the spelling it was given, so a casing's answer is read back by position.
     const bad = new Set(r.stdout.split(/\r?\n/).filter(Boolean));
     return new Set(words.filter((w, i) => bad.has(asked[i]!)));
   };
-  const spellings = [(w: string) => w, ...variants.map(([from, to]) => (w: string) => w.replaceAll(from, to))];
   const casings = [(w: string) => w, (w: string) => w.charAt(0).toUpperCase() + w.slice(1)];
-  // Refused only where every spelling was refused, so the answers intersect.
+  // Refused only where both casings were refused, so the answers intersect.
   let refused: Set<string> | undefined;
-  for (const spelling of spellings) {
-    for (const casing of casings) {
-      const bad = ask((w) => casing(spelling(w.toLowerCase())));
-      const seen = refused;
-      refused = seen ? new Set([...bad].filter((w) => seen.has(w))) : bad;
-      if (refused.size === 0) return refused;
-    }
+  for (const casing of casings) {
+    const bad = ask((w) => casing(w.toLowerCase()));
+    const seen = refused;
+    refused = seen ? new Set([...bad].filter((w) => seen.has(w))) : bad;
+    if (refused.size === 0) return refused;
   }
   return refused ?? new Set<string>();
 }
@@ -1124,7 +1112,7 @@ function buildLang(cfg: LangConfig) {
   // to say which spellings are words, and the merge needs the repair.
   const cased = cfg.casingFile ? buildCasing(pairs, corpus) : null;
   const repairs = cased && cfg.spellDict
-    ? stemRepairs(formsOf, loneTarget, cased.corpus, cfg.spellDict, cfg.spellVariants)
+    ? stemRepairs(formsOf, loneTarget, cased.corpus, cfg.spellDict)
     : new Map<string, string>();
 
   // The lemma list heads some words in a spelling its language no longer writes: `blaß`
@@ -1211,7 +1199,7 @@ function buildLang(cfg: LangConfig) {
   // the checker; English has no dictionary gate and still has a head worth cleaning.
   const spellGate = Math.min(gate, DICT_GATE);
   const misspelt = cfg.spellDict
-    ? spellRejects(namedKeys.slice(0, spellGate), cfg.spellDict, cfg.spellVariants)
+    ? spellRejects(namedKeys.slice(0, spellGate), cfg.spellDict)
     : new Set<string>();
   // @spec FILTER-10
   // Past the gate the lemma list is not the only judge: a word the language's own
@@ -1225,7 +1213,7 @@ function buildLang(cfg: LangConfig) {
   // `bucailles` makes `bucaille` a lemma, and would otherwise spare it the check.
   const byWiktionary = (w: string) => !listed.has(w) && (known(w) || wiktHeads.has(w));
   const wiktOnly = namedKeys.filter((w, i) => i >= gate && !vouch(w) && byWiktionary(w));
-  const wiktRefused = cfg.spellDict ? spellRejects(wiktOnly, cfg.spellDict, cfg.spellVariants) : new Set(wiktOnly);
+  const wiktRefused = cfg.spellDict ? spellRejects(wiktOnly, cfg.spellDict) : new Set(wiktOnly);
   const kept = (w: string) => listed.has(w) || vouch(w) || (byWiktionary(w) && !wiktRefused.has(w));
   // @spec BAND-16
   const keptKeys = namedKeys.filter((w, i) => (i < gate ? !misspelt.has(w) : kept(w))).slice(0, LIST_END);
