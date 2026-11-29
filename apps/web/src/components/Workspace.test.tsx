@@ -266,7 +266,7 @@ describe("Workspace", () => {
     await user.type(box, "cordon{Enter}");
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent('"cordon" is not in this dictionary. Did you mean cordón?');
+    expect(alert).toHaveTextContent('"cordon" is not in the English word list. Did you mean cordón?');
     await waitFor(() => expect(box).toHaveAttribute("aria-invalid", "true"));
     expect(box.getAttribute("aria-describedby")).toContain(alert.id);
 
@@ -285,7 +285,7 @@ describe("Workspace", () => {
     await user.clear(box);
     await user.type(box, "missing{Enter}");
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent('"missing" is not in this dictionary');
+    expect(alert).toHaveTextContent('"missing" is not in the English word list');
     expect(within(alert).queryByRole("button")).not.toBeInTheDocument();
   });
 
@@ -377,7 +377,7 @@ describe("Workspace", () => {
       await user.type(field(), "schmett");
 
       await pick(user, /Deutsch/);
-      expect(await screen.findByRole("alert")).toHaveTextContent('"schmett" is not in this dictionary');
+      expect(await screen.findByRole("alert")).toHaveTextContent('"schmett" is not in the German word list');
       expect(field().value).toBe("schmett");
       await waitFor(() => expect(field()).toHaveFocus());
       // The caret, not a selection: the next keystroke must not erase the word.
@@ -966,7 +966,7 @@ describe("Workspace", () => {
     await user.clear(input);
     await user.type(input, "missing{Enter}");
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/not in this dictionary/i);
+    expect(alert).toHaveTextContent(/not in the English word list/i);
   });
 
   // The field is rewritten to the word that was found, so without this the typed word

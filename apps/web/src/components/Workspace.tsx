@@ -476,7 +476,7 @@ export default function Workspace({
           return;
         }
         if (!res.ok) {
-          setError(`"${term}" is not in this dictionary`);
+          setError(`"${term}" is not in the ${englishName(source)} word list`);
           const near = await nearestWord(term, source);
           if (id === lookups.current) setNearMatch(near);
           return;
