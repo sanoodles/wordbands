@@ -782,7 +782,7 @@ export default function Workspace({
               )}
             </p>
           )}
-          {/* @spec FORM-5, FORM-6
+          {/* @spec FORM-5, FORM-6, FORM-8
               The field is rewritten to the word that was found, so without this the
               typed word would simply vanish. It also keeps a wrong redirect legible as
               a redirect: the lemma lists lump some pronouns, so es "para" answers
@@ -799,8 +799,18 @@ export default function Workspace({
             {!error && info?.from && (
               <span className="tw-mt-3 tw-block tw-body-medium tw-text-weak">
                 {/* The two words are the source language inside an English sentence. */}
-                Showing <b lang={source}>{info.word}</b>, the base form of{" "}
-                “<span lang={source}>{info.from}</span>”.
+                {info.eszett ? (
+                  <>
+                    Showing <b lang={source}>{info.word}</b>, which is “
+                    <span lang={source}>{info.from}</span>” written with{" "}
+                    <span lang={source}>ß</span>.
+                  </>
+                ) : (
+                  <>
+                    Showing <b lang={source}>{info.word}</b>, the base form of{" "}
+                    “<span lang={source}>{info.from}</span>”.
+                  </>
+                )}
               </span>
             )}
           </p>

@@ -60,6 +60,38 @@ describe("GET /api/word/[word]", () => {
     expect((await res.json()).from).toBeUndefined();
   });
 
+  const askDe = async (word: string) =>
+    (await wordGET(req("/api/word/x?source=de"), { params: promise({ word }) })).json();
+
+  // @spec FORM-7, FORM-8
+  it("answers ss written for ß with the ß spelling, and says so", async () => {
+    expect(await askDe("gross")).toMatchObject({ word: "groß", from: "gross", eszett: true });
+  });
+
+  // `strasse` is also a plural of `Strass`, rhinestone. `busse` could be `Buße`, penance.
+  // @spec FORM-7, FORM-8
+  it("answers with the more frequent word when a form and the ß spelling disagree", async () => {
+    expect(await askDe("strasse")).toMatchObject({ word: "Straße", from: "strasse", eszett: true });
+    const bus = await askDe("busse");
+    expect(bus).toMatchObject({ word: "Bus", from: "busse" });
+    expect(bus.eszett).toBeUndefined();
+  });
+
+  // The ß spelling `großen` is itself a form, of `groß`. The form list alone gives `Gros`.
+  // @spec FORM-7, FORM-8
+  it("follows the ß spelling through the form list, and calls the answer a base form", async () => {
+    const info = await askDe("grossen");
+    expect(info).toMatchObject({ word: "groß", from: "grossen" });
+    expect(info.eszett).toBeUndefined();
+  });
+
+  // @spec FORM-3, FORM-7
+  it("keeps a word spelt with ss that is an entry as typed", async () => {
+    const info = await askDe("masse");
+    expect(info.word).toBe("Masse");
+    expect(info.from).toBeUndefined();
+  });
+
   // Next decodes the param before the handler sees it, so a decode here would be a second
   // one — and would throw on anything holding a stray percent.
   // @spec ROUTE-7

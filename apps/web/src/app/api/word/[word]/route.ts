@@ -1,4 +1,4 @@
-import { getWord, resolveForm } from "@/lib/bands";
+import { getWord, resolveMiss } from "@/lib/bands";
 import { DEFAULT_SOURCE, isSourceLang } from "@/lib/languages";
 import { keptAtCdn } from "@/lib/cdn";
 
@@ -17,11 +17,15 @@ export async function GET(
   const asked = word.toLowerCase();
   const info = getWord(source, asked);
   if (info) return Response.json(info, { headers: keptAtCdn() });
-  // @spec FORM-4
-  // Only on a miss: an inflected form answers with the word it belongs to, named as such.
-  const base = await resolveForm(source, asked);
-  const resolved = base === null ? null : getWord(source, base);
+  // @spec FORM-4, FORM-7
+  // Only on a miss: an inflected form, or `ss` written for `ß`, answers with the word it
+  // stands for, named as such.
+  const found = await resolveMiss(source, asked);
+  const resolved = found === null ? null : getWord(source, found.word);
   return resolved
-    ? Response.json({ ...resolved, from: asked }, { headers: keptAtCdn() })
+    ? Response.json(
+        { ...resolved, from: asked, ...(found!.eszett ? { eszett: true } : {}) },
+        { headers: keptAtCdn() },
+      )
     : new Response("not found", { status: 404, headers: keptAtCdn() });
 }

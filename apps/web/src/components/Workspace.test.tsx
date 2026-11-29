@@ -68,8 +68,10 @@ function mockFetch(levels?: Record<string, Level>) {
         return new Response("no", { status: 404 });
       }
       // An inflected form answers with its base word, and says which form was asked for.
-      const redirect = word === "branched";
-      const display = redirect ? "branch" : DISPLAY[word] ?? word;
+      // `ss` written for `ß` answers with the ß spelling, and says so.
+      const eszett = word === "strasse";
+      const redirect = word === "branched" || eszett;
+      const display = word === "branched" ? "branch" : eszett ? "Straße" : DISPLAY[word] ?? word;
       return new Response(
         JSON.stringify({
           word: display,
@@ -78,6 +80,7 @@ function mockFetch(levels?: Record<string, Level>) {
           freq: { key: "1", label: "Top 1,000" },
           cefr: { key: "A1", label: "A1 · Beginner" },
           ...(redirect ? { from: word } : {}),
+          ...(eszett ? { eszett: true } : {}),
         }),
         { status: 200 },
       );
@@ -982,6 +985,20 @@ describe("Workspace", () => {
     await user.type(input, "branched{Enter}");
     await screen.findByText(/base form of/i);
     expect(screen.getByText(/base form of/i)).toHaveTextContent(/branch.*branched/);
+  });
+
+  // @spec FORM-8
+  it("says the word it shows is the one typed, written with ß", async () => {
+    const user = userEvent.setup();
+    render(<Workspace />);
+    await screen.findByRole("region", { name: /meaning of water/i });
+
+    const input = screen.getByRole("combobox", { name: /look up a word/i });
+    await user.clear(input);
+    await user.type(input, "strasse{Enter}");
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("Showing Straße, which is “strasse” written with ß."),
+    );
   });
 
   it("says nothing of the sort for a word found as typed", async () => {

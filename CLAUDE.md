@@ -300,7 +300,7 @@ To add a language: emit its levels in the defining-vocabulary repo, add it to
 | One way, not both | Folding the query too throws away what was typed: `có` would list `con` and `comer` ahead of `cómo` |
 | The exact match leads on its own spelling | The search box looks up the head of the list unasked. So `ano` opens `ano`, and `año` is one row down |
 | `ñ`, `ç` and umlauts fold too | Folding takes off whatever Unicode splits into a letter and a mark. That is also what lets `schon` reach `schön` |
-| `ß` and `œ` do not | Unicode does not split them, so `strasse` finds no `Straße` and `coeur` no `cœur` |
+| `ß` and `œ` do not | Unicode does not split them, so `coeur` finds no `cœur`. `ß` has a rule of its own, in the next section |
 | The index folds only the two letters it is keyed on, and skips ASCII | Every API route loads the six lists. Folding every word there costs about 70ms of cold start, and this about 20ms. A query then folds one letter at a time, 0.2ms at worst |
 | The query is composed first | A pasted decomposed `có` would otherwise carry its accent as a letter of its own |
 | Enter does not fold | `/api/word` looks up the spelling as typed, so `cordon` answers 404 |
@@ -309,6 +309,26 @@ To add a language: emit its levels in the defining-vocabulary repo, add it to
 | Known cost | Detail |
 | --- | --- |
 | The spell gate is what keeps a misspelling out of the list | The fold reaches every entry whose accents come off to the query, so an accentless duplicate would sit beside the real word. pt `nao` lists `não` and its two compounds, not `näo` `nâo` `năo` `náo` `nào` — and it is the gate holding that, not the fold |
+
+## Typing ss for ß
+
+`BAND-18`, `FORM-7` and `FORM-8` are the rules. German writes `ss` where no `ß` is to hand,
+and Swiss German always does. So `strasse` is a correct spelling, not a missing accent, and
+Enter reaches `Straße`.
+
+| Detail | Why |
+| --- | --- |
+| Enter reads `ss` as `ß`, though it does not fold accents | `cordon` is a misspelling, and the miss offers `cordón` back. `strasse` is how a Swiss reader writes the word |
+| The search box still looks a word up unasked only on its exact spelling | The head of the list is the wrong answer for `busse`. The list holds only `büßen` and `Buße`, and the reader means buses |
+| An `s` that ends the query matches `ß` | The next key may be the second `s`. Without this, `Straße` leaves the list at `stras` and comes back at `strasse` |
+| When a form and the `ß` spelling both answer, the more frequent word wins | The form list takes `strasse` to `Strass`, a rhinestone, and `grossen` to `Gros`. The `ß` spelling takes `busse` to `Buße`. Frequency picks the right word in every such clash the German list holds |
+| This is not the tiebreak the next section rejects | That one chooses between two base words of one form. This one chooses between a form and a respelling |
+| An entry spelt with `ss` wins as typed | `masse` is `Masse`, not `Maße`. The list also holds some words in both spellings |
+| A respelling gets its own line | "Showing Straße, which is “strasse” written with ß." `grossen` is also a form of `groß`, so it gets the base-form line |
+
+| Known cost | Detail |
+| --- | --- |
+| The build sums some `ss` spellings onto the wrong word | `Gros` takes the counts of `grosse`, `grossen` and `grosses`, and `Strass` takes those of `strasse`. Both then rank far above their own use. Some words are listed in both spellings, such as `Großvater` and `Grossvater`. The fix belongs to the merge, and a new German list needs its defining levels emitted again |
 
 ## Looking a word up by an inflected form
 

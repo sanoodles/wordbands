@@ -33,11 +33,13 @@ export interface WordBands {
   cefr: BandRef;
   defining: BandRef;
   /**
-   * The inflected form asked for, when the answer is its base word — "branched" on the
-   * card for "branch". Absent when the word was found as typed, so its presence is what
-   * says a redirect happened and the card should say so rather than swap words silently.
+   * The word asked for, when the answer is another — "branched" on the card for "branch".
+   * Absent when the word was found as typed, so its presence is what says a redirect
+   * happened and the card should say so rather than swap words silently.
    */
   from?: string;
+  /** Set when the answer is `from` written with `ß` ("Straße" for "strasse"), not its base word. */
+  eszett?: true;
 }
 
 /** One band with its size — the browser's tabs/rail for a view. */

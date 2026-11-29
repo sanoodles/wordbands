@@ -103,11 +103,16 @@ interface LangData {
   variants: Record<string, string[]>;
   /** 1- and 2-char prefix, lowercased and folded -> `ranked` indices, frequency order. */
   byPrefix: Map<string, number[]>;
+  /** A word with `ß`, keyed on its `ss` spelling ("strasse" -> "straße"). */
+  eszett: Map<string, string>;
   defining: DefiningData;
 }
 
 // Takes the diacritics off: "córdoba" -> "cordoba".
 const fold = (s: string) => (/\P{ASCII}/u.test(s) ? s.normalize("NFD").replace(/\p{M}/gu, "") : s);
+
+// German writes `ss` where no `ß` is to hand, and Swiss German always does.
+const ssSpelling = (s: string) => s.replaceAll("ß", "ss");
 
 // `ranked` may carry display casing (e.g. German "Wasser"); lookups key on lowercase.
 function load(
@@ -121,6 +126,7 @@ function load(
 ): LangData {
   const rankOf = new Map<string, number>();
   const byPrefix = new Map<string, number[]>();
+  const eszett = new Map<string, string>();
   const bucket = (key: string, i: number) => {
     const b = byPrefix.get(key);
     if (b) b.push(i);
@@ -129,6 +135,7 @@ function load(
   data.ranked.forEach((w, i) => {
     const l = w.toLowerCase();
     rankOf.set(l, i + 1);
+    if (l.includes("ß")) eszett.set(ssSpelling(l), l);
     const key = fold(l.slice(0, 2));
     // Filled in frequency order, so a bucket already ranks its own candidates.
     bucket(key.slice(0, 1), i);
@@ -141,6 +148,7 @@ function load(
     rankOf,
     variants: data.variants ?? {},
     byPrefix,
+    eszett,
     defining: loadDefining(data.ranked, defining),
   };
 }
@@ -199,7 +207,30 @@ const FORMS: Record<SourceLang, () => Promise<{ default: Record<string, string> 
   pt: () => import("../../data/forms.pt.json"),
   it: () => import("../../data/forms.it.json"),
 };
-const formsCache = new Map<SourceLang, Map<string, string>>();
+interface Forms {
+  /** Form -> the indexed word it belongs to. */
+  base: Map<string, string>;
+  /** A form with `ß`, keyed on its `ss` spelling -> the indexed word it belongs to. */
+  eszett: Map<string, string>;
+}
+const formsCache = new Map<SourceLang, Forms>();
+
+async function formsOf(source: SourceLang): Promise<Forms> {
+  let forms = formsCache.get(source);
+  if (!forms) {
+    // A Map, not the parsed object it arrives as: this is the one lookup keyed directly
+    // on caller input, and a plain object answers "__proto__" and "constructor" with
+    // inherited members that the caller would then take for a word.
+    const base = new Map(Object.entries((await FORMS[source]()).default));
+    const eszett = new Map<string, string>();
+    for (const [form, word] of base) {
+      if (form.includes("ß")) eszett.set(ssSpelling(form), word);
+    }
+    forms = { base, eszett };
+    formsCache.set(source, forms);
+  }
+  return forms;
+}
 
 /**
  * The indexed word an inflected form belongs to, or null. The build merges every
@@ -208,15 +239,38 @@ const formsCache = new Map<SourceLang, Map<string, string>>();
  * @spec FORM-4
  */
 export async function resolveForm(source: SourceLang, word: string): Promise<string | null> {
-  let map = formsCache.get(source);
-  if (!map) {
-    // A Map, not the parsed object it arrives as: this is the one lookup keyed directly
-    // on caller input, and a plain object answers "__proto__" and "constructor" with
-    // inherited members that the caller would then take for a word.
-    map = new Map(Object.entries((await FORMS[source]()).default));
-    formsCache.set(source, map);
-  }
-  return map.get(word.toLowerCase()) ?? null;
+  return (await formsOf(source)).base.get(word.toLowerCase()) ?? null;
+}
+
+/** The word a missed lookup answers with, and whether it is the typed word written with `ß`. */
+export interface Resolved {
+  word: string;
+  eszett: boolean;
+}
+
+/**
+ * What a word that is not an entry as typed answers with: the word its form belongs to, or
+ * the word its `ss` spelling of `ß` reaches. When both answer, the more frequent word wins.
+ * `strasse` is a plural of `Strass`, but means `Straße`. `busse` could be `Buße`, but means
+ * buses. The form list alone would take `grossen` to `Gros`.
+ * @spec FORM-4, FORM-7
+ */
+export async function resolveMiss(source: SourceLang, word: string): Promise<Resolved | null> {
+  const d = REGISTRY[source];
+  const asked = word.toLowerCase();
+  const forms = await formsOf(source);
+  const form = forms.base.get(asked);
+  const entry = d.eszett.get(asked);
+  const viaForm = forms.eszett.get(asked);
+  const respelt: Resolved | null = entry
+    ? { word: entry, eszett: true }
+    : viaForm
+      ? { word: viaForm, eszett: false }
+      : null;
+  const rank = (w: string) => d.rankOf.get(w.toLowerCase())!;
+  if (form === undefined) return respelt;
+  if (respelt && rank(respelt.word) < rank(form)) return respelt;
+  return { word: form, eszett: false };
 }
 
 /**
@@ -380,10 +434,17 @@ export function getBand(source: SourceLang, view: BandView, key: string): Band |
 }
 
 // A letter typed without a diacritic also matches it with one; a typed diacritic must match.
+// A typed `ss` also matches `ß`, and so does the `s` a query ends on, since the next key
+// may be the second one.
 function matchesPrefix(word: string, prefix: string): boolean {
-  if (word.length < prefix.length) return false;
-  for (let k = 0; k < prefix.length; k++) {
-    if (prefix[k] !== word[k] && prefix[k] !== fold(word[k]!)) return false;
+  let k = 0;
+  for (let j = 0; j < prefix.length; j++, k++) {
+    const w = word[k];
+    if (w === undefined) return false;
+    if (prefix[j] === w || prefix[j] === fold(w)) continue;
+    if (w !== "ß" || prefix[j] !== "s") return false;
+    if (prefix[j + 1] === "s") j++;
+    else if (j + 1 < prefix.length) return false;
   }
   return true;
 }
@@ -394,7 +455,7 @@ function matchesPrefix(word: string, prefix: string): boolean {
  * it past `limit` — "ban" trails bank, band, bang, banana, bandit and banker — and
  * the search box reads the head of this list to decide whether what was typed is
  * itself a word, and so worth looking up unasked.
- * @spec BAND-10, BAND-14
+ * @spec BAND-10, BAND-14, BAND-18
  */
 export function getSuggestions(source: SourceLang, prefix: string, limit = 8): string[] {
   // Composed, so a typed diacritic is one letter, as it is in the lists.

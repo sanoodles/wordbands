@@ -240,6 +240,27 @@ describe("typeahead", () => {
   it("reads a decomposed diacritic as the letter it composes", () => {
     expect(getSuggestions("es", "co\u0301mo")[0]).toBe("cómo");
   });
+
+  // German writes `ss` where no `ß` is to hand, and Swiss German always does.
+  // @spec BAND-18
+  it("matches a typed ss to ß", () => {
+    expect(getSuggestions("de", "strasse")[0]).toBe("Straße");
+    expect(getSuggestions("de", "gross")).toContain("groß");
+  });
+
+  // The next key may be the second `s`.
+  // @spec BAND-18
+  it("matches the s a query ends on to ß, and no s before another letter", () => {
+    expect(getSuggestions("de", "stras")).toContain("Straße");
+    expect(getSuggestions("de", "strase")).not.toContain("Straße");
+  });
+
+  // @spec BAND-18
+  it("matches a typed ß only to ß", () => {
+    const hits = getSuggestions("de", "straß");
+    expect(hits).toContain("Straße");
+    expect(hits.every((w) => w.toLowerCase().startsWith("straß"))).toBe(true);
+  });
 });
 
 // A defining level says how heavily the dictionary leans on a word when defining others,
