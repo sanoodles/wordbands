@@ -269,6 +269,14 @@ describe("typeahead", () => {
     expect(getSuggestions("de", "maed")).toContain("Mädchen");
   });
 
+  // The index is keyed on a word's first two letters, and `Ärger` folds to `ar`.
+  // @spec BAND-18
+  it("matches a stand-in that opens the word", () => {
+    expect(getSuggestions("de", "aerger")[0]).toBe("Ärger");
+    expect(getSuggestions("de", "oel")).toContain("Öl");
+    expect(getSuggestions("de", "uebung")[0]).toBe("Übung");
+  });
+
   // `ae` is a stand-in for `ä` in `europaeer`, and `a` alone is in `europaer`.
   // @spec BAND-18
   it("tries a stand-in and the plain letter both", () => {

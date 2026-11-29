@@ -140,6 +140,10 @@ function load(
     // Filled in frequency order, so a bucket already ranks its own candidates.
     bucket(key.slice(0, 1), i);
     if (key.length > 1) bucket(key, i);
+    // A word that opens on a stand-in's letter is filed under the stand-in too:
+    // `Ärger` folds to `ar`, and `aerger` asks the `ae` bucket.
+    const outKey = fold(out.slice(0, 2));
+    if (outKey !== key) bucket(outKey, i);
   });
   return {
     ranked: data.ranked,

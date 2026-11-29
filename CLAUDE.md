@@ -324,6 +324,7 @@ not missing accents, and Enter reaches `Straße`, `für` and `perché`.
 | Enter reads a stand-in, though it does not fold accents | `cordon` is a misspelling, and the miss offers `cordón` back. `strasse` is how a Swiss reader writes the word |
 | Both sides are spelled out before they meet | A Swiss keyboard has `ü` and no `ß`, so `grüsse` arrives with one letter and one stand-in |
 | A stand-in is tried, and then the plain letter | `europaeer` takes `ae` for `ä`, and `europaer` takes `a` for it, as `BAND-14` already did. Taking either first alone loses the other |
+| A word that opens on a stand-in's letter is filed under the stand-in too | The suggest index is keyed on a word's first two letters, folded. `Ärger` folds to `ar`, and `aerger` asks for `ae` |
 | The first letter of a stand-in that ends the query matches | The next key may finish it. Without this, `Straße` leaves the list at `stras` and comes back at `strasse` |
 | The search box still looks a word up unasked only on its exact spelling | The head of the list is the wrong answer for `busse`. The list holds only `büßen` and `Buße`, and the reader means buses |
 | When a form and the stand-ins both answer, the more frequent word wins | The form list takes `busse` to `Bus`, and the stand-ins take it to `Buße`. `massen` is `Masse` one way and `Maßen` the other. Frequency picks the right word in every such clash the German list holds |
