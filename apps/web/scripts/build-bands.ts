@@ -250,7 +250,7 @@ function hunspellRefuses(asked: string[], dictBase: string | string[]): Set<stri
  * refuses it and takes a spelling with one side of a `respell` pair swapped for the other:
  * Swiss `strasse` -> `straße`, pre-1996 `daß` -> `dass`. Both spellings of `Busse` and
  * `Buße` are words, so neither moves. Of several such spellings, the more frequent wins.
- * With `rarer`, a token moves only into a spelling written at least as often.
+ * With `rarer`, a token moves only into a spelling written at least as often, or not at all.
  * @spec FILTER-15
  */
 function respellings(
@@ -286,7 +286,7 @@ function respellings(
     const taken = alts.filter((a) => !refused.has(a));
     if (!taken.length) continue;
     const to = taken.reduce((x, y) => (pm(y) > pm(x) ? y : x));
-    if (!rarer || pm(to) >= pm(t)) moves.set(t, to);
+    if (!rarer || pm(to) >= pm(t) || pm(to) === 0) moves.set(t, to);
   }
   return moves;
 }
@@ -369,8 +369,10 @@ interface LangConfig {
    * swapped (`respellings`).
    *
    * `rarer` holds a token back unless the spelling it moves into is written at least as
-   * often. German's other spellings are the rarer ones, so the name `Russ` stays out of
-   * `Ruß`. French's need not be: `belle-soeur` is written more often than `belle-sœur`.
+   * often, or not at all. German's other spellings are the rarer ones, so the name `Russ`
+   * stays out of `Ruß`. A spelling nobody writes is no other word, and Switzerland writes
+   * no `ß`: `korngrösse` has no `Korngröße` to outnumber it. French's other spelling need
+   * not be the rarer one: `belle-soeur` is written more often than `belle-sœur`.
    */
   respell?: { pairs: [string, string][]; rarer: boolean };
   /**

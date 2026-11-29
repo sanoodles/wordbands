@@ -513,6 +513,15 @@ describe("spellings of another orthography", () => {
     expect(held("fr", "caecum")).toBe(true);
   });
 
+  // Switzerland writes no `ß`, so a word only Swiss sources use is never written with it.
+  it("moves a spelling into one nobody writes", () => {
+    expect(held("de", "ostpreußisch")).toBe(true);
+    expect(held("de", "ostpreussisch")).toBe(false);
+    expect(getWord("de", "geschweißt")!.rank).toBeLessThan(38000);
+    // Austrian `dreigeschoßige` goes the other way, into `dreigeschossige`.
+    expect(getWord("de", "dreigeschossig")!.rank).toBeLessThan(46000);
+  });
+
   // The subtitles write the name `Russ` more often than `Ruß`, soot.
   it("moves a spelling only into one written at least as often", () => {
     expect(getWord("de", "ruß")!.rank).toBeGreaterThan(15000);

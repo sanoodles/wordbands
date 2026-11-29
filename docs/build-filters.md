@@ -325,7 +325,8 @@ The lemma list's headwords move the same way, since it heads `blasse` and `blass
 | Detail | Why |
 | --- | --- |
 | The spell checker decides, not the pair alone | It takes both `Busse` and `Buße`, and both `Masse` and `Maße`, so none of them moves. Each is a word. French `moelle` and `coexister` are written with `oe`, and stay |
-| In German, the spelling moved into must be written at least as often (`rarer`) | A respelling is the rarer way to write a German word. The subtitles write the name `Russ` nearly five times as often as `Ruß`, and moving it lifted `Ruß` about 12,000 places |
+| In German, the spelling moved into must be written at least as often, or not at all (`rarer`) | A respelling is the rarer way to write a German word. The subtitles write the name `Russ` nearly five times as often as `Ruß`, and moving it lifted `Ruß` about 12,000 places |
+| A spelling nobody writes may take the counts | The limit keeps a token out of another word in use, and a spelling nobody writes is none. Switzerland writes no `ß`, so a word only Swiss sources use has no `ß` spelling to outnumber its `ss` one. `ostpreussische` makes `ostpreußisch` an entry, and `geschweisst` lifts `geschweißt` nearly 5,000 places. Austrian `dreigeschoßige` lifts `dreigeschossig` too |
 | Not in French | No keyboard has `œ`, so `belle-soeur` and `écoeurant` are written more often than their ligature spellings. Held to `rarer`, they stay apart, and the spell gate drops them with their counts. `belle-sœur` then falls from rank 6,941 to 10,276 |
 | The check also stops a wrong turn of the checker's | It refuses the current `Gutenachtkuss` and takes the old `Gutenachtkuß`. The old one is hardly written, so nothing moves |
 | It runs before the merge | A respelt form then counts for its own word. Run after, `grosse` would already sit under `Gros` |
@@ -336,7 +337,9 @@ The lemma list's headwords move the same way, since it heads `blasse` and `blass
 
 | Known cost | Detail |
 | --- | --- |
-| A Swiss spelling written only in Switzerland stays | `grossherzoglich` has no `ß` spelling written at all, so the check keeps it. Such words sit in the tail, past the gate |
+| A street name can move into a Swiss spelling | The checker refuses `Müllerstraße` and takes `Müllerstrasse` as `Müllers` and `Trasse`, a route. No such move reaches the list, since the gate past rank 25,000 drops each one |
+| A word only Swiss sources write can still be missing | `großherzoglich` and `Korngröße` take the Swiss counts. Past the gate nothing vouches for either, so neither holds an entry |
+| `russes` counts for `Ruß` | It may be the name `Russ` or French, as well as a Swiss form of `Ruß`. It lifts `Ruß` about 600 places |
 
 ## Personal names
 

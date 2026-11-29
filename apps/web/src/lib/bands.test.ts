@@ -349,7 +349,7 @@ describe("the defining view", () => {
     expect(none("it")).toBe(5992);
     expect(none("fr")).toBe(896);
     expect(none("es")).toBe(8786);
-    expect(none("de")).toBe(6322);
+    expect(none("de")).toBe(6321);
     expect(none("en")).toBe(1130);
   });
 
