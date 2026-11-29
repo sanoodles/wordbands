@@ -60,6 +60,22 @@ describe("GET /api/word/[word]", () => {
     expect((await res.json()).from).toBeUndefined();
   });
 
+  // Phones type `’`, and the lists write `'`. The word is the same, so it is no redirect.
+  // @spec BAND-19, FORM-3
+  it("reads a typed curly apostrophe as the straight one", async () => {
+    const res = await wordGET(req("/api/word/x?source=fr"), { params: promise({ word: "Quelqu’un" }) });
+    const info = await res.json();
+    expect(info.word).toBe("quelqu'un");
+    expect(info.from).toBeUndefined();
+  });
+
+  // A pasted word can carry its accent as a letter of its own.
+  // @spec BAND-19
+  it("composes a decomposed diacritic before it looks the word up", async () => {
+    const res = await wordGET(req("/api/word/x?source=es"), { params: promise({ word: "co\u0301mo" }) });
+    expect((await res.json()).word).toBe("cómo");
+  });
+
   const askDe = async (word: string) =>
     (await wordGET(req("/api/word/x?source=de"), { params: promise({ word }) })).json();
 

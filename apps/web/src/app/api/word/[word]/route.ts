@@ -1,5 +1,5 @@
 import { getWord, resolveMiss } from "@/lib/bands";
-import { DEFAULT_SOURCE, isSourceLang } from "@/lib/languages";
+import { asListed, DEFAULT_SOURCE, isSourceLang } from "@/lib/languages";
 import { keptAtCdn } from "@/lib/cdn";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +13,8 @@ export async function GET(
   const source = new URL(req.url).searchParams.get("source") ?? DEFAULT_SOURCE;
   // @spec ROUTE-9
   if (!isSourceLang(source)) return new Response("unknown language", { status: 404, headers: keptAtCdn() });
-  // @spec ROUTE-8
-  const asked = word.toLowerCase();
+  // @spec ROUTE-8, BAND-19
+  const asked = asListed(word).toLowerCase();
   const info = getWord(source, asked);
   if (info) return Response.json(info, { headers: keptAtCdn() });
   // @spec FORM-4, FORM-7

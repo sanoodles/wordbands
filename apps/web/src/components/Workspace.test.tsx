@@ -101,8 +101,9 @@ function mockFetch(levels?: Record<string, Level>) {
       const q = new URL(u, "http://localhost").searchParams.get("q") ?? "";
       // The real index folds diacritics off its entries, which is what lets a word
       // typed without them be found (BAND-14).
-      const fold = (w: string) => w.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-      const matches = ["care", "cat", "carbon", "cordón"].filter((w) =>
+      // It also reads a typed `’` as `'` (BAND-19).
+      const fold = (w: string) => w.normalize("NFD").replace(/\p{M}/gu, "").replaceAll("’", "'").toLowerCase();
+      const matches = ["care", "cat", "carbon", "cordón", "quelqu'un"].filter((w) =>
         fold(w).startsWith(fold(q)),
       );
       return new Response(JSON.stringify(matches), { status: 200 });
@@ -769,6 +770,19 @@ describe("Workspace", () => {
     await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/api/word/cat")));
     // The suggestions stay up — they are also the way on to a longer word.
     expect(screen.getByRole("option", { name: "cat" })).toBeInTheDocument();
+  });
+
+  // Phones type `’`, and the suggestion comes back with `'`. It is still the word typed.
+  // @spec BAND-19
+  it("looks a word up once typing settles on it with a curly apostrophe", async () => {
+    const user = userEvent.setup();
+    render(<Workspace />);
+    await screen.findByRole("region", { name: /meaning of water/i });
+
+    const input = screen.getByRole("combobox", { name: /look up a word/i });
+    await user.clear(input);
+    await user.type(input, "quelqu’un");
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/api/word/quelqu'un")));
   });
 
   // A prefix is not an ask: "ca" is no word, so nothing is looked up and nothing fails.

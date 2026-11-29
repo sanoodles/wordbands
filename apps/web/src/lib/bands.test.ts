@@ -241,6 +241,13 @@ describe("typeahead", () => {
     expect(getSuggestions("es", "co\u0301mo")[0]).toBe("cómo");
   });
 
+  // Phones type `’`, and the lists write `'`.
+  // @spec BAND-19
+  it("reads a typed curly apostrophe as the straight one", () => {
+    expect(getSuggestions("fr", "quelqu’un")[0]).toBe("quelqu'un");
+    expect(getSuggestions("fr", "quelqu’")).toContain("quelqu'un");
+  });
+
   // German writes `ss` where no `ß` is to hand, and Swiss German always does.
   // @spec BAND-18
   it("matches a typed ss to ß", () => {

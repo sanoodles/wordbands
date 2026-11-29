@@ -123,6 +123,13 @@ export const wiktionaryHref = (title: string, source: SourceLang) =>
  * the endonym instead, which is what the picker shows.
  */
 /**
+ * A typed word as the lists write it: composed, and with the straight apostrophe. Phones
+ * type `’` for `'`, as Apple's Smart Punctuation does, and French writes `quelqu'un`.
+ * @spec BAND-19
+ */
+export const asListed = (s: string) => s.normalize("NFC").replaceAll("’", "'");
+
+/**
  * Letters some keyboards lack, and what the language writes in their place. German writes
  * `ue` for `ü` and `ss` for `ß`, and Swiss German always writes `ss`.
  * @spec BAND-18, FORM-7

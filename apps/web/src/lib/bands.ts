@@ -1,6 +1,6 @@
 import "server-only";
 import type { Band, BandSummary, BandView, WordBands, WordLevel } from "@/lib/types";
-import { definingLevel, isSourceLang, spellOut, STAND_INS, type SourceLang } from "@/lib/languages";
+import { asListed, definingLevel, isSourceLang, spellOut, STAND_INS, type SourceLang } from "@/lib/languages";
 // The per-language wordbands artifacts (built by scripts/build-bands.ts). Imported
 // directly so Next bundles them into the API functions — each file is small.
 import en from "../../data/wordbands.en.json";
@@ -471,11 +471,11 @@ function matchesPrefix(
  * it past `limit` — "ban" trails bank, band, bang, banana, bandit and banker — and
  * the search box reads the head of this list to decide whether what was typed is
  * itself a word, and so worth looking up unasked.
- * @spec BAND-10, BAND-14, BAND-18
+ * @spec BAND-10, BAND-14, BAND-18, BAND-19
  */
 export function getSuggestions(source: SourceLang, prefix: string, limit = 8): string[] {
   // Composed, so a typed diacritic is one letter, as it is in the lists.
-  const p = prefix.trim().toLowerCase().normalize("NFC");
+  const p = asListed(prefix.trim().toLowerCase());
   if (!p) return [];
   const d = REGISTRY[source];
   // Every candidate shares the query's first two characters once folded, so one bucket

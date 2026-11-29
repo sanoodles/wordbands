@@ -133,6 +133,7 @@ dictionary, so each language has its own count.
 | BAND-16 | No list runs past rank 50,000, where C2 ends |
 | BAND-17 | A word has a level when the definition of another listed word uses it. Its own entry need not define anything |
 | BAND-18 | In German typeahead, `ae`, `oe`, `ue` and `ss` also match `ä`, `ö`, `ü` and `ß`. So does the first letter of a pair that ends the query. A typed `ß` matches only itself |
+| BAND-19 | Typeahead and a word lookup read a typed `’` as `'`, the apostrophe the lists write |
 
 ## FILTER — what the artifacts hold
 
