@@ -84,6 +84,10 @@ describe("lettersStoodIn", () => {
     expect(lettersStoodIn("de", "Übermüdung", "uebermüdung")).toEqual(["ü"]);
   });
 
+  it("names the accented vowel an Italian apostrophe stood in for", () => {
+    expect(lettersStoodIn("it", "perché", "perche'")).toEqual(["é"]);
+  });
+
   it("names nothing in a language without stand-ins", () => {
     expect(lettersStoodIn("es", "año", "ano")).toEqual([]);
   });

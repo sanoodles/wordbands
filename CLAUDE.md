@@ -313,10 +313,11 @@ To add a language: emit its levels in the defining-vocabulary repo, add it to
 
 ## Typing a letter's stand-in
 
-`BAND-18`, `FORM-7` and `FORM-8` are the rules, and `STAND_INS` in `languages.ts` is the
-table. German writes `ae`, `oe`, `ue` and `ss` where no `ä`, `ö`, `ü` or `ß` is to hand, and
-Swiss German always writes `ss`. So `strasse` and `fuer` are correct spellings, not missing
-accents, and Enter reaches `Straße` and `für`.
+`BAND-18`, `BAND-20`, `FORM-7` and `FORM-8` are the rules, and `STAND_INS` in
+`languages.ts` is the table. German writes `ae`, `oe`, `ue` and `ss` where no `ä`, `ö`, `ü`
+or `ß` is to hand, and Swiss German always writes `ss`. Italian writes the vowel and an
+apostrophe for a final accented vowel: `perche'`, `citta'`. So these are spellings in use,
+not missing accents, and Enter reaches `Straße`, `für` and `perché`.
 
 | Detail | Why |
 | --- | --- |
@@ -329,6 +330,8 @@ accents, and Enter reaches `Straße` and `für`.
 | This is not the tiebreak the next section rejects | That one chooses between two base words of one form. This one chooses between a form and a respelling |
 | Two words with one spelled-out key: the more frequent wins | `ueberschuss` is `Überschuss`, not the pre-1996 `Überschuß`, and `floesse` reaches `fließen`, not `flößen` |
 | An entry spelt with a stand-in wins as typed | `masse` is `Masse`, not `Maße`. The list also holds some words in both spellings |
+| Italian's stand-ins hold for any position, though the rule is about the last letter | About 30 loanwords carry an accent inside, such as `élite`, and `e'lite` would reach it too. Nobody types that, and a position rule would cost a second kind of entry in the table |
+| `artifacts.test.ts` checks the Italian table against the list | A final accented vowel the table lacks would leave every word ending on it out of reach |
 | A respelling gets its own line, naming the letters | "Showing grüßen, which is “gruessen” written with ü and ß." `grossen` is also a form of `groß`, so it gets the base-form line |
 
 | Known cost | Detail |

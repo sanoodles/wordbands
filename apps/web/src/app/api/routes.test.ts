@@ -123,6 +123,19 @@ describe("GET /api/word/[word]", () => {
     expect(await askDe("floesse")).toMatchObject({ word: "fließen", from: "floesse" });
   });
 
+  // Italian writes the vowel and an apostrophe for a final accented vowel.
+  // @spec FORM-7, FORM-8
+  it("answers an Italian vowel and apostrophe with the accented spelling", async () => {
+    const askIt = async (word: string) =>
+      (await wordGET(req("/api/word/x?source=it"), { params: promise({ word }) })).json();
+    expect(await askIt("perche'")).toMatchObject({ word: "perché", from: "perche'", respelt: true });
+    expect(await askIt("gia'")).toMatchObject({ word: "già", respelt: true });
+    // `sarà` is a form of `essere`, so the answer is its base word.
+    const sara = await askIt("sara'");
+    expect(sara).toMatchObject({ word: "essere", from: "sara'" });
+    expect(sara.respelt).toBeUndefined();
+  });
+
   // @spec FORM-3, FORM-7
   it("keeps a word spelt with ss that is an entry as typed", async () => {
     const info = await askDe("masse");

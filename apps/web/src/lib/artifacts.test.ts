@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { getWord, resolveForm, WIKTIONARY_PAIRS } from "@/lib/bands";
+import { spellOut } from "@/lib/languages";
 import formsEn from "../../data/forms.en.json";
 import formsEs from "../../data/forms.es.json";
 import formsFr from "../../data/forms.fr.json";
@@ -423,5 +424,17 @@ describe("Wiktionary's translations", () => {
   it("leaves out the dialects and dropped words the English edition files under a language", () => {
     // Alemannic net, nit, nüt and nöt, and Bavarian ned, are filed under German.
     expect(direction("en", "de").get("not")).toEqual(["nicht"]);
+  });
+});
+
+// The list decides which accented vowels end an Italian word, so it is what the table answers to.
+// @spec BAND-20
+describe("Italian stand-ins", () => {
+  it("cover every accented vowel an Italian word in the list ends on", () => {
+    const missing = rankedIt.ranked.filter((w) => {
+      const last = w.at(-1)!;
+      return last.normalize("NFD") !== last && spellOut("it", w) === w;
+    });
+    expect(missing).toEqual([]);
   });
 });

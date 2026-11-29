@@ -276,6 +276,16 @@ describe("typeahead", () => {
     expect(getSuggestions("de", "europaer")).toContain("Europäer");
   });
 
+  // Italian writes the vowel and an apostrophe where no accent key is to hand.
+  // @spec BAND-20
+  it("matches an Italian vowel and apostrophe to the accented vowel", () => {
+    expect(getSuggestions("it", "perche'")[0]).toBe("perché");
+    expect(getSuggestions("it", "citta'")[0]).toBe("città");
+    expect(getSuggestions("it", "cosi'")[0]).toBe("così");
+    // A phone types the curly apostrophe (BAND-19).
+    expect(getSuggestions("it", "perche’")[0]).toBe("perché");
+  });
+
   // @spec BAND-18
   it("matches a typed ß only to ß", () => {
     const hits = getSuggestions("de", "straß");

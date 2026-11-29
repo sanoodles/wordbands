@@ -131,11 +131,13 @@ export const asListed = (s: string) => s.normalize("NFC").replaceAll("’", "'")
 
 /**
  * Letters some keyboards lack, and what the language writes in their place. German writes
- * `ue` for `ü` and `ss` for `ß`, and Swiss German always writes `ss`.
- * @spec BAND-18, FORM-7
+ * `ue` for `ü` and `ss` for `ß`, and Swiss German always writes `ss`. Italian writes the
+ * vowel and an apostrophe for a final accented vowel: `perche'`, `citta'`.
+ * @spec BAND-18, BAND-20, FORM-7
  */
 export const STAND_INS: Partial<Record<SourceLang, Readonly<Record<string, string>>>> = {
   de: { ä: "ae", ö: "oe", ü: "ue", ß: "ss" },
+  it: { à: "a'", è: "e'", é: "e'", ì: "i'", ò: "o'", ù: "u'" },
 };
 
 /** The word with each letter that has a stand-in written as the stand-in: "grüße" -> "gruesse". */
