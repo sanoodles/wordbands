@@ -20,7 +20,7 @@ its commands.
 | Dictionary gate | `dictGate` | Past rank 25,000, keep a word only if the lemma list vouches for it, or Wiktionary and the spell checker both do (`FILTER-12`) | Drops about 80 junk words per real one in the subtitle tail. Every language has it, English included |
 | List end | `LIST_END` | `BAND-16` | Every list ends at rank 50,000, where C2 ends. German's compounds would otherwise run past 190,000 |
 | Spell gate | `spellDict`, `spellVariants` | `FILTER-9` | About 1,000 to 7,000 a language. The other half of the same list — see below |
-| Truncated stems | `spellDict`, `STEM_MIN_FORM` | `FILTER-8` | About a dozen in German and a few elsewhere, because michmech headwords German determiners on a bare stem and does not do the same to the Romance five. `jed` → `jeder`, `mehrer` → `mehrere` |
+| Truncated stems | `spellDict`, `STEM_MIN_FORM` | `FILTER-8` | About a dozen in German and a few elsewhere, because michmech headwords German determiners on a bare stem and does not do the same to the Romance five. `jed` → `jeder`, `mehrer` → `mehrere`. A headword with a single form that is a word of its own moves to that form too: `aujourd'huie` → `aujourd'hui` |
 | Morphology | `morphology` | `FILTER-10` | Keeps German compounds past the gate. With the written source they run German past 190,000 words, which `LIST_END` cuts at 50,000. See below |
 | Personal names | `determiners`, `NAME_RANK_FLOOR` | Drop a word that meets all four tests below. Keep a place (`FILTER-14`) | About 1,000 to 4,000 a language |
 | Display casing | `casingFile` | Measure each word's mid-sentence capitalization and store that casing | Sentence-initial position is ignored, since it capitalizes everything |
@@ -277,6 +277,31 @@ a word. That is why this needs `spellDict` rather than the casing corpus alone.
 | --- | --- |
 | The repair picks the corpus-dominant form | The citation form for `jed` → `jeder`, but not for `ander` → `anderen`. Both are real words, so the wart is cosmetic |
 | A headword whose forms do not all extend it is left alone | A different defect: michmech maps *both* `Dach` and the past tense of `denken` onto `dachen`, and there is no splitting that from the list. The spell gate above drops `dachen` instead |
+
+### A headword with a single form
+
+michmech files some words alone under a headword that is no word. French `aujourd'hui` is
+the one under `aujourd'huie`. The spell gate drops the headword, and the frequency summed
+onto it went with it, so the list lost a word the subtitles hold over 100,000 times.
+
+Such an entry moves to its form when three things hold. Hunspell refuses the headword.
+Wiktionary heads the form. No other headword of the list claims the form.
+
+| Detail | Why |
+| --- | --- |
+| Wiktionary has to head the form | Hunspell lacks many real singulars. Without this, es `biocombustible` and `ahorrista` would become their plurals |
+| No other headword may claim the form | Otherwise a misspelt headword gives a plural an entry of its own beside its singular. it `servizo` would make `servizi` an entry beside `servizio`, and en `cooky` would do the same for `cookies` |
+| Wiktionary's headwords are read with the straight apostrophe | The lists write `aujourd'hui`, and Wiktionary writes `aujourd’hui`. Read as it is written, no headword with an apostrophe would ever match |
+| Most repairs are words used in the plural | it `mutande`, `esequie`, `fauci`; en `measles`, `memorabilia`, `tapas`; es `comicios`, `termas` |
+
+| Measured and rejected | Why not |
+| --- | --- |
+| Every lone form | About 470 repairs across the six languages, many of them a real singular turned plural |
+| Every lone form that does not extend its headword | It still takes misspelt headwords to plurals that sit beside their singulars, as with `servizi` and es `guiones` |
+
+| Known cost | Detail |
+| --- | --- |
+| pt `juniores` sits beside `júnior` | The lemma list files it under `junior`, which Hunspell refuses, and under nothing else. Wiktionary heads it, and also lists it as a form of `Júnior`, as it does for `mutande` and `measles`. So nothing here tells the two cases apart |
 
 ## Personal names
 

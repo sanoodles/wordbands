@@ -679,6 +679,7 @@ const STEM_MIN_FORM = 20;
 /** Stem headword -> the form actually written, for headwords that are not words at all. */
 function stemRepairs(
   formsOf: Map<string, string[]>,
+  ownWord: (form: string) => boolean,
   corpus: Map<string, CorpusStat>,
   dictBase: string | string[],
   variants?: [string, string][],
@@ -686,10 +687,13 @@ function stemRepairs(
   const seen = (w: string) => corpus.get(w)?.tot ?? 0;
   const candidates = new Map<string, string>();
   for (const [head, forms] of formsOf) {
+    // A lone form that is a word of its own takes the entry: the lemma list files
+    // `aujourd'hui` under `aujourd'huie` and nothing else, and Wiktionary heads it.
+    const own = forms.length === 1 && ownWord(forms[0]!);
     // Every form extending the headword is what marks it a stem rather than a word with
     // inflections: "Dach" does not extend "dachen", so a miscombined entry is left alone.
-    if (forms.length < 2) continue;
-    if (!forms.every((f) => f.startsWith(head) && f.length > head.length)) continue;
+    if (!own && forms.length < 2) continue;
+    if (!own && !forms.every((f) => f.startsWith(head) && f.length > head.length)) continue;
     const best = forms.reduce((a, b) => (seen(b) > seen(a) ? b : a));
     if (seen(best) < STEM_MIN_FORM) continue;
     candidates.set(head, best);
@@ -883,7 +887,8 @@ function formsMap(
 function buildLang(cfg: LangConfig) {
   const clean = makeClean(cfg);
   const lex = readLexicon(cfg.code);
-  const wiktHeads = new Set(lex.heads);
+  // Wiktionary writes the curly apostrophe, as in `aujourd’hui`, and `norm` the straight one.
+  const wiktHeads = new Set(lex.heads.map((h) => h.replaceAll("’", "'")));
 
   // The lemma list as written, `lemma<TAB>form`, and every word it writes in either column.
   // The name filter and the numeral test consult it alone.
@@ -1012,6 +1017,8 @@ function buildLang(cfg: LangConfig) {
 
   // Lemma map: inflected form -> base lemma.
   const form2lemma = new Map<string, string>();
+  // Forms filed under more than one lemma.
+  const shared = new Set<string>();
   const isHeadword = new Set<string>();
   const formsOf = new Map<string, string[]>();
   for (const [lemma, form] of pairs) {
@@ -1019,6 +1026,7 @@ function buildLang(cfg: LangConfig) {
     if (!l || !f) continue;
     isHeadword.add(l);
     if (!form2lemma.has(f)) form2lemma.set(f, l);
+    else if (form2lemma.get(f) !== l) shared.add(f);
     const forms = formsOf.get(l);
     if (forms) forms.push(f);
     else formsOf.set(l, [f]);
@@ -1028,7 +1036,7 @@ function buildLang(cfg: LangConfig) {
   // to say which spellings are words, and the merge needs the repair.
   const cased = cfg.casingFile ? buildCasing(pairs, corpus) : null;
   const repairs = cased && cfg.spellDict
-    ? stemRepairs(formsOf, cased.corpus, cfg.spellDict, cfg.spellVariants)
+    ? stemRepairs(formsOf, (f) => wiktHeads.has(f) && !shared.has(f), cased.corpus, cfg.spellDict, cfg.spellVariants)
     : new Map<string, string>();
 
   // @spec FILTER-3, FILTER-8

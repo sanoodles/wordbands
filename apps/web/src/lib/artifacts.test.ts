@@ -111,6 +111,30 @@ describe("truncated lemma stems", () => {
       expect(held("de", word!), word).toBe(true);
     }
   });
+
+  // The lemma list files `aujourd'hui` alone, under `aujourd'huie`, which the spell gate
+  // drops. Wiktionary heads the form, and writes it `aujourd’hui`.
+  it("holds a lone form that is a word of its own, where its headword is not a word", () => {
+    for (const [lang, headword, word] of [
+      ["fr", "aujourd'huie", "aujourd'hui"], ["it", "mutanda", "mutande"], ["en", "measle", "measles"],
+    ] as const) {
+      expect(held(lang, headword), headword).toBe(false);
+      expect(held(lang, word), word).toBe(true);
+    }
+    expect(getWord("fr", "aujourd'hui")?.cefr.key).toBe("A1");
+  });
+
+  // `cookies` is also filed under `cookie`, and `servizi` under `servizio`.
+  it("leaves a lone form to the other headword it is filed under", () => {
+    expect(held("en", "cookies")).toBe(false);
+    expect(held("it", "servizi")).toBe(false);
+  });
+
+  // The spell checker lacks the singular, and Wiktionary does not head the plural.
+  it("leaves a lone form alone where Wiktionary does not head it", () => {
+    expect(held("es", "biocombustible")).toBe(true);
+    expect(held("es", "biocombustibles")).toBe(false);
+  });
 });
 
 // The head of the list and its tail need different judges. Past the gate a spell checker

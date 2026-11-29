@@ -293,8 +293,8 @@ describe("the defining view", () => {
     const none = (lang: Parameters<typeof getBandSummary>[0]) =>
       getBandSummary(lang, "defining").find((b) => b.key === "none")?.count;
     expect(none("pt")).toBe(9081);
-    expect(none("it")).toBe(5993);
-    expect(none("fr")).toBe(899);
+    expect(none("it")).toBe(5992);
+    expect(none("fr")).toBe(898);
     expect(none("es")).toBe(8786);
     expect(none("de")).toBe(6338);
     expect(none("en")).toBe(1130);
@@ -315,7 +315,7 @@ describe("the defining view", () => {
     expect(getBand("fr", "defining", "D14")!.words).toHaveLength(23781);
     expect(getBand("fr", "defining", "D15")).toBeNull();
     expect(getBand("pt", "defining", "D8")).toBeNull();
-    expect(getBand("en", "defining", "D20")!.words).toHaveLength(21152);
+    expect(getBand("en", "defining", "D20")!.words).toHaveLength(21150);
     expect(getBand("en", "defining", "D21")).toBeNull();
   });
 
@@ -394,12 +394,12 @@ describe("the defining view", () => {
     }
     const levelled = (lang: Parameters<typeof getBandSummary>[0]) =>
       [...getDefiningPoints(lang).levels].filter((c) => c !== "-");
-    expect(getDefiningPoints("pt").words).toHaveLength(44352);
-    expect(levelled("pt")).toHaveLength(35271);
-    expect(getDefiningPoints("it").words).toHaveLength(41422);
-    expect(levelled("it")).toHaveLength(35429);
-    expect(getDefiningPoints("fr").words).toHaveLength(48566);
-    expect(levelled("fr")).toHaveLength(47667);
+    expect(getDefiningPoints("pt").words).toHaveLength(44353);
+    expect(levelled("pt")).toHaveLength(35272);
+    expect(getDefiningPoints("it").words).toHaveLength(41425);
+    expect(levelled("it")).toHaveLength(35433);
+    expect(getDefiningPoints("fr").words).toHaveLength(48567);
+    expect(levelled("fr")).toHaveLength(47669);
     expect(getDefiningPoints("en").words).toHaveLength(50000);
     expect(levelled("en")).toHaveLength(48870);
   });
