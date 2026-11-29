@@ -425,8 +425,8 @@ describe("the defining view", () => {
     }
     const levelled = (lang: Parameters<typeof getBandSummary>[0]) =>
       [...getDefiningPoints(lang).levels].filter((c) => c !== "-");
-    expect(getDefiningPoints("pt").words).toHaveLength(44353);
-    expect(levelled("pt")).toHaveLength(35272);
+    expect(getDefiningPoints("pt").words).toHaveLength(44352);
+    expect(levelled("pt")).toHaveLength(35271);
     expect(getDefiningPoints("it").words).toHaveLength(41425);
     expect(levelled("it")).toHaveLength(35433);
     expect(getDefiningPoints("fr").words).toHaveLength(48567);

@@ -125,6 +125,19 @@ describe("truncated lemma stems", () => {
     expect(getWord("fr", "aujourd'hui")?.cefr.key).toBe("A1");
   });
 
+  // The lemma list files `juniores` under `junior` alone. Wiktionary files it under `júnior`,
+  // and so does the plain spelling of a word the list already holds.
+  it("gives a lone form to the accented headword its own headword lost its accent from", () => {
+    expect(held("pt", "juniores")).toBe(false);
+    expect(held("pt", "júnior")).toBe(true);
+  });
+
+  // Wiktionary files `mare`, a pond, as a form of the verb `marer` too.
+  it("keeps a lone form whose other Wiktionary lemma is another word", () => {
+    expect(held("fr", "mare")).toBe(true);
+    expect(getWord("fr", "mare")!.rank).toBeLessThan(6000);
+  });
+
   // `cookies` is also filed under `cookie`, and `servizi` under `servizio`.
   it("leaves a lone form to the other headword it is filed under", () => {
     expect(held("en", "cookies")).toBe(false);

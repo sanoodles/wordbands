@@ -287,10 +287,16 @@ onto it went with it, so the list lost a word the subtitles hold over 100,000 ti
 Such an entry moves to its form when three things hold. Hunspell refuses the headword.
 Wiktionary heads the form. No other headword of the list claims the form.
 
+The entry goes to another word in one case. The headword may be the lemma Wiktionary files
+the form under, with its accents lost. The entry then goes to that lemma. pt `juniores` is
+filed under `junior` alone, and Wiktionary files it under `júnior`, so its counts join
+`júnior`.
+
 | Detail | Why |
 | --- | --- |
 | Wiktionary has to head the form | Hunspell lacks many real singulars. Without this, es `biocombustible` and `ahorrista` would become their plurals |
 | No other headword may claim the form | Otherwise a misspelt headword gives a plural an entry of its own beside its singular. it `servizo` would make `servizi` an entry beside `servizio`, and en `cooky` would do the same for `cookies` |
+| Wiktionary's other lemma counts only when the headword is that lemma without accents | Wiktionary also files fr `mare`, a pond, as a form of the verb `marer`. Any other lemma would take `mare` there and drop it 2,400 places |
 | Wiktionary's headwords are read with the straight apostrophe | The lists write `aujourd'hui`, and Wiktionary writes `aujourd’hui`. Read as it is written, no headword with an apostrophe would ever match |
 | Most repairs are words used in the plural | it `mutande`, `esequie`, `fauci`; en `measles`, `memorabilia`, `tapas`; es `comicios`, `termas` |
 
@@ -298,10 +304,6 @@ Wiktionary heads the form. No other headword of the list claims the form.
 | --- | --- |
 | Every lone form | About 470 repairs across the six languages, many of them a real singular turned plural |
 | Every lone form that does not extend its headword | It still takes misspelt headwords to plurals that sit beside their singulars, as with `servizi` and es `guiones` |
-
-| Known cost | Detail |
-| --- | --- |
-| pt `juniores` sits beside `júnior` | The lemma list files it under `junior`, which Hunspell refuses, and under nothing else. Wiktionary heads it, and also lists it as a form of `Júnior`, as it does for `mutande` and `measles`. So nothing here tells the two cases apart |
 
 ## Personal names
 

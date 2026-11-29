@@ -679,7 +679,7 @@ const STEM_MIN_FORM = 20;
 /** Stem headword -> the form actually written, for headwords that are not words at all. */
 function stemRepairs(
   formsOf: Map<string, string[]>,
-  ownWord: (form: string) => boolean,
+  loneTarget: (head: string, form: string) => string | null,
   corpus: Map<string, CorpusStat>,
   dictBase: string | string[],
   variants?: [string, string][],
@@ -689,12 +689,12 @@ function stemRepairs(
   for (const [head, forms] of formsOf) {
     // A lone form that is a word of its own takes the entry: the lemma list files
     // `aujourd'hui` under `aujourd'huie` and nothing else, and Wiktionary heads it.
-    const own = forms.length === 1 && ownWord(forms[0]!);
+    const lone = forms.length === 1 ? loneTarget(head, forms[0]!) : null;
     // Every form extending the headword is what marks it a stem rather than a word with
     // inflections: "Dach" does not extend "dachen", so a miscombined entry is left alone.
-    if (!own && forms.length < 2) continue;
-    if (!own && !forms.every((f) => f.startsWith(head) && f.length > head.length)) continue;
-    const best = forms.reduce((a, b) => (seen(b) > seen(a) ? b : a));
+    if (lone === null && forms.length < 2) continue;
+    if (lone === null && !forms.every((f) => f.startsWith(head) && f.length > head.length)) continue;
+    const best = lone ?? forms.reduce((a, b) => (seen(b) > seen(a) ? b : a));
     if (seen(best) < STEM_MIN_FORM) continue;
     candidates.set(head, best);
   }
@@ -1032,11 +1032,23 @@ function buildLang(cfg: LangConfig) {
     else formsOf.set(l, [f]);
   }
 
+  // Where a lone form's entry goes, or null. The form takes it, unless the headword is the
+  // lemma Wiktionary files the form under, with its accents lost: the lemma list files pt
+  // `juniores` under `junior` alone, and Wiktionary under `júnior`.
+  // Any other lemma of Wiktionary's is no guide: it files fr `mare`, a pond, under `marer`.
+  const bare = (w: string) => w.normalize("NFD").replace(/\p{M}/gu, "");
+  const loneTarget = (head: string, f: string) => {
+    if (!wiktHeads.has(f) || shared.has(f)) return null;
+    const by = lemmasOf.get(f);
+    const other = by?.size === 1 ? [...by.keys()][0]! : undefined;
+    return other !== undefined && other !== head && bare(other) === bare(head) ? other : f;
+  };
+
   // Read before the merge rather than after it: the stem repair below needs the corpus
   // to say which spellings are words, and the merge needs the repair.
   const cased = cfg.casingFile ? buildCasing(pairs, corpus) : null;
   const repairs = cased && cfg.spellDict
-    ? stemRepairs(formsOf, (f) => wiktHeads.has(f) && !shared.has(f), cased.corpus, cfg.spellDict, cfg.spellVariants)
+    ? stemRepairs(formsOf, loneTarget, cased.corpus, cfg.spellDict, cfg.spellVariants)
     : new Map<string, string>();
 
   // @spec FILTER-3, FILTER-8
