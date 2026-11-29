@@ -132,7 +132,7 @@ dictionary, so each language has its own count.
 | BAND-15 | The `defining` view offers every level its language's dictionary peels into, D1 to Dn, and the figure draws one row per level. n is the language's own |
 | BAND-16 | No list runs past rank 50,000, where C2 ends |
 | BAND-17 | A word has a level when the definition of another listed word uses it. Its own entry need not define anything |
-| BAND-18 | In typeahead a typed `ss` also matches `ß`, and so does an `s` that ends the query. A typed `ß` matches only itself |
+| BAND-18 | In German typeahead, `ae`, `oe`, `ue` and `ss` also match `ä`, `ö`, `ü` and `ß`. So does the first letter of a pair that ends the query. A typed `ß` matches only itself |
 
 ## FILTER — what the artifacts hold
 
@@ -170,8 +170,8 @@ The build merges every inflection onto its lemma, so a form is not an entry of i
 | FORM-4 | `/api/word` resolves a form only after an exact lookup misses, and names the form it was asked for |
 | FORM-5 | A redirected answer says which word it is showing and which form was asked for |
 | FORM-6 | That sentence is announced when it appears, politely, from a region that was already there |
-| FORM-7 | When a word is not an entry as typed, its `ss` may stand for `ß`. When that and a form both reach a word, the more frequent word answers |
-| FORM-8 | An answer that is the typed word written with `ß` says which word it is showing and which spelling was asked for |
+| FORM-7 | When a German word is not an entry as typed, its `ae`, `oe`, `ue` and `ss` may stand for `ä`, `ö`, `ü` and `ß`. When that and a form both reach a word, the more frequent word answers |
+| FORM-8 | An answer that is the typed word with its stand-ins replaced says so, and names the typed word and each replaced letter |
 
 ## HEAD — response headers
 

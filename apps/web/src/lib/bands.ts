@@ -1,6 +1,6 @@
 import "server-only";
 import type { Band, BandSummary, BandView, WordBands, WordLevel } from "@/lib/types";
-import { definingLevel, isSourceLang, type SourceLang } from "@/lib/languages";
+import { definingLevel, isSourceLang, spellOut, STAND_INS, type SourceLang } from "@/lib/languages";
 // The per-language wordbands artifacts (built by scripts/build-bands.ts). Imported
 // directly so Next bundles them into the API functions — each file is small.
 import en from "../../data/wordbands.en.json";
@@ -103,16 +103,13 @@ interface LangData {
   variants: Record<string, string[]>;
   /** 1- and 2-char prefix, lowercased and folded -> `ranked` indices, frequency order. */
   byPrefix: Map<string, number[]>;
-  /** A word with `ß`, keyed on its `ss` spelling ("strasse" -> "straße"). */
-  eszett: Map<string, string>;
+  /** A word with a letter that has a stand-in, keyed on the stand-ins ("gruessen" -> "grüßen"). */
+  spelled: Map<string, string>;
   defining: DefiningData;
 }
 
 // Takes the diacritics off: "córdoba" -> "cordoba".
 const fold = (s: string) => (/\P{ASCII}/u.test(s) ? s.normalize("NFD").replace(/\p{M}/gu, "") : s);
-
-// German writes `ss` where no `ß` is to hand, and Swiss German always does.
-const ssSpelling = (s: string) => s.replaceAll("ß", "ss");
 
 // `ranked` may carry display casing (e.g. German "Wasser"); lookups key on lowercase.
 function load(
@@ -123,10 +120,11 @@ function load(
     cefrBands: BandDef[];
   },
   defining: { count: number; levels: string },
+  source: SourceLang,
 ): LangData {
   const rankOf = new Map<string, number>();
   const byPrefix = new Map<string, number[]>();
-  const eszett = new Map<string, string>();
+  const spelled = new Map<string, string>();
   const bucket = (key: string, i: number) => {
     const b = byPrefix.get(key);
     if (b) b.push(i);
@@ -135,7 +133,9 @@ function load(
   data.ranked.forEach((w, i) => {
     const l = w.toLowerCase();
     rankOf.set(l, i + 1);
-    if (l.includes("ß")) eszett.set(ssSpelling(l), l);
+    const out = spellOut(source, l);
+    // First wins, and the list runs in frequency order: `überschuss` before `überschuß`.
+    if (out !== l && !spelled.has(out)) spelled.set(out, l);
     const key = fold(l.slice(0, 2));
     // Filled in frequency order, so a bucket already ranks its own candidates.
     bucket(key.slice(0, 1), i);
@@ -148,18 +148,18 @@ function load(
     rankOf,
     variants: data.variants ?? {},
     byPrefix,
-    eszett,
+    spelled,
     defining: loadDefining(data.ranked, defining),
   };
 }
 
 const REGISTRY: Record<SourceLang, LangData> = {
-  en: load(en, definingEn),
-  es: load(es, definingEs),
-  fr: load(fr, definingFr),
-  de: load(de, definingDe),
-  pt: load(pt, definingPt),
-  it: load(it, definingIt),
+  en: load(en, definingEn, "en"),
+  es: load(es, definingEs, "es"),
+  fr: load(fr, definingFr, "fr"),
+  de: load(de, definingDe, "de"),
+  pt: load(pt, definingPt, "pt"),
+  it: load(it, definingIt, "it"),
 };
 
 // Rank-window views only. Every `defining` caller branches before reaching this.
@@ -210,8 +210,8 @@ const FORMS: Record<SourceLang, () => Promise<{ default: Record<string, string> 
 interface Forms {
   /** Form -> the indexed word it belongs to. */
   base: Map<string, string>;
-  /** A form with `ß`, keyed on its `ss` spelling -> the indexed word it belongs to. */
-  eszett: Map<string, string>;
+  /** A form with a letter that has a stand-in, keyed on the stand-ins -> the indexed word it belongs to. */
+  spelled: Map<string, string>;
 }
 const formsCache = new Map<SourceLang, Forms>();
 
@@ -222,11 +222,16 @@ async function formsOf(source: SourceLang): Promise<Forms> {
     // on caller input, and a plain object answers "__proto__" and "constructor" with
     // inherited members that the caller would then take for a word.
     const base = new Map(Object.entries((await FORMS[source]()).default));
-    const eszett = new Map<string, string>();
+    const spelled = new Map<string, string>();
+    const rank = (w: string) => REGISTRY[source].rankOf.get(w) ?? Infinity;
     for (const [form, word] of base) {
-      if (form.includes("ß")) eszett.set(ssSpelling(form), word);
+      const out = spellOut(source, form);
+      if (out === form) continue;
+      // The more frequent word wins: `floesse` is `flösse`, of `fließen`, before `flöße`.
+      const had = spelled.get(out);
+      if (had === undefined || rank(word) < rank(had)) spelled.set(out, word);
     }
-    forms = { base, eszett };
+    forms = { base, spelled };
     formsCache.set(source, forms);
   }
   return forms;
@@ -242,15 +247,15 @@ export async function resolveForm(source: SourceLang, word: string): Promise<str
   return (await formsOf(source)).base.get(word.toLowerCase()) ?? null;
 }
 
-/** The word a missed lookup answers with, and whether it is the typed word written with `ß`. */
+/** The word a missed lookup answers with, and whether it is the typed word with its stand-ins resolved. */
 export interface Resolved {
   word: string;
-  eszett: boolean;
+  respelt: boolean;
 }
 
 /**
  * What a word that is not an entry as typed answers with: the word its form belongs to, or
- * the word its `ss` spelling of `ß` reaches. When both answer, the more frequent word wins.
+ * the word its stand-ins reach, as `ss` for `ß`. When both answer, the more frequent word wins.
  * `strasse` is a plural of `Strass`, but means `Straße`. `busse` could be `Buße`, but means
  * buses. The form list alone would take `grossen` to `Gros`.
  * @spec FORM-4, FORM-7
@@ -260,17 +265,19 @@ export async function resolveMiss(source: SourceLang, word: string): Promise<Res
   const asked = word.toLowerCase();
   const forms = await formsOf(source);
   const form = forms.base.get(asked);
-  const entry = d.eszett.get(asked);
-  const viaForm = forms.eszett.get(asked);
+  // Spelled out first, so a word typed partly with the letters still meets its key: `grüsse`.
+  const key = spellOut(source, asked);
+  const entry = d.spelled.get(key);
+  const viaForm = forms.spelled.get(key);
   const respelt: Resolved | null = entry
-    ? { word: entry, eszett: true }
+    ? { word: entry, respelt: true }
     : viaForm
-      ? { word: viaForm, eszett: false }
+      ? { word: viaForm, respelt: false }
       : null;
   const rank = (w: string) => d.rankOf.get(w.toLowerCase())!;
   if (form === undefined) return respelt;
   if (respelt && rank(respelt.word) < rank(form)) return respelt;
-  return { word: form, eszett: false };
+  return { word: form, respelt: false };
 }
 
 /**
@@ -434,17 +441,26 @@ export function getBand(source: SourceLang, view: BandView, key: string): Band |
 }
 
 // A letter typed without a diacritic also matches it with one; a typed diacritic must match.
-// A typed `ss` also matches `ß`, and so does the `s` a query ends on, since the next key
-// may be the second one.
-function matchesPrefix(word: string, prefix: string): boolean {
-  let k = 0;
-  for (let j = 0; j < prefix.length; j++, k++) {
+// A letter's stand-in also matches it, and so does the start of one the query ends inside,
+// since the next key may finish it. `europaeer` and `europaer` both reach `Europäer`, so a
+// stand-in is tried and then the plain letter.
+function matchesPrefix(
+  word: string,
+  prefix: string,
+  standIns: Readonly<Record<string, string>> | undefined,
+  j = 0,
+  k = 0,
+): boolean {
+  for (; j < prefix.length; j++, k++) {
     const w = word[k];
     if (w === undefined) return false;
-    if (prefix[j] === w || prefix[j] === fold(w)) continue;
-    if (w !== "ß" || prefix[j] !== "s") return false;
-    if (prefix[j + 1] === "s") j++;
-    else if (j + 1 < prefix.length) return false;
+    const standIn = standIns?.[w];
+    if (standIn) {
+      const rest = prefix.slice(j);
+      if (rest.startsWith(standIn) && matchesPrefix(word, prefix, standIns, j + standIn.length, k + 1)) return true;
+      if (standIn.startsWith(rest)) return true;
+    }
+    if (prefix[j] !== w && prefix[j] !== fold(w)) return false;
   }
   return true;
 }
@@ -471,7 +487,7 @@ export function getSuggestions(source: SourceLang, prefix: string, limit = 8): s
   for (const i of candidates) {
     const word = d.ranked[i]!;
     const l = word.toLowerCase();
-    if (l !== p && matchesPrefix(l, p)) {
+    if (l !== p && matchesPrefix(l, p, STAND_INS[source])) {
       out.push(word);
       if (out.length >= limit) break;
     }

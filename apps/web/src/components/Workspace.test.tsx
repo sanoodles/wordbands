@@ -69,9 +69,10 @@ function mockFetch(levels?: Record<string, Level>) {
       }
       // An inflected form answers with its base word, and says which form was asked for.
       // `ss` written for `ß` answers with the ß spelling, and says so.
-      const eszett = word === "strasse";
-      const redirect = word === "branched" || eszett;
-      const display = word === "branched" ? "branch" : eszett ? "Straße" : DISPLAY[word] ?? word;
+      const RESPELT: Record<string, string> = { strasse: "Straße", gruessen: "grüßen" };
+      const respelt = word in RESPELT;
+      const redirect = word === "branched" || respelt;
+      const display = word === "branched" ? "branch" : RESPELT[word] ?? DISPLAY[word] ?? word;
       return new Response(
         JSON.stringify({
           word: display,
@@ -80,7 +81,7 @@ function mockFetch(levels?: Record<string, Level>) {
           freq: { key: "1", label: "Top 1,000" },
           cefr: { key: "A1", label: "A1 · Beginner" },
           ...(redirect ? { from: word } : {}),
-          ...(eszett ? { eszett: true } : {}),
+          ...(respelt ? { respelt: true } : {}),
         }),
         { status: 200 },
       );
@@ -989,15 +990,19 @@ describe("Workspace", () => {
 
   // @spec FORM-8
   it("says the word it shows is the one typed, written with ß", async () => {
-    const user = userEvent.setup();
+    window.history.replaceState(null, "", "/?source=de&word=strasse");
     render(<Workspace />);
-    await screen.findByRole("region", { name: /meaning of water/i });
-
-    const input = screen.getByRole("combobox", { name: /look up a word/i });
-    await user.clear(input);
-    await user.type(input, "strasse{Enter}");
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent("Showing Straße, which is “strasse” written with ß."),
+    );
+  });
+
+  // @spec FORM-8
+  it("names every letter the typed word wrote as a stand-in", async () => {
+    window.history.replaceState(null, "", "/?source=de&word=gruessen");
+    render(<Workspace />);
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("Showing grüßen, which is “gruessen” written with ü and ß."),
     );
   });
 

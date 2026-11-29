@@ -300,8 +300,8 @@ To add a language: emit its levels in the defining-vocabulary repo, add it to
 | One way, not both | Folding the query too throws away what was typed: `có` would list `con` and `comer` ahead of `cómo` |
 | The exact match leads on its own spelling | The search box looks up the head of the list unasked. So `ano` opens `ano`, and `año` is one row down |
 | `ñ`, `ç` and umlauts fold too | Folding takes off whatever Unicode splits into a letter and a mark. That is also what lets `schon` reach `schön` |
-| `ß` and `œ` do not | Unicode does not split them, so `coeur` finds no `cœur`. `ß` has a rule of its own, in the next section |
-| The index folds only the two letters it is keyed on, and skips ASCII | Every API route loads the six lists. Folding every word there costs about 70ms of cold start, and this about 20ms. A query then folds one letter at a time, 0.2ms at worst |
+| `ß` and `œ` do not | Unicode does not split them, so `coeur` finds no `cœur`. `ß` has a stand-in, in the next section |
+| The index folds only the two letters it is keyed on, and skips ASCII | Every API route loads the six lists. Folding every word there costs about 70ms of cold start, and this about 20ms. A query then folds one letter at a time, and takes under a millisecond at worst |
 | The query is composed first | A pasted decomposed `có` would otherwise carry its accent as a letter of its own |
 | Enter does not fold | `/api/word` looks up the spelling as typed, so `cordon` answers 404 |
 | The 404 offers the folded spelling back | "Did you mean cordón?", as a button in the error (3.3.3). The suggest index is what answers it, so the offer is whatever the typeahead was already showing — the rule above stands, and the miss is no longer a dead end |
@@ -310,21 +310,25 @@ To add a language: emit its levels in the defining-vocabulary repo, add it to
 | --- | --- |
 | The spell gate is what keeps a misspelling out of the list | The fold reaches every entry whose accents come off to the query, so an accentless duplicate would sit beside the real word. pt `nao` lists `não` and its two compounds, not `näo` `nâo` `năo` `náo` `nào` — and it is the gate holding that, not the fold |
 
-## Typing ss for ß
+## Typing a letter's stand-in
 
-`BAND-18`, `FORM-7` and `FORM-8` are the rules. German writes `ss` where no `ß` is to hand,
-and Swiss German always does. So `strasse` is a correct spelling, not a missing accent, and
-Enter reaches `Straße`.
+`BAND-18`, `FORM-7` and `FORM-8` are the rules, and `STAND_INS` in `languages.ts` is the
+table. German writes `ae`, `oe`, `ue` and `ss` where no `ä`, `ö`, `ü` or `ß` is to hand, and
+Swiss German always writes `ss`. So `strasse` and `fuer` are correct spellings, not missing
+accents, and Enter reaches `Straße` and `für`.
 
 | Detail | Why |
 | --- | --- |
-| Enter reads `ss` as `ß`, though it does not fold accents | `cordon` is a misspelling, and the miss offers `cordón` back. `strasse` is how a Swiss reader writes the word |
+| Enter reads a stand-in, though it does not fold accents | `cordon` is a misspelling, and the miss offers `cordón` back. `strasse` is how a Swiss reader writes the word |
+| Both sides are spelled out before they meet | A Swiss keyboard has `ü` and no `ß`, so `grüsse` arrives with one letter and one stand-in |
+| A stand-in is tried, and then the plain letter | `europaeer` takes `ae` for `ä`, and `europaer` takes `a` for it, as `BAND-14` already did. Taking either first alone loses the other |
+| The first letter of a stand-in that ends the query matches | The next key may finish it. Without this, `Straße` leaves the list at `stras` and comes back at `strasse` |
 | The search box still looks a word up unasked only on its exact spelling | The head of the list is the wrong answer for `busse`. The list holds only `büßen` and `Buße`, and the reader means buses |
-| An `s` that ends the query matches `ß` | The next key may be the second `s`. Without this, `Straße` leaves the list at `stras` and comes back at `strasse` |
-| When a form and the `ß` spelling both answer, the more frequent word wins | The form list takes `strasse` to `Strass`, a rhinestone, and `grossen` to `Gros`. The `ß` spelling takes `busse` to `Buße`. Frequency picks the right word in every such clash the German list holds |
+| When a form and the stand-ins both answer, the more frequent word wins | The form list takes `strasse` to `Strass`, a rhinestone, and `grossen` to `Gros`. The stand-ins take `busse` to `Buße`. Frequency picks the right word in every such clash the German list holds |
 | This is not the tiebreak the next section rejects | That one chooses between two base words of one form. This one chooses between a form and a respelling |
-| An entry spelt with `ss` wins as typed | `masse` is `Masse`, not `Maße`. The list also holds some words in both spellings |
-| A respelling gets its own line | "Showing Straße, which is “strasse” written with ß." `grossen` is also a form of `groß`, so it gets the base-form line |
+| Two words with one spelled-out key: the more frequent wins | `ueberschuss` is `Überschuss`, not the pre-1996 `Überschuß`, and `floesse` reaches `fließen`, not `flößen` |
+| An entry spelt with a stand-in wins as typed | `masse` is `Masse`, not `Maße`. The list also holds some words in both spellings |
+| A respelling gets its own line, naming the letters | "Showing grüßen, which is “gruessen” written with ü and ß." `grossen` is also a form of `groß`, so it gets the base-form line |
 
 | Known cost | Detail |
 | --- | --- |

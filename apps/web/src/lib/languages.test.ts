@@ -3,6 +3,7 @@ import {
   DEFAULT_SOURCE,
   etymologyHref,
   isSourceLang,
+  lettersStoodIn,
   SOURCE_LANGS,
   SOURCE_LANG_META,
   type SourceLang,
@@ -70,5 +71,20 @@ describe("wiktionaryHref", () => {
     expect(wiktionaryHref("siesta", "es")).toBe("https://es.wiktionary.org/wiki/siesta");
     expect(wiktionaryHref("Wasser", "de")).toBe("https://de.wiktionary.org/wiki/Wasser");
     expect(wiktionaryHref("alienígena", "es")).toBe("https://es.wiktionary.org/wiki/alien%C3%ADgena");
+  });
+});
+
+// The line under the field names the letters the typed word wrote as stand-ins.
+// @spec FORM-8
+describe("lettersStoodIn", () => {
+  it("names each letter the word holds more often than the typed word does", () => {
+    expect(lettersStoodIn("de", "grüßen", "gruessen")).toEqual(["ü", "ß"]);
+    expect(lettersStoodIn("de", "Grüße", "grüsse")).toEqual(["ß"]);
+    // One `ü` was typed and the other spelled out.
+    expect(lettersStoodIn("de", "Übermüdung", "uebermüdung")).toEqual(["ü"]);
+  });
+
+  it("names nothing in a language without stand-ins", () => {
+    expect(lettersStoodIn("es", "año", "ano")).toEqual([]);
   });
 });

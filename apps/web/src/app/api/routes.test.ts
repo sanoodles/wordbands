@@ -65,16 +65,16 @@ describe("GET /api/word/[word]", () => {
 
   // @spec FORM-7, FORM-8
   it("answers ss written for ß with the ß spelling, and says so", async () => {
-    expect(await askDe("gross")).toMatchObject({ word: "groß", from: "gross", eszett: true });
+    expect(await askDe("gross")).toMatchObject({ word: "groß", from: "gross", respelt: true });
   });
 
   // `strasse` is also a plural of `Strass`, rhinestone. `busse` could be `Buße`, penance.
   // @spec FORM-7, FORM-8
   it("answers with the more frequent word when a form and the ß spelling disagree", async () => {
-    expect(await askDe("strasse")).toMatchObject({ word: "Straße", from: "strasse", eszett: true });
+    expect(await askDe("strasse")).toMatchObject({ word: "Straße", from: "strasse", respelt: true });
     const bus = await askDe("busse");
     expect(bus).toMatchObject({ word: "Bus", from: "busse" });
-    expect(bus.eszett).toBeUndefined();
+    expect(bus.respelt).toBeUndefined();
   });
 
   // The ß spelling `großen` is itself a form, of `groß`. The form list alone gives `Gros`.
@@ -82,7 +82,29 @@ describe("GET /api/word/[word]", () => {
   it("follows the ß spelling through the form list, and calls the answer a base form", async () => {
     const info = await askDe("grossen");
     expect(info).toMatchObject({ word: "groß", from: "grossen" });
-    expect(info.eszett).toBeUndefined();
+    expect(info.respelt).toBeUndefined();
+  });
+
+  // German writes `ae`, `oe` and `ue` where no umlaut is to hand.
+  // @spec FORM-7, FORM-8
+  it("answers ae, oe and ue written for ä, ö and ü with the umlaut spelling", async () => {
+    expect(await askDe("fuer")).toMatchObject({ word: "für", from: "fuer", respelt: true });
+    expect(await askDe("maedchen")).toMatchObject({ word: "Mädchen", from: "maedchen", respelt: true });
+    expect(await askDe("europaeer")).toMatchObject({ word: "Europäer", respelt: true });
+  });
+
+  // A Swiss keyboard has `ü` and no `ß`, so a word arrives with one letter and one stand-in.
+  // @spec FORM-7
+  it("reads a word typed partly with the letters and partly with their stand-ins", async () => {
+    expect(await askDe("grüsse")).toMatchObject({ word: "Gruß", from: "grüsse" });
+    expect(await askDe("gruesse")).toMatchObject({ word: "Gruß", from: "gruesse" });
+  });
+
+  // Two words can share one spelling with stand-ins, a pre-1996 spelling among them.
+  // @spec FORM-7
+  it("answers with the more frequent word when two share the spelling with stand-ins", async () => {
+    expect(await askDe("ueberschuss")).toMatchObject({ word: "Überschuss", respelt: true });
+    expect(await askDe("floesse")).toMatchObject({ word: "fließen", from: "floesse" });
   });
 
   // @spec FORM-3, FORM-7

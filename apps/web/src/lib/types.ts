@@ -38,8 +38,11 @@ export interface WordBands {
    * happened and the card should say so rather than swap words silently.
    */
   from?: string;
-  /** Set when the answer is `from` written with `ß` ("Straße" for "strasse"), not its base word. */
-  eszett?: true;
+  /**
+   * Set when the answer is `from` with its stand-ins written as the letters they stand for
+   * ("Straße" for "strasse"), not its base word.
+   */
+  respelt?: true;
 }
 
 /** One band with its size — the browser's tabs/rail for a view. */

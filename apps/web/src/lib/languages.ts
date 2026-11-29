@@ -122,6 +122,30 @@ export const wiktionaryHref = (title: string, source: SourceLang) =>
  * A language named in English, for the app's English prose. `SOURCE_LANG_META.name` is
  * the endonym instead, which is what the picker shows.
  */
+/**
+ * Letters some keyboards lack, and what the language writes in their place. German writes
+ * `ue` for `ü` and `ss` for `ß`, and Swiss German always writes `ss`.
+ * @spec BAND-18, FORM-7
+ */
+export const STAND_INS: Partial<Record<SourceLang, Readonly<Record<string, string>>>> = {
+  de: { ä: "ae", ö: "oe", ü: "ue", ß: "ss" },
+};
+
+/** The word with each letter that has a stand-in written as the stand-in: "grüße" -> "gruesse". */
+export function spellOut(source: SourceLang, word: string): string {
+  const standIns = STAND_INS[source];
+  if (!standIns) return word;
+  let out = "";
+  for (const ch of word) out += standIns[ch] ?? ch;
+  return out;
+}
+
+/** The letters `word` holds where `typed` wrote their stand-ins: "ü" and "ß" for "gruessen". */
+export function lettersStoodIn(source: SourceLang, word: string, typed: string): string[] {
+  const count = (s: string, ch: string) => [...s.toLowerCase()].filter((c) => c === ch).length;
+  return Object.keys(STAND_INS[source] ?? {}).filter((ch) => count(word, ch) > count(typed, ch));
+}
+
 export function englishName(code: string): string {
   const fallback = isSourceLang(code) ? SOURCE_LANG_META[code].name : code;
   try {

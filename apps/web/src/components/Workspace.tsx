@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { SegmentedControl, Tooltip } from "@frontify/fondue/components";
 import BandBrowser from "@/components/BandBrowser";
 import CefrBadge from "@/components/CefrBadge";
@@ -18,6 +18,7 @@ import {
   hasWiktionary,
   hasWiktionaryFallback,
   isSourceLang,
+  lettersStoodIn,
   SOURCE_LANGS,
   SOURCE_LANG_META,
   type SourceLang,
@@ -799,11 +800,17 @@ export default function Workspace({
             {!error && info?.from && (
               <span className="tw-mt-3 tw-block tw-body-medium tw-text-weak">
                 {/* The two words are the source language inside an English sentence. */}
-                {info.eszett ? (
+                {info.respelt ? (
                   <>
                     Showing <b lang={source}>{info.word}</b>, which is “
                     <span lang={source}>{info.from}</span>” written with{" "}
-                    <span lang={source}>ß</span>.
+                    {lettersStoodIn(info.source, info.word, info.from).map((ch, i, all) => (
+                      <Fragment key={ch}>
+                        {i === 0 ? "" : i === all.length - 1 ? " and " : ", "}
+                        <span lang={source}>{ch}</span>
+                      </Fragment>
+                    ))}
+                    .
                   </>
                 ) : (
                   <>

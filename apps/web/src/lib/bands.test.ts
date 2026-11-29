@@ -256,6 +256,20 @@ describe("typeahead", () => {
   });
 
   // @spec BAND-18
+  it("matches a typed ae, oe and ue to ä, ö and ü", () => {
+    expect(getSuggestions("de", "fuer")[0]).toBe("für");
+    expect(getSuggestions("de", "schoen")).toContain("schön");
+    expect(getSuggestions("de", "maed")).toContain("Mädchen");
+  });
+
+  // `ae` is a stand-in for `ä` in `europaeer`, and `a` alone is in `europaer`.
+  // @spec BAND-18
+  it("tries a stand-in and the plain letter both", () => {
+    expect(getSuggestions("de", "europaeer")).toContain("Europäer");
+    expect(getSuggestions("de", "europaer")).toContain("Europäer");
+  });
+
+  // @spec BAND-18
   it("matches a typed ß only to ß", () => {
     const hits = getSuggestions("de", "straß");
     expect(hits).toContain("Straße");
