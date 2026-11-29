@@ -326,7 +326,7 @@ not missing accents, and Enter reaches `Straße`, `für` and `perché`.
 | A stand-in is tried, and then the plain letter | `europaeer` takes `ae` for `ä`, and `europaer` takes `a` for it, as `BAND-14` already did. Taking either first alone loses the other |
 | The first letter of a stand-in that ends the query matches | The next key may finish it. Without this, `Straße` leaves the list at `stras` and comes back at `strasse` |
 | The search box still looks a word up unasked only on its exact spelling | The head of the list is the wrong answer for `busse`. The list holds only `büßen` and `Buße`, and the reader means buses |
-| When a form and the stand-ins both answer, the more frequent word wins | The form list takes `strasse` to `Strass`, a rhinestone, and `grossen` to `Gros`. The stand-ins take `busse` to `Buße`. Frequency picks the right word in every such clash the German list holds |
+| When a form and the stand-ins both answer, the more frequent word wins | The form list takes `busse` to `Bus`, and the stand-ins take it to `Buße`. `massen` is `Masse` one way and `Maßen` the other. Frequency picks the right word in every such clash the German list holds |
 | This is not the tiebreak the next section rejects | That one chooses between two base words of one form. This one chooses between a form and a respelling |
 | Two words with one spelled-out key: the more frequent wins | `ueberschuss` is `Überschuss`, not the pre-1996 `Überschuß`, and `floesse` reaches `fließen`, not `flößen` |
 | An entry spelt with a stand-in wins as typed | `masse` is `Masse`, not `Maße`. The list also holds some words in both spellings |
@@ -334,9 +334,8 @@ not missing accents, and Enter reaches `Straße`, `für` and `perché`.
 | `artifacts.test.ts` checks the Italian table against the list | A final accented vowel the table lacks would leave every word ending on it out of reach |
 | A respelling gets its own line, naming the letters | "Showing grüßen, which is “gruessen” written with ü and ß." `grossen` is also a form of `groß`, so it gets the base-form line |
 
-| Known cost | Detail |
-| --- | --- |
-| The build sums some `ss` spellings onto the wrong word | `Gros` takes the counts of `grosse`, `grossen` and `grosses`, and `Strass` takes those of `strasse`. Both then rank far above their own use. Some words are listed in both spellings, such as `Großvater` and `Grossvater`. The fix belongs to the merge, and a new German list needs its defining levels emitted again |
+The build has the other half (`FILTER-15`): a spelling the dictionary does not write sums into
+the one it does, so the list holds `Großvater` once. `docs/build-filters.md` holds it.
 
 ## Looking a word up by an inflected form
 

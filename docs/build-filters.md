@@ -20,6 +20,7 @@ its commands.
 | Dictionary gate | `dictGate` | Past rank 25,000, keep a word only if the lemma list vouches for it, or Wiktionary and the spell checker both do (`FILTER-12`) | Drops about 80 junk words per real one in the subtitle tail. Every language has it, English included |
 | List end | `LIST_END` | `BAND-16` | Every list ends at rank 50,000, where C2 ends. German's compounds would otherwise run past 190,000 |
 | Spell gate | `spellDict`, `spellVariants` | `FILTER-9` | About 1,000 to 7,000 a language. The other half of the same list — see below |
+| Other orthographies | `respell` | `FILTER-15` | A spelling the spell checker refuses sums into the one it takes with `ss` and `ß` swapped. Swiss `strasse` joins `Straße`, pre-1996 `daß` joins `dass`. See below |
 | Truncated stems | `spellDict`, `STEM_MIN_FORM` | `FILTER-8` | About a dozen in German and a few elsewhere, because michmech headwords German determiners on a bare stem and does not do the same to the Romance five. `jed` → `jeder`, `mehrer` → `mehrere`. A headword with a single form that is a word of its own moves to that form too: `aujourd'huie` → `aujourd'hui` |
 | Morphology | `morphology` | `FILTER-10` | Keeps German compounds past the gate. With the written source they run German past 190,000 words, which `LIST_END` cuts at 50,000. See below |
 | Personal names | `determiners`, `NAME_RANK_FLOOR` | Drop a word that meets all four tests below. Keep a place (`FILTER-14`) | About 1,000 to 4,000 a language |
@@ -304,6 +305,30 @@ filed under `junior` alone, and Wiktionary files it under `júnior`, so its coun
 | --- | --- |
 | Every lone form | About 470 repairs across the six languages, many of them a real singular turned plural |
 | Every lone form that does not extend its headword | It still takes misspelt headwords to plurals that sit beside their singulars, as with `servizi` and es `guiones` |
+
+## Spellings of another orthography
+
+German has two spellings beside the standard one. Switzerland writes `ss` for every `ß`, and
+German itself wrote `ß` for some `ss` before 1996. The subtitles write both. Left alone,
+`grosse` counted for `Gros`, whose form it also spells, and lifted it to rank 2,000.
+`strasse` did the same for `Strass`, a rhinestone. And `Grossvater` and `bewußt` held
+entries beside `Großvater` and `bewusst`.
+
+`FILTER-15` is the rule, and `respell` names the pair. A token the spell checker refuses
+moves its counts to a spelling with `ss` and `ß` swapped, if the checker takes that one.
+The lemma list's headwords move the same way, since it heads `blasse` and `blassen` under
+`blaß`.
+
+| Detail | Why |
+| --- | --- |
+| The spell checker decides, not the pair alone | It takes both `Busse` and `Buße`, and both `Masse` and `Maße`, so none of them moves. Each is a word |
+| The spelling moved into must be written at least as often | A respelling is the rarer way to write a word. The subtitles write the name `Russ` nearly five times as often as `Ruß`, and moving it lifted `Ruß` about 12,000 places |
+| The check also stops a wrong turn of the checker's | It refuses the current `Gutenachtkuss` and takes the old `Gutenachtkuß`. The old one is hardly written, so nothing moves |
+| It runs before the merge | A respelt form then counts for its own word. Run after, `grosse` would already sit under `Gros` |
+
+| Known cost | Detail |
+| --- | --- |
+| A Swiss spelling written only in Switzerland stays | `grossherzoglich` has no `ß` spelling written at all, so the check keeps it. Such words sit in the tail, past the gate |
 
 ## Personal names
 

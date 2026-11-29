@@ -451,3 +451,37 @@ describe("Italian stand-ins", () => {
     expect(missing).toEqual([]);
   });
 });
+
+// German writes `ss` for `ß` in Switzerland and wrote `ß` for `ss` before 1996. The list
+// holds each word once, in the spelling the dictionary writes.
+// @spec FILTER-15
+describe("spellings of another orthography", () => {
+  it("holds a word once, in the spelling the dictionary writes", () => {
+    for (const [other, word] of [
+      ["grossvater", "großvater"], ["schiesserei", "schießerei"],
+      ["bewußt", "bewusst"], ["genuß", "genuss"], ["blaß", "blass"],
+    ]) {
+      expect(held("de", other!), other).toBe(false);
+      expect(held("de", word!), word).toBe(true);
+    }
+  });
+
+  // Swiss `grosse` and `strasse` counted for `Gros` and `Strass`, whose forms they spell too.
+  it("adds a respelt form's counts to its own word, not to the word it also spells", () => {
+    expect(getWord("de", "gros")!.rank).toBeGreaterThan(10000);
+    expect(getWord("de", "strass")?.rank ?? Infinity).toBeGreaterThan(30000);
+    expect(getWord("de", "groß")!.rank).toBeLessThan(100);
+  });
+
+  // `Busse` is the plural of `Bus` and `Buße` a word of its own, and the checker takes both.
+  it("leaves a spelling the checker accepts as it is", async () => {
+    expect(await resolveForm("de", "busse")).toBe("bus");
+    expect(held("de", "buße")).toBe(true);
+    expect(held("de", "masse")).toBe(true);
+  });
+
+  // The subtitles write the name `Russ` more often than `Ruß`, soot.
+  it("moves a spelling only into one written at least as often", () => {
+    expect(getWord("de", "ruß")!.rank).toBeGreaterThan(15000);
+  });
+});

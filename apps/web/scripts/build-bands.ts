@@ -245,6 +245,53 @@ function hunspellRefuses(asked: string[], dictBase: string | string[]): Set<stri
   return new Set(r.stdout.split(/\r?\n/).filter(Boolean));
 }
 
+/**
+ * Token -> the spelling the language writes it in. A token moves when the spell checker
+ * refuses it and takes a spelling with one side of a `respell` pair swapped for the other:
+ * Swiss `strasse` -> `straße`, pre-1996 `daß` -> `dass`. Both spellings of `Busse` and
+ * `Buße` are words, so neither moves. Of several such spellings, the more frequent wins.
+ * A token moves only into a spelling written at least as often, since a respelling is the
+ * rarer way to write a word: the subtitles write the name `Russ` more often than `Ruß`.
+ * @spec FILTER-15
+ */
+function respellings(
+  tokens: Iterable<string>,
+  pairs: [string, string][],
+  dictBase: string | string[],
+  pm: (w: string) => number,
+): Map<string, string> {
+  const alternatives = new Map<string, string[]>();
+  for (const t of tokens) {
+    const out = new Set<string>();
+    for (const [a, b] of pairs) {
+      for (const [from, to] of [[a, b], [b, a]] as const) {
+        const at: number[] = [];
+        for (let i = t.indexOf(from); i >= 0; i = t.indexOf(from, i + from.length)) at.push(i);
+        // A word holds two or three at most; past that the swaps outnumber what they find.
+        if (!at.length || at.length > 3) continue;
+        for (let mask = 1; mask < 1 << at.length; mask++) {
+          let s = t;
+          for (let j = at.length - 1; j >= 0; j--) {
+            if (mask & (1 << j)) s = s.slice(0, at[j]) + to + s.slice(at[j]! + from.length);
+          }
+          out.add(s);
+        }
+      }
+    }
+    if (out.size) alternatives.set(t, [...out]);
+  }
+  const refused = spellRejects([...new Set([...alternatives.keys(), ...[...alternatives.values()].flat()])], dictBase);
+  const moves = new Map<string, string>();
+  for (const [t, alts] of alternatives) {
+    if (!refused.has(t)) continue;
+    const taken = alts.filter((a) => !refused.has(a));
+    if (!taken.length) continue;
+    const to = taken.reduce((x, y) => (pm(y) > pm(x) ? y : x));
+    if (pm(to) >= pm(t)) moves.set(t, to);
+  }
+  return moves;
+}
+
 interface Lexicon {
   heads: string[];
   names: string[];
@@ -324,6 +371,12 @@ interface LangConfig {
    * in is a word.
    */
   spellVariants?: [string, string][];
+  /**
+   * Pairs of letters one spelling of the language writes for the other: German `ss` for
+   * `ß`, in Switzerland and before 1996. A token the spell checker refuses moves its counts
+   * to the spelling it takes with the pair swapped (`respellings`).
+   */
+  respell?: [string, string][];
   /**
    * Word-formation this language spells inside a single word, for `vouchMorphology`:
    * the linking morphemes a compound joins with, and the prefixes and suffixes a
@@ -405,6 +458,7 @@ const LANGS: Record<string, LangConfig> = {
     lemmaFile: "lemma-de.txt",
     dictGate: DICT_GATE,
     spellDict: "de_DE_frami",
+    respell: [["ss", "ß"]],
     morphology: {
       links: ["", "s", "es", "n", "en", "er", "e", "ns"],
       prefixes: ["ver", "be", "ent", "er", "zer", "ab", "an", "auf", "aus", "ein",
@@ -951,6 +1005,28 @@ function buildLang(cfg: LangConfig) {
     }
   }
 
+  // A spelling the language's dictionary does not write sums into the one it does, before
+  // the merge: Swiss `strasse` would otherwise count for `Strass`, a rhinestone, whose
+  // plural it also spells, and `Grossvater` would hold an entry beside `Großvater`.
+  // @spec FILTER-15
+  const respelt = cfg.respell && cfg.spellDict
+    ? respellings(
+        [...new Set([...subs.keys(), ...written.keys()])].filter((w) =>
+          Math.max(subs.get(w) ?? 0, written.get(w) ?? 0) >= FLOOR_PM),
+        cfg.respell,
+        cfg.spellDict,
+        (w) => (subs.get(w) ?? 0) + (written.get(w) ?? 0),
+      )
+    : new Map<string, string>();
+  for (const source of [subs, written]) {
+    for (const [from, to] of respelt) {
+      const f = source.get(from);
+      if (f === undefined) continue;
+      source.delete(from);
+      source.set(to, (source.get(to) ?? 0) + f);
+    }
+  }
+
   // A proper noun or an abbreviation keeps the subtitles' frequency, so Wikipedia's places
   // and people rank as they do in dialogue rather than in B1. Wiktionary names them; outside
   // German so do the build's own casing signal and a spell checker that takes a word no
@@ -1051,12 +1127,19 @@ function buildLang(cfg: LangConfig) {
     ? stemRepairs(formsOf, loneTarget, cased.corpus, cfg.spellDict, cfg.spellVariants)
     : new Map<string, string>();
 
+  // The lemma list heads some words in a spelling its language no longer writes: `blaß`
+  // heads `blasse` and `blassen`. The entry moves to the spelling it does write.
+  // @spec FILTER-15
+  const headRespelt = cfg.respell && cfg.spellDict
+    ? respellings(isHeadword, cfg.respell, cfg.spellDict, (w) => (subs.get(w) ?? 0) + (written.get(w) ?? 0))
+    : new Map<string, string>();
+
   // @spec FILTER-3, FILTER-8
   // A word heading its own entry keeps it — else first-wins silently swallows it. Where
   // the headword is a bare stem, the entry moves to the form the corpus writes.
   const lemmaOf = (w: string) => {
     const l = isHeadword.has(w) ? w : form2lemma.get(w) ?? w;
-    return repairs.get(l) ?? l;
+    return repairs.get(l) ?? headRespelt.get(l) ?? l;
   };
 
   // The verb a clitic form belongs to, or null when we can't name it — in which case
@@ -1206,6 +1289,13 @@ function buildLang(cfg: LangConfig) {
   if (cfg.morphology) {
     const sample = namedKeys.filter((w, i) => i >= gate && !known(w) && vouch(w)).slice(0, 6);
     console.log(`  morphology: ${vouched.toLocaleString()} kept past the gate`, "e.g.", sample.join(" "));
+  }
+  if (respelt.size) {
+    const top = [...respelt].sort((a, b) => (rankOf.get(a[1]) ?? Infinity) - (rankOf.get(b[1]) ?? Infinity)).slice(0, 8);
+    console.log(`  respelt: ${respelt.size.toLocaleString()} spellings summed into the one the dictionary writes`,
+      "e.g.", top.map(([a, b]) => `${a}→${b}`).join(" "));
+    const heads = [...headRespelt].sort((a, b) => (rankOf.get(a[1]) ?? Infinity) - (rankOf.get(b[1]) ?? Infinity)).slice(0, 8);
+    console.log(`  respelt headwords: ${headRespelt.size.toLocaleString()}`, "e.g.", heads.map(([a, b]) => `${a}→${b}`).join(" "));
   }
   if (repairs.size) {
     const sample = [...repairs].filter(([h]) => rankOf.has(repairs.get(h)!)).slice(0, 6);

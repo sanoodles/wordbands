@@ -84,16 +84,17 @@ describe("GET /api/word/[word]", () => {
     expect(await askDe("gross")).toMatchObject({ word: "groß", from: "gross", respelt: true });
   });
 
-  // `strasse` is also a plural of `Strass`, rhinestone. `busse` could be `Buße`, penance.
+  // `busse` is a form of `Bus` and could be `Buße`, penance. `massen` could be `Maßen`.
   // @spec FORM-7, FORM-8
   it("answers with the more frequent word when a form and the ß spelling disagree", async () => {
     expect(await askDe("strasse")).toMatchObject({ word: "Straße", from: "strasse", respelt: true });
+    expect(await askDe("massen")).toMatchObject({ word: "Masse", from: "massen" });
     const bus = await askDe("busse");
     expect(bus).toMatchObject({ word: "Bus", from: "busse" });
     expect(bus.respelt).toBeUndefined();
   });
 
-  // The ß spelling `großen` is itself a form, of `groß`. The form list alone gives `Gros`.
+  // The ß spelling `großen` is itself a form, of `groß`.
   // @spec FORM-7, FORM-8
   it("follows the ß spelling through the form list, and calls the answer a base form", async () => {
     const info = await askDe("grossen");

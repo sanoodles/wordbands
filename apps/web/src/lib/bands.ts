@@ -256,8 +256,8 @@ export interface Resolved {
 /**
  * What a word that is not an entry as typed answers with: the word its form belongs to, or
  * the word its stand-ins reach, as `ss` for `ß`. When both answer, the more frequent word wins.
- * `strasse` is a plural of `Strass`, but means `Straße`. `busse` could be `Buße`, but means
- * buses. The form list alone would take `grossen` to `Gros`.
+ * `busse` is a form of `Bus`, and its stand-in reaches `Buße`, so buses win. `massen` is a
+ * form of `Masse`, and its stand-in reaches `Maßen`.
  * @spec FORM-4, FORM-7
  */
 export async function resolveMiss(source: SourceLang, word: string): Promise<Resolved | null> {
