@@ -903,6 +903,22 @@ describe("Workspace", () => {
     expect(translations()).not.toContain("water es→en");
   });
 
+  // Focus opens the tooltip, and Radix then adds the tooltip to the description. The
+  // tooltip only says the name again, or the reason the name already gives.
+  it.each([
+    ["can swap", "en"],
+    ["cannot swap", "ja"],
+  ])("gives the swap button no description while its tooltip is open, when it %s", async (_, target) => {
+    window.history.replaceState(null, "", `/?source=de&word=wasser&target=${target}`);
+    render(<Workspace />);
+    await screen.findByRole("region", { name: /meaning of wasser/i });
+
+    act(() => swapButton().focus());
+    await screen.findByRole("tooltip");
+    expect(swapButton()).toHaveFocus();
+    expect(swapButton()).toHaveAccessibleDescription("");
+  });
+
   // Only the six indexed languages have a word list to browse.
   it("refuses to swap into a language that cannot be studied", async () => {
     window.history.replaceState(null, "", "/?source=de&word=wasser&target=ja");

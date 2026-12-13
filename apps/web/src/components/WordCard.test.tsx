@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import NewTabHelp from "./NewTabHelp";
 import WordCard from "./WordCard";
@@ -342,6 +342,20 @@ describe("WordCard levels", () => {
       expect(described).toBeTruthy();
       expect(document.getElementById(described!)).toHaveTextContent(term!);
     }
+  });
+
+  // Focus opens the tooltip, and Radix then adds the tooltip to the description. The
+  // tooltip only says the badge's name again.
+  it("keeps the badge described by its word alone while its tooltip is open", async () => {
+    vi.stubGlobal("fetch", mockGroups([{ pos: "noun", terms: ["spring"] }], "spring", { spring: A1 }));
+    render(<WordCard word="fonte" forms={["fonte"]} source="it" target="en" onTargetChange={() => {}} />);
+    await screen.findByText("spring");
+
+    const badge = screen.getByRole("img", { name: "A1 · Beginner · rank 391" });
+    act(() => badge.focus());
+    await screen.findByRole("tooltip");
+    expect(badge).toHaveFocus();
+    expect(badge).toHaveAccessibleDescription("spring");
   });
 
   it("names the badge with its band and rank, for hover and for AT alike", async () => {

@@ -158,24 +158,26 @@ function SwapButton({ enabled, onSwap }: { enabled: boolean; onSwap: () => void 
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>
-        {/* aria-disabled, not disabled: it stays focusable, so the reason is reachable. */}
-        <button
-          type="button"
-          aria-disabled={!enabled}
-          // The reason rides in the name, the one channel that survives browse mode —
-          // the same trade CefrBadge makes. Radix would otherwise point aria-describedby
-          // at a tooltip that only says the label again; this empties it.
-          aria-label={
-            enabled ? "Swap the source and target languages" : `Swap languages — ${reason}`
-          }
-          aria-describedby=""
-          className={SWAP}
-          onClick={() => enabled && onSwap()}
-        >
-          <span aria-hidden="true" className="tw-rotate-90 min-[860px]:tw-rotate-0">
-            ⇄
-          </span>
-        </button>
+        {/* A wrapper for the reason CefrBadge gives: the tooltip would join the button's
+            description, and it only repeats the name. */}
+        <span className="tw-flex">
+          {/* aria-disabled, not disabled: it stays focusable, so the reason is reachable. */}
+          <button
+            type="button"
+            aria-disabled={!enabled}
+            // The reason rides in the name, the one channel that survives browse mode —
+            // the same trade CefrBadge makes.
+            aria-label={
+              enabled ? "Swap the source and target languages" : `Swap languages — ${reason}`
+            }
+            className={SWAP}
+            onClick={() => enabled && onSwap()}
+          >
+            <span aria-hidden="true" className="tw-rotate-90 min-[860px]:tw-rotate-0">
+              ⇄
+            </span>
+          </button>
+        </span>
       </Tooltip.Trigger>
       <Tooltip.Content>{enabled ? "Swap languages" : reason}</Tooltip.Content>
     </Tooltip.Root>

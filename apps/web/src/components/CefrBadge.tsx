@@ -7,12 +7,13 @@ import type { WordLevel } from "@/lib/types";
 // rather than compete with them. Spacing is a margin, not a space character, and the band
 // itself is unselectable, so a copied line is the translation and nothing else
 // ("water, aqua") rather than "waterA1, aquaB2".
-// 24px around a 15x14 badge, with the horizontal half given back as margin: vertical
-// padding on an inline box overflows the line without moving anything.
-const PADDED = "tw-px-[5px] tw-py-[5px] -tw-mx-[5px]";
+// 24px around a 15x14 badge. The left padding is the gap between the word and the badge,
+// and the right is given back as margin. Vertical padding on an inline box overflows the
+// line without moving anything.
+const PADDED = "tw-px-[5px] tw-py-[5px] -tw-mr-[5px]";
 
 const BADGE =
-  "tw-ml-1 tw-cursor-help tw-select-none tw-align-baseline tw-tabular-nums tw-body-x-small text-muted-aaa";
+  "tw-cursor-help tw-select-none tw-align-baseline tw-tabular-nums tw-body-x-small text-muted-aaa";
 
 /**
  * A word's CEFR level, with the band name and rank a hover or focus away. Focusable so
@@ -39,7 +40,7 @@ export default function CefrBadge({
   /**
    * Pad the hit area out to 24px (WCAG 2.5.8). For a badge standing on its own; one
    * inside a sentence takes the inline exception, and the padding would space the words
-   * around it. The horizontal half is cancelled by margin, so the run keeps its width.
+   * around it. The right padding is cancelled by margin.
    */
   padded?: boolean;
 }) {
@@ -47,20 +48,22 @@ export default function CefrBadge({
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>
-        <span
-          // Focusable on purpose, so the tooltip is reachable without a mouse.
-          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-          tabIndex={0}
-          role="img"
-          aria-label={detail}
-          // The name is English prose, and a translation's terms sit in a lang span.
-          lang="en"
-          // Never Radix's: the name already says what its tooltip says. A child prop wins
-          // Slot's merge, so this stands whether it points at the word or at nothing.
-          aria-describedby={describedBy ?? ""}
-          className={padded ? `${BADGE} ${PADDED}` : BADGE}
-        >
-          {level.key}
+        {/* Radix adds the open tooltip to its trigger's description, and the tooltip only
+            repeats the name. The wrapper takes that, and focus still bubbles up to it. */}
+        <span className="tw-ml-1">
+          <span
+            // Focusable on purpose, so the tooltip is reachable without a mouse.
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            tabIndex={0}
+            role="img"
+            aria-label={detail}
+            // The name is English prose, and a translation's terms sit in a lang span.
+            lang="en"
+            aria-describedby={describedBy}
+            className={padded ? `${BADGE} ${PADDED}` : BADGE}
+          >
+            {level.key}
+          </span>
         </span>
       </Tooltip.Trigger>
       <Tooltip.Content>{detail}</Tooltip.Content>
