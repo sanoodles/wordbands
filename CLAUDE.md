@@ -1,6 +1,6 @@
 # wordbands — agent notes
 
-pnpm + turbo monorepo with one app. `apps/web` is the Next.js site and the hosted API.
+pnpm workspace with one app. `apps/web` is the Next.js site and the hosted API.
 It is a vocabulary learning tool. Every word gets a frequency band and a CEFR band, so a
 learner can see where a word sits and browse the vocabulary in order.
 
@@ -109,7 +109,7 @@ ours. `source`/`target` map onto them at that one call.
 | `data/forms.<code>.json` | Committed artifact: inflected form -> the indexed word it belongs to |
 | `data/defining.<code>.json` | Committed artifact: one defining level per ranked word, emitted by the defining-vocabulary repo |
 | `data/wiktionary.<source>-<target>.json` | Committed artifact: Wiktionary's translations of each source word, and the page titles that differ from it |
-| `node_modules/next/dist/docs/` | Next.js's own guides for the installed version, which is newer than a model's training data. Read the relevant one before using a Next API. `agentRules: false` in `next.config.mjs` stops `next dev` writing this advice into `apps/web/` as its own AGENTS.md and CLAUDE.md, and `agentGuidance: false` in `turbo.json` stops `turbo` writing an AGENTS.md at the root |
+| `node_modules/next/dist/docs/` | Next.js's own guides for the installed version, which is newer than a model's training data. Read the relevant one before using a Next API. `agentRules: false` in `next.config.mjs` stops `next dev` writing this advice into `apps/web/` as its own AGENTS.md and CLAUDE.md |
 
 Paths are relative to `apps/web/`.
 
@@ -1181,7 +1181,7 @@ start returning 500s.
 | --- | --- |
 | `pnpm test`, `pnpm typecheck` | Yes |
 | `pnpm --filter @wordbands/web build:check` | Yes — builds into `.next-build` |
-| `pnpm build`, `turbo run build`, `next build` | No — stop the dev server first |
+| `pnpm build`, `next build` | No — stop the dev server first |
 
 `.githooks/pre-push` runs the typecheck and the suite before a push, which is why it runs
 neither of the bottom row: a hook that built would corrupt whatever dev server is up. It

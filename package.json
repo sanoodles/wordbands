@@ -9,11 +9,11 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "turbo run build",
-    "test": "turbo run test",
-    "typecheck": "turbo run typecheck",
-    "lint": "turbo run lint",
-    "dev": "turbo run dev",
+    "build": "pnpm --filter @wordbands/web build",
+    "test": "pnpm --filter @wordbands/web test",
+    "typecheck": "pnpm --filter @wordbands/web typecheck",
+    "lint": "pnpm --filter @wordbands/web lint",
+    "dev": "pnpm --filter @wordbands/web dev",
     "skills:sync": "node scripts/sync-skills.mjs",
     "skills:check": "node scripts/sync-skills.mjs --check",
     "spec:check": "node scripts/check-spec.mjs",
@@ -28,7 +28,6 @@
     "probe": "node scripts/probe.mjs"
   },
   "devDependencies": {
-    "turbo": "^2.11.13",
     "typescript": "^5.9.2"
   }
 }

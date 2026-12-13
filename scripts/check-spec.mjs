@@ -45,7 +45,7 @@ const isCode = (p) =>
   p === "apps/web/next.config.mjs" ||
   (p.startsWith("apps/web/scripts/") && p.endsWith(".ts"));
 
-const SKIP = new Set(["node_modules", ".git", ".next", ".next-build", ".turbo", "data"]);
+const SKIP = new Set(["node_modules", ".git", ".next", ".next-build", "data"]);
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
