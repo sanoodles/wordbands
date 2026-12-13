@@ -14,8 +14,8 @@
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "dev": "turbo run dev",
-    "skills:sync": "node scripts/sync-next-skills.mjs && DO_NOT_TRACK=1 skills update -y",
-    "skills:check": "node scripts/check-fondue-install.mjs && node scripts/sync-next-skills.mjs --check",
+    "skills:sync": "node scripts/sync-skills.mjs",
+    "skills:check": "node scripts/sync-skills.mjs --check",
     "spec:check": "node scripts/check-spec.mjs",
     "spec:list": "node scripts/check-spec.mjs --list",
     "spec:files": "node scripts/check-spec.mjs --file",
@@ -28,7 +28,6 @@
     "probe": "node scripts/probe.mjs"
   },
   "devDependencies": {
-    "skills": "^1.10.1",
     "turbo": "^2.11.13",
     "typescript": "^5.9.2"
   }

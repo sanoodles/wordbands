@@ -1282,7 +1282,6 @@ fixes:
 
 | Override | Why it is safe | Drop it when |
 | --- | --- | --- |
-| `skills>tar`, tar 8 over the 7 that the skills CLI declares | The CLI calls only `tar.x` and `tar.ReadEntry`, both still in tar 8. They unpack an archive the way the CLI does | The skills CLI declares tar 8 |
 | `rimraf@2>glob`, glob 14 over the 7 that rimraf 2 declares | Only Fondue's `codemod` and `internal` tools reach rimraf 2, through `jscodeshift` and `temp`, and nothing here runs them. `temp`'s own cleanup still works on glob 14, sync and async | Fondue no longer pulls in `jscodeshift` 0.16 |
 
 `pnpm ignores:check` does not read these. The range a consumer declares is in its own
@@ -1314,66 +1313,40 @@ and GitHub emails a failed scheduled run to whoever last edited its cron.
 
 `.claude/skills/` holds the skills below, and none of them is ours. They come from two
 upstreams, and nothing in the repo pulls on them, so nothing would notice them rotting.
+`scripts/sync-skills.mjs` refreshes both, and its `SOURCES` names them.
 
-| Skills | Upstream | Refreshed by |
-| --- | --- | --- |
-| The `next-*` directories | `vercel/next.js@canary`, `skills/` | `scripts/sync-next-skills.mjs` |
-| `fondue` | `Frontify/fondue@main`, `packages/sdk/skills/fondue/` | `skills update`, Vercel's skills CLI, which the root `package.json` pins |
+| Skills | Upstream |
+| --- | --- |
+| The `next-*` directories | `vercel/next.js@canary`, `skills/` |
+| `fondue` | `Frontify/fondue@main`, `packages/sdk/skills/` |
 
 | Command | Does |
 | --- | --- |
-| `pnpm skills:check` | Verify the fondue install, then report drift in the Next.js skills. Writes nothing, exits 1 on either |
+| `pnpm skills:check` | Report drift from either upstream. Writes nothing, and exits 1 on any |
 | `pnpm skills:sync` | Write both upstreams over ours |
 
-`skills:check` reports *drift* only for the Next.js skills, because the skills CLI has no
-dry run: its `update` either changes fondue or does not. What it checks for fondue is that
-the install is intact, which is the half a clone can get wrong.
+Which skills are vendored is read off the disk: any directory in `.claude/skills/` that
+an upstream also has is synced from it, and that upstream's other skills are listed as
+`not vendored`. The directory name is the whole declaration, so vendoring another is a
+`mkdir` plus `pnpm skills:sync`, with no edit to the script. Each upstream has to match at
+least one directory here, so an upstream that moves its skills fails the run rather than
+passing as up to date.
 
-Which of the Next.js skills are vendored is read off the disk: any directory in
-`.claude/skills/` that also exists upstream is synced, and upstream skills absent here are
-listed as `not vendored`. The directory name is the whole declaration, so vendoring
-another is a `mkdir` plus `pnpm skills:sync`, with no edit to the script.
-
-### How fondue is laid out
-
-`skills-lock.json` at the repo root is what makes `skills update` able to find the
-skill at all. Without it nothing knows fondue is installed.
-
-| Path | Holds |
-| --- | --- |
-| `.agents/skills/fondue/` | The real files. The CLI treats this as the canonical copy |
-| `.claude/skills/fondue` | A relative symlink to it, which is where Claude Code looks |
-| `skills-lock.json` | Source, path, a content hash and the upstream commit the files came from. An install from the lock fetches that commit, and `skills update` moves it to upstream's latest |
-
-The files are committed rather than left to the lock to restore. `experimental_install`
-rebuilds only `.agents/skills/`, never the agent directory, so a clone carrying just the
-lock would give Claude Code no skill at all.
-
-The skill names the `@frontify/fondue` version it was written against, while the SDK it
-queries is whichever version `apps/web` has installed. The two drift apart on their own,
-and the skill says so itself: trust what the SDK returns over what the skill says.
-
-`scripts/check-fondue-install.mjs` reads the lock, then reads `SKILL.md` through
-`.claude/skills/` rather than through `.agents/`. That path is the one an agent uses, so
-the single read covers every way a clone can be wrong: no lock, no `.agents/`, or a
-checkout that wrote the symlink as text because `core.symlinks` was off.
+The fondue skill names the `@frontify/fondue` version it was written against, while the
+SDK it queries is whichever version `apps/web` has installed. The two drift apart on their
+own, and the skill says so itself: trust what the SDK returns over what the skill says.
 
 ### The weekly workflow
 
-`.github/workflows/skills-freshness.yml` runs both syncs weekly and opens a PR on the
+`.github/workflows/skills-freshness.yml` runs the sync weekly and opens a PR on the
 `chore/skills-sync` branch when either upstream has moved. Keeping copies rather than
 installing Vercel's Next.js plugin is a deliberate trade: the plugin would track `canary`
 on its own, but it clones a monorepo of over 2GB for a few markdown files and pins nothing.
 
 | Trap | Detail |
 | --- | --- |
-| Watching the wrong directory | fondue's real files live in `.agents/`, so `.claude/skills` alone misses every fondue update. `WATCH` names all three paths and both the drift check and the commit read it, so they cannot disagree |
-| Symlinks are not directories | `readdir` reports a symlink as a symlink, so `sync-next-skills.mjs` would silently stop covering any Next.js skill that got symlinked. It only ever sees real directories |
-| A green fondue step means nothing on its own | `skills update` exits 0 whether it refreshed the skill or never found it. The workflow runs the check either side of it, so "saw nothing" cannot pass as success |
-| Rate limit | The sync script makes one GitHub API call. Without a token a local run can fail on someone else's spending; `GITHUB_TOKEN` raises the budget |
+| Symlinks are not directories | `readdir` reports a symlink as a symlink, so the script would silently stop covering a skill that got symlinked. It only ever sees real directories |
+| Rate limit | The script makes one GitHub API call per upstream. Without a token a local run can fail on someone else's spending; `GITHUB_TOKEN` raises the budget |
+| One job | It runs only our own script, which fetches upstream files as text and runs none of them. So the job that fetches can also push. Running third-party code there, such as an installer from npm, would put it next to a token that can write |
 | Required check | A branch pushed with `github.token` fires no `pull_request` event, so `pr.yml` never runs on the PR. The workflow dispatches `pr.yml` on the branch, and the run shows in the Actions tab. GitHub counts a workflow job's check toward a required one only when a `push`, `pull_request`, `pull_request_review`, `pull_request_target`, `deployment` or `deployment_status` event started its run, so the dispatched `check` neither counts nor shows on the PR. Closing and reopening the PR by hand starts a run that counts |
 | Scheduled runs stop | GitHub disables a cron workflow after 60 days of repo inactivity. `workflow_dispatch` restarts it |
-| Pinned CLI | The fondue step runs the skills CLI that the root `package.json` pins and `pnpm-lock.yaml` locks, its dependencies included, so neither `pnpm skills:sync` nor CI runs whatever release is newest. Dependabot moves the pin with the other development dependencies, so it does not rot. The CLI is still third-party code, so the workflow is split in two, and it runs in a job that cannot write |
-| Two jobs, not one | `sync` runs the CLI under `contents: read` and hands `propose` a tarball; `propose` writes and runs no third-party code. A compromised CLI can still put files in front of a reviewer, which is what the PR is for. What it cannot do is push, open a PR, or dispatch a workflow |
-| tar, not the artifact walk | `.claude/skills/fondue` is a symlink. An uploader that follows it hands `propose` a directory where the repo keeps a link — the exact layout `check-fondue-install.mjs` exists to catch. tar stores the link itself |
-| Deletions | A tar of the synced tree carries what upstream added and changed, and nothing records what it removed. `propose` deletes the watched paths before extracting, so the tree matches the sync exactly |

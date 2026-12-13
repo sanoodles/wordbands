@@ -1,17 +1,18 @@
 #!/usr/bin/env node
-// Syncs the vendored Next.js skills under .claude/skills/ with vercel/next.js@canary.
+// Syncs the vendored skills under .claude/skills/ with their upstreams in SOURCES.
 //
 // Which skills are vendored is read off the disk, not listed here: any directory in
-// .claude/skills/ that also exists upstream is synced. Vendoring a new one is a `cp`,
-// and un-vendoring one is an `rm`, with no edit to this file either way.
+// .claude/skills/ that an upstream also has is synced from it. Vendoring a new one is a
+// `cp`, and un-vendoring one is an `rm`, with no edit to this file either way.
 
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { readdir, readFile, writeFile, mkdir, rm, rmdir } from "node:fs/promises";
 
-const REPO = "vercel/next.js";
-const REF = "canary";
-const UPSTREAM_DIR = "skills";
+const SOURCES = [
+  { repo: "vercel/next.js", ref: "canary", dir: "skills" },
+  { repo: "Frontify/fondue", ref: "main", dir: "packages/sdk/skills" },
+];
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS = join(ROOT, ".claude", "skills");
@@ -62,16 +63,17 @@ async function fetchRetry(url, init, tries = 3) {
   throw last;
 }
 
-async function upstreamTree() {
-  const url = `https://api.github.com/repos/${REPO}/git/trees/${REF}:${UPSTREAM_DIR}?recursive=1`;
+async function upstreamTree({ repo, ref, dir }) {
+  const url = `https://api.github.com/repos/${repo}/git/trees/${ref}:${dir}?recursive=1`;
   const res = await fetchRetry(url, { headers });
   const { tree, truncated } = await res.json();
-  if (truncated) throw new Error("upstream tree came back truncated");
+  await sleep(PAUSE_MS);
+  if (truncated) throw new Error(`${repo}@${ref}/${dir}: upstream tree came back truncated`);
   return tree;
 }
 
-async function upstreamFile(path) {
-  const url = `https://raw.githubusercontent.com/${REPO}/${REF}/${UPSTREAM_DIR}/${path}`;
+async function upstreamFile({ repo, ref, dir }, path) {
+  const url = `https://raw.githubusercontent.com/${repo}/${ref}/${dir}/${path}`;
   const res = await fetchRetry(url, { headers: { "user-agent": headers["user-agent"] } });
   const text = await res.text();
   await sleep(PAUSE_MS);
@@ -109,23 +111,7 @@ const die = (err) => {
 process.on("uncaughtException", die);
 process.on("unhandledRejection", die);
 
-const tree = await upstreamTree();
-const upstreamSkills = tree
-  .filter((e) => e.type === "tree" && !e.path.includes("/") && !e.path.startsWith("."))
-  .map((e) => e.path);
-
-const localSkills = (await readdir(SKILLS, { withFileTypes: true }))
-  .filter((e) => e.isDirectory())
-  .map((e) => e.name);
-
-const vendored = localSkills.filter((name) => upstreamSkills.includes(name));
-const unvendored = upstreamSkills.filter((name) => !localSkills.includes(name));
-
-if (vendored.length === 0) throw new Error(`no vendored upstream skills found in ${SKILLS}`);
-
-const changes = [];
-
-for (const skill of vendored) {
+async function syncSkill(source, tree, skill) {
   const dir = join(SKILLS, skill);
   const want = tree.filter((e) => e.type === "blob" && e.path.startsWith(`${skill}/`)).map((e) => e.path);
   const have = await walk(dir);
@@ -133,7 +119,7 @@ for (const skill of vendored) {
   for (const path of want) {
     const rel = path.slice(skill.length + 1);
     const dest = join(dir, rel);
-    const next = await upstreamFile(path);
+    const next = await upstreamFile(source, path);
     const current = have.includes(rel) ? await readFile(dest, "utf8") : null;
     if (current === next) continue;
     changes.push({ skill, rel, kind: current === null ? "added" : "changed" });
@@ -152,7 +138,35 @@ for (const skill of vendored) {
   }
 }
 
-console.log(`vendored from ${REPO}@${REF}/${UPSTREAM_DIR}: ${vendored.join(", ")}`);
+const localSkills = (await readdir(SKILLS, { withFileTypes: true }))
+  .filter((e) => e.isDirectory())
+  .map((e) => e.name);
+
+const changes = [];
+const claimed = new Map();
+
+for (const source of SOURCES) {
+  const name = `${source.repo}@${source.ref}/${source.dir}`;
+  const tree = await upstreamTree(source);
+  const upstreamSkills = tree
+    .filter((e) => e.type === "tree" && !e.path.includes("/") && !e.path.startsWith("."))
+    .map((e) => e.path);
+
+  const vendored = localSkills.filter((skill) => upstreamSkills.includes(skill));
+  const unvendored = upstreamSkills.filter((skill) => !localSkills.includes(skill));
+
+  // An upstream that moved its skills would otherwise pass as up to date.
+  if (vendored.length === 0) throw new Error(`${name}: no directory in ${SKILLS} matches a skill upstream`);
+  for (const skill of vendored) {
+    if (claimed.has(skill)) throw new Error(`${skill} is a skill in both ${claimed.get(skill)} and ${name}`);
+    claimed.set(skill, name);
+  }
+
+  for (const skill of vendored) await syncSkill(source, tree, skill);
+
+  console.log(`vendored from ${name}: ${vendored.join(", ")}`);
+  if (unvendored.length > 0) console.log(`  not vendored: ${unvendored.join(", ")}`);
+}
 
 if (changes.length === 0) {
   console.log("up to date");
@@ -160,7 +174,5 @@ if (changes.length === 0) {
   if (check) console.log("drift found; nothing written");
   for (const { skill, rel, kind } of changes) console.log(`  ${kind.padEnd(7)} ${skill}/${rel}`);
 }
-
-if (unvendored.length > 0) console.log(`not vendored: ${unvendored.join(", ")}`);
 
 if (check && changes.length > 0) process.exit(1);

@@ -57,14 +57,8 @@ updates:
       prefix: "ci"
       include: "scope"
     # Minor and patch releases are batched, as npm's are, and a major gets a PR and a read
-    # of its own. The two artifact actions always move together, whatever the update:
-    # skills-freshness.yml uploads with one and downloads with the other, and v3 and v4
-    # could not read each other's artifacts. A dependency joins the first group it matches.
+    # of its own.
     groups:
-      artifacts:
-        patterns:
-          - "actions/upload-artifact"
-          - "actions/download-artifact"
       actions:
         patterns:
           - "*"
