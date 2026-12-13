@@ -11,7 +11,7 @@ import tsParser from "@typescript-eslint/parser";
 // purpose, among them `<ul role="listbox">` with `<li role="option">` for the typeahead,
 // which is the ARIA combobox pattern spelled exactly as the APG writes it.
 export default [
-  { ignores: [".next/**", ".next-build/**", "coverage/**", "data/**"] },
+  { ignores: [".next/**", ".next-build/**", "data/**"] },
   {
     files: ["src/**/*.tsx"],
     plugins: { "jsx-a11y": a11y },
