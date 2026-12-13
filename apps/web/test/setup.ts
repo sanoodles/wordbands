@@ -24,13 +24,13 @@ if (typeof globalThis.ResizeObserver === "undefined") {
 if (typeof window !== "undefined" && !window.Element.prototype.scrollIntoView) {
   window.Element.prototype.scrollIntoView = () => {};
 }
-// Radix's Select (Fondue's Select) drives its trigger through Pointer Capture,
-// which jsdom doesn't implement — stub the three methods so opening it works.
+// Radix's Select (Fondue's Select) and the figure's pinch call Pointer Capture. jsdom's
+// version captures nothing and throws for any pointer but the mouse, such as a second finger.
 if (typeof window !== "undefined") {
   const el = window.Element.prototype;
-  el.hasPointerCapture ??= () => false;
-  el.setPointerCapture ??= () => {};
-  el.releasePointerCapture ??= () => {};
+  el.hasPointerCapture = () => false;
+  el.setPointerCapture = () => {};
+  el.releasePointerCapture = () => {};
 }
 // jsdom has the <dialog> element but no modal for it. Enough of one for the figure's full
 // screen: `open` follows the two calls, and closing fires `close` as a browser does.
