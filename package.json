@@ -28,7 +28,7 @@
     "probe": "node scripts/probe.mjs"
   },
   "devDependencies": {
-    "turbo": "^2.11.13",
+    "turbo": "^2.11.14",
     "typescript": "^5.9.2"
   }
 }
