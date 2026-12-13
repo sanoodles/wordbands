@@ -1326,7 +1326,7 @@ skill at all. Without it nothing knows fondue is installed.
 | --- | --- |
 | `.agents/skills/fondue/` | The real files. The CLI treats this as the canonical copy |
 | `.claude/skills/fondue` | A relative symlink to it, which is where Claude Code looks |
-| `skills-lock.json` | Source, path and a content hash. No commit sha, so it pins nothing |
+| `skills-lock.json` | Source, path, a content hash and the upstream commit the files came from. An install from the lock fetches that commit, and `skills update` moves it to upstream's latest |
 
 The files are committed rather than left to the lock to restore. `experimental_install`
 rebuilds only `.agents/skills/`, never the agent directory, so a clone carrying just the
