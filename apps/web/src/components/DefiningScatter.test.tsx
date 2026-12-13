@@ -725,13 +725,22 @@ describe("full screen", () => {
   });
 
   // @spec FIG-2, FIG-10
+  // @spec FIG-2
   it("zooms by pinch, following the fingers", async () => {
     const { dialog, canvas } = await open();
+    const [x, y] = [labelsIn(dialog).at("6k"), labelsIn(dialog).top("D4")];
+    // The fingers start 200px apart around (400, 200), and end 400px apart around (600, 230).
+    // The view between the two moves is zoomed further, and the end must not build on it.
     const touch = { pointerType: "touch" };
     fireEvent.pointerDown(canvas, { ...touch, pointerId: 1, clientX: 300, clientY: 200 });
     fireEvent.pointerDown(canvas, { ...touch, pointerId: 2, clientX: 500, clientY: 200 });
-    fireEvent.pointerMove(canvas, { ...touch, pointerId: 2, clientX: 700, clientY: 200 });
+    fireEvent.pointerMove(canvas, { ...touch, pointerId: 2, clientX: 800, clientY: 230 });
+    fireEvent.pointerMove(canvas, { ...touch, pointerId: 1, clientX: 400, clientY: 230 });
     expect(rowGap(dialog)).toBeCloseTo(100);
+    // What lay under the fingers stays under them, twice as far from their middle. jsdom puts
+    // the canvas at the window's corner, so a finger's position is a label's.
+    expect(labelsIn(dialog).at("6k")).toBeCloseTo(600 + 2 * (x - 400));
+    expect(labelsIn(dialog).top("D4")).toBeCloseTo(230 + 2 * (y - 200));
   });
 
   // @spec FIG-2, FIG-10
