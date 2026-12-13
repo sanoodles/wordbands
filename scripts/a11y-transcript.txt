@@ -32,7 +32,7 @@ TAB THROUGH THE PAGE
    4. System, button, pressed
    5. Source language, combobox, collapsed, — Choosing a language looks up the word you typed in it, or else an example word. The search box takes focus. An example word is selected, so typing replaces it.
    6. Look up a word, combobox, collapsed, — Type a German word to see its frequency and CEFR level. It is looked up as soon as you stop typing; press Enter or choose a suggestion to look one up at once.
-   7. A1 · Beginner · rank 358, img, — Wasser
+   7. A1 · Beginner · rank 359, img, — Wasser
    8. Etymology of Wasser, link, — Opens in a new tab.
    9. Swap the source and target languages, button
   10. Target language, combobox, collapsed
@@ -43,7 +43,7 @@ TAB THROUGH THE PAGE
   15. Google Translate: Wasser in English, link, — Opens in a new tab.
   16. CEFR, radio, checked, — Common European Framework of Reference for Languages (CEFR) level
   17. A1 · Beginner, 1,000 words, tab, selected
-  18. Wasser, option, selected, 358 of 1000
+  18. Wasser, option, selected, 359 of 1000
   19. OpenSubtitles frequencies, link
   20. wordfreq, link
   21. Google Books Ngram, link
@@ -64,9 +64,9 @@ TAB THROUGH THE PAGE
 
 THE WORD CLOUD — a listbox of the band's words
 ------------------------------------------------------------------------
-  on entry     Wasser, option, selected, 358 of 1000
-  ArrowRight   verlassen, option, 359 of 1000
-  ArrowDown    Film, option, 372 of 1000
+  on entry     Wasser, option, selected, 359 of 1000
+  ArrowRight   anders, option, 360 of 1000
+  ArrowDown    erzählen, option, 373 of 1000
 
 LOOKING UP AN INFLECTED FORM — the word answered for is not the one asked for
 ------------------------------------------------------------------------
@@ -79,7 +79,7 @@ TWO SOURCES — Spanish into German, with Wiktionary's line under Google's
 ------------------------------------------------------------------------
   Google       Nickerchen (B1 · Intermediate · rank 5,442), Schläfchen (C1 · Advanced · rank 14,011) (Google Translate: siesta in German)
   copied as    "Nickerchen, Schläfchen"
-  Wiktionary   Nickerchen (B2 · Upper-intermediate · rank 9,185), Mittagsschlaf (C1 · Advanced · rank 23,829), Siesta (C2 · Proficiency · rank 30,512) (Wiktionary entry for siesta)
+  Wiktionary   Nickerchen (B2 · Upper-intermediate · rank 9,190), Mittagsschlaf (C1 · Advanced · rank 23,848), Siesta (C2 · Proficiency · rank 30,521) (Wiktionary entry for siesta)
   copied as    "Nickerchen, Mittagsschlaf, Siesta"
   its link     Wiktionary entry for siesta, link, — Opens in a new tab.
 
