@@ -670,6 +670,18 @@ describe("full screen", () => {
   };
   /** The distance between two rows, which is the zoom. Both have to be wholly in view. */
   const rowGap = (dialog: Element) => labelsIn(dialog).top("D5") - labelsIn(dialog).top("D4");
+  /** Where a rank label sits across and a row label sits down. Both stay in view at 2×. */
+  const marks = (dialog: Element) => [labelsIn(dialog).at("6k"), labelsIn(dialog).top("D4")];
+  /**
+   * That zooming `k` times carried what lay at `from` to `to`, so both labels sit `k` times
+   * as far from `to` as they sat from `from`. jsdom puts the canvas at the window's corner,
+   * so a pointer's position is a label's.
+   */
+  const carried = (dialog: Element, before: number[], k: number, from: number[], to = from) => {
+    const after = marks(dialog);
+    expect(after[0], "across").toBeCloseTo(to[0]! + k * (before[0]! - from[0]!));
+    expect(after[1], "down").toBeCloseTo(to[1]! + k * (before[1]! - from[1]!));
+  };
   const button = (name: string) => screen.getByRole("button", { name });
 
   // @spec FIG-1
@@ -728,7 +740,7 @@ describe("full screen", () => {
   // @spec FIG-2
   it("zooms by pinch, following the fingers", async () => {
     const { dialog, canvas } = await open();
-    const [x, y] = [labelsIn(dialog).at("6k"), labelsIn(dialog).top("D4")];
+    const before = marks(dialog);
     // The fingers start 200px apart around (400, 200), and end 400px apart around (600, 230).
     // The view between the two moves is zoomed further, and the end must not build on it.
     const touch = { pointerType: "touch" };
@@ -737,30 +749,34 @@ describe("full screen", () => {
     fireEvent.pointerMove(canvas, { ...touch, pointerId: 2, clientX: 800, clientY: 230 });
     fireEvent.pointerMove(canvas, { ...touch, pointerId: 1, clientX: 400, clientY: 230 });
     expect(rowGap(dialog)).toBeCloseTo(100);
-    // What lay under the fingers stays under them, twice as far from their middle. jsdom puts
-    // the canvas at the window's corner, so a finger's position is a label's.
-    expect(labelsIn(dialog).at("6k")).toBeCloseTo(600 + 2 * (x - 400));
-    expect(labelsIn(dialog).top("D4")).toBeCloseTo(230 + 2 * (y - 200));
+    carried(dialog, before, 2, [400, 200], [600, 230]);
   });
 
   // @spec FIG-2, FIG-10
   it("zooms by a trackpad's pinch, following the fingers", async () => {
     const { dialog, canvas } = await open();
-    // Chromium sends it as wheels with ctrl held, of −100 ln(scale) in all.
-    const step = { deltaY: (-100 * Math.log(2)) / 4, ctrlKey: true, clientX: 400, clientY: 200 };
+    const before = marks(dialog);
+    // Chromium sends it as wheels with ctrl held, of −100 ln(scale) in all. The pointer is
+    // well off the middle, where a zoom about the middle would put the labels elsewhere.
+    const step = { deltaY: (-100 * Math.log(2)) / 4, ctrlKey: true, clientX: 300, clientY: 170 };
     for (let i = 0; i < 4; i++) expect(fireEvent.wheel(canvas, step)).toBe(false);
     expect(rowGap(dialog)).toBeCloseTo(100);
+    carried(dialog, before, 2, [300, 170]);
   });
 
   // @spec FIG-2, FIG-10
   it("zooms by Safari's trackpad pinch, following the fingers", async () => {
     const { dialog, canvas } = await open();
-    const at = { clientX: 400, clientY: 200 };
+    const before = marks(dialog);
+    const at = { clientX: 300, clientY: 170 };
     const gesture = (type: string, scale = 1) =>
       fireEvent(canvas, Object.assign(new Event(type, { cancelable: true }), { ...at, scale }));
     gesture("gesturestart");
+    // Safari's scale counts from the start of the gesture, not from the event before.
+    gesture("gesturechange", 1.5);
     gesture("gesturechange", 2);
     expect(rowGap(dialog)).toBeCloseTo(100);
+    carried(dialog, before, 2, [300, 170]);
   });
 
   // @spec FIG-2
