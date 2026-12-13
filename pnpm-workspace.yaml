@@ -44,3 +44,12 @@ peerDependencyRules:
     "react-popper>react-dom": "19"
     # accepted-over: slate-hyperscript peers slate >=0.114.3
     slate-hyperscript>slate: "0.102"
+
+# Versions forced past the range a dependency declares, each to clear a security advisory.
+# Above each entry is the range the consumer declares. Why each is safe, and when to drop
+# it, is in CLAUDE.md, under Dependency updates.
+overrides:
+  # skills declares tar ^7.5.22; the advisories are fixed in 8.0.2
+  skills>tar: ^8.0.2
+  # rimraf 2 declares glob ^7.1.3; the advisory is fixed in 14.0.6
+  rimraf@2>glob: ^14.0.6

@@ -1276,6 +1276,23 @@ claim: a `# accepted-over:` line above the entry, which `pnpm ignores:check` als
 against the lockfile. It fails when a package's own range changes, which is the moment to
 see whether the acceptance can go.
 
+Some versions are forced past the range a package declares, under `overrides` in
+`pnpm-workspace.yaml`. Each one clears a Dependabot alert that no release of the consumer
+fixes:
+
+| Override | Why it is safe | Drop it when |
+| --- | --- | --- |
+| `skills>tar`, tar 8 over the 7 that the skills CLI declares | The CLI calls only `tar.x` and `tar.ReadEntry`, both still in tar 8. They unpack an archive the way the CLI does | The skills CLI declares tar 8 |
+| `rimraf@2>glob`, glob 14 over the 7 that rimraf 2 declares | Only Fondue's `codemod` and `internal` tools reach rimraf 2, through `jscodeshift` and `temp`, and nothing here runs them. `temp`'s own cleanup still works on glob 14, sync and async | Fondue no longer pulls in `jscodeshift` 0.16 |
+
+`pnpm ignores:check` does not read these. The range a consumer declares is in its own
+`package.json`, not in the lockfile. So check the override's comment against the consumer
+whenever Dependabot moves it.
+
+`apps/web` names `vite` at major 7. vitest takes it as a peer and accepts Vite 8, but under
+Vite 8 the suite fails to parse its JSX test files. So Dependabot's PR for Vite 8 fails
+`check` until the test config moves.
+
 ### Node and pnpm
 
 Dependabot moves neither version.
