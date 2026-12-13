@@ -797,18 +797,27 @@ tooltip is open.
 
 ### The lint rule, and what it cannot see
 
-`eslint.config.mjs` runs `jsx-a11y` over `src/**/*.tsx`. `pnpm --filter @wordbands/web lint`,
-and it runs in the pre-push hook and in `pr.yml` alongside the typecheck.
+oxlint runs `jsx-a11y`'s rules over `src`, configured by `apps/web/.oxlintrc.json`.
+`pnpm --filter @wordbands/web lint` runs it, and so do the pre-push hook and `pr.yml`,
+alongside the typecheck.
 
 | Choice | Why |
 | --- | --- |
 | `recommended`, not `strict` | `strict` withdraws the escape hatches this app uses on purpose — among them `<ul role="listbox">` with `<li role="option">`, which is the ARIA combobox pattern as the APG writes it |
+| `recommended` is listed rule by rule, with its options | oxlint has no preset to inherit them from. The list is `eslint-plugin-jsx-a11y`'s `recommended` set |
 | Two rules added on top | `control-has-associated-label` and `anchor-ambiguous-text`, both off in `recommended` and both on the subject of every control saying something |
-| `<abbr>` needs a `title` | A `no-restricted-syntax` selector. There is no `jsx-a11y` rule for it. Nothing uses `<abbr>`, so it guards rather than checks |
-| Unused disables are errors | An exemption that outlives its reason is a finding of its own |
+| `control-has-associated-label` empties `ignoreElements` and `ignoreRoles` | oxlint's defaults skip `<input>` and some roles, so an unlabelled input would pass |
+| No category is on | Only the accessibility rules run. `correctness` would add checks of another kind |
+| Unused disables are errors | `reportUnusedDisableDirectives`, under `options`. An exemption that outlives its reason is a finding of its own |
+| `<abbr>` needs a `title` | `src/app/abbr-title.test.ts`, because no rule covers it. Nothing uses `<abbr>`, so it guards rather than checks |
 
-Each place that disables a rule inline gives the reason above it. Most of those places work
-around two blind spots of the plugin: a composite using **roving tabindex** looks unfocusable to
+| Known cost | Detail |
+| --- | --- |
+| oxlint's ARIA tables are newer than the plugin's | It does not know `doc-pagefooter`, and it refuses `aria-label` on `caption` and `code`. Nothing here uses those roles |
+
+Each place that disables a rule inline gives the reason above it, in the
+`eslint-disable-next-line` spelling, which oxlint reads as its own. Most of those places work
+around two blind spots of these rules: a composite using **roving tabindex** looks unfocusable to
 `interactive-supports-focus`, because the tabindex is on the children; and an ARIA
 combobox's options look inert to `click-events-have-key-events`, because the keys are on
 the input.
@@ -1266,7 +1275,6 @@ Some peer ranges are accepted rather than matched, under `peerDependencyRules` i
 
 | Accepted | Over | Why it is safe |
 | --- | --- | --- |
-| eslint 10 for `eslint-plugin-jsx-a11y` | Its peer range, `^3` to `^9` | Every rule runs under eslint 10. A component with eight known violations reported all eight, with no rule crashing (2026-10-16) |
 | React 19 for `@frontify/fondue`, `fondue-components` and `fondue-icons` | `^18` | `@frontify/fondue/components` and `/icons` are all we import, and they only re-export the other two. What we use of those — `Select`, `Tooltip`, `ThemeProvider`, `SegmentedControl`, `LoadingCircle`, `TextInput` and the icons — renders under React 19, in the suite and on the deployed page |
 | React 19 for `fondue-charts`, `fondue-rte`, `react-datepicker`, `react-onclickoutside` and `react-popper` | `^18`, or ranges that end at 18 | Nothing we import loads them. They belong to fondue's main entry and its rich-text editor |
 | slate 0.102 for `slate-hyperscript` | `>=0.114.3` | Both belong to fondue's rich-text editor, which nothing we import loads |

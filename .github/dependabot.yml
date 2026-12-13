@@ -31,9 +31,6 @@ updates:
       # blocked-by: @frontify/fondue-tokens peers tailwindcss ^3.4.17
       - dependency-name: "tailwindcss"
         update-types: ["version-update:semver-major"]
-      # blocked-by: @typescript-eslint/parser peers typescript >=4.8.4 <6.1.0
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
     groups:
       # Routine churn, batched. Majors stay out of these on purpose — they are the ones
       # that change behaviour, and they deserve a PR and a read of their own.
