@@ -344,9 +344,9 @@ describe("the defining view", () => {
     }
     const none = (lang: Parameters<typeof getBandSummary>[0]) =>
       getBandSummary(lang, "defining").find((b) => b.key === "none")?.count;
-    expect(none("pt")).toBe(9081);
+    expect(none("pt")).toBe(9067);
     expect(none("it")).toBe(5992);
-    expect(none("fr")).toBe(896);
+    expect(none("fr")).toBe(894);
     expect(none("es")).toBe(8786);
     expect(none("de")).toBe(6321);
     expect(none("en")).toBe(1130);
@@ -364,7 +364,7 @@ describe("the defining view", () => {
     expect(getDefiningPoints("pt").levelCount).toBe(7);
     expect(getDefiningPoints("fr").levelCount).toBe(14);
     expect(getDefiningPoints("en").levelCount).toBe(20);
-    expect(getBand("fr", "defining", "D14")!.words).toHaveLength(23773);
+    expect(getBand("fr", "defining", "D14")!.words).toHaveLength(23774);
     expect(getBand("fr", "defining", "D15")).toBeNull();
     expect(getBand("pt", "defining", "D8")).toBeNull();
     expect(getBand("en", "defining", "D20")!.words).toHaveLength(21150);
@@ -412,6 +412,17 @@ describe("the defining view", () => {
     expect(getWord("fr", "œil")?.defining?.key).toBe("D3");
   });
 
+  // The French Wiktionary writes `quelqu’un` with either apostrophe, and the list writes
+  // `quelqu'un`. Portuguese hangs a pronoun on its verb, and both are uses: `chegar-se`
+  // uses `chegar` and `se`, and `tê-la` uses `ter`, not the listed word `tê`.
+  it("counts a use however its definition spells the word", () => {
+    expect(getWord("fr", "quelqu'un")?.defining?.key).toBe("D1");
+    expect(getWord("fr", "aujourd'hui")?.defining?.key).toBe("D4");
+    expect(getWord("pt", "chegar")?.defining?.key).toBe("D2");
+    expect(getWord("pt", "tê")?.defining?.key).toBe("D7");
+    expect(getWord("pt", "lhe")?.defining?.key).toBe("D2");
+  });
+
   // The Spanish Wiktionary's page for `proliferar` numbers two senses and leaves both
   // empty. The definitions of `hongo`, `musgo` and `proliferación` use the word. German
   // `anderen` and French `aux` are forms that Wiktionary files only under another word.
@@ -447,11 +458,11 @@ describe("the defining view", () => {
     const levelled = (lang: Parameters<typeof getBandSummary>[0]) =>
       [...getDefiningPoints(lang).levels].filter((c) => c !== "-");
     expect(getDefiningPoints("pt").words).toHaveLength(44352);
-    expect(levelled("pt")).toHaveLength(35271);
+    expect(levelled("pt")).toHaveLength(35285);
     expect(getDefiningPoints("it").words).toHaveLength(41425);
     expect(levelled("it")).toHaveLength(35433);
     expect(getDefiningPoints("fr").words).toHaveLength(48535);
-    expect(levelled("fr")).toHaveLength(47639);
+    expect(levelled("fr")).toHaveLength(47641);
     expect(getDefiningPoints("en").words).toHaveLength(50000);
     expect(levelled("en")).toHaveLength(48870);
   });
