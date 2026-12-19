@@ -274,7 +274,7 @@ defining-vocabulary repo builds them from each language's own Wiktionary and wri
 
 | Detail | Why |
 | --- | --- |
-| A level count per language (`BAND-15`) | The count is how far the peel goes, and a dictionary whose definitions use more words peels further. Links per word run from 11.0 in German to 26.2 in English, and the counts run from 5 to 20 with them. One count for every language would mean merging or splitting levels, and then a level stops being one round of the peel |
+| A level count per language (`BAND-15`) | The count is how far the peel goes, and a dictionary whose definitions use more words peels further. Links per word run from about 11 in German to about 26 in English, and the counts run from 5 to 20 with them. One count for every language would mean merging or splitting levels, and then a level stops being one round of the peel |
 | `DEFINING_LEVEL_COUNT` holds the count for the client | The glossary names the bottom level and has no data to read it from. `bands` reads the count off the artifact instead, and `bands.test.ts` proves the two agree |
 | One base-36 digit per level | The artifact keeps one character per word, so D10 to D14 are `a` to `e`, and a language under ten levels reads as plain digits. `definingLevel` decodes it |
 | A word whose own entry defines nothing still has a level (`BAND-17`) | A level counts the definitions that use a word, not the word's own definition. The Spanish Wiktionary leaves `proliferar` and `introducir` empty. The German and French editions file `anderen` and `aux` only as forms of another word. Such a word adds no link to the graph. So no other word's level moves |
@@ -284,7 +284,7 @@ defining-vocabulary repo builds them from each language's own Wiktionary and wri
 | English's 20 rows | On a 320×568 phone the row labels clear each other by 3.7px. Full screen on a phone held sideways, 740×340, they clear by 0.7px and touch, until one zoom step gives 9.7px. French clears by 4.7px there. Accepted: the labels never overlap, and only that one view crowds them |
 | D1 carries the merge's lumping | `para`, `como` and `una` are not entries, because the merge sums them into `parar`, `comer` and `unir`, so those three sit in Spanish D1 in their place. Portuguese D1 has `parar`, `comer` and `pelar` the same way, French D1 has `Dan` for `dans`, and German D1's `ich` takes the uses of `du`, `sie`, `er`, `es`, `wir` and `ihr`. A lemma can also take its whole level from a lumped word (`BAND-17`): `antiguar` sits at D4 on the uses of `antiguo`. The fix belongs to the merge, not the peel |
 | The artifact is positional | It holds one level per word of `ranked`, in order. A rebuild of `wordbands.<code>.json` needs the levels emitted again, and `artifacts.test.ts` fails on the digest until they are |
-| Each language names its own example | The figure's caption names an A1 word at the bottom level from `DEFINING_EXAMPLE`. `bands.test.ts` checks that the claim holds. French takes `demain`, as English takes the same word, because `bonjour` sits at D12, `salut` at D10, and `allô` at rank 1,630 is A2. English takes `tomorrow`, because `hello` sits at D17 and `bye` at D18 |
+| Each language names its own example | The figure's caption names an A1 word at the bottom level from `DEFINING_EXAMPLE`. `bands.test.ts` checks that the claim holds. French takes `demain`, as English takes the same word, because `bonjour` sits at D12, `salut` at D10, and `allô` is A2. English takes `tomorrow`, because `hello` sits at D17 and `bye` at D18 |
 | `caecum` has the level of `cæcum` | The dictionary writes only the ligature. `FILTER-15` sums `coeur` into `cœur`, but leaves `ae` alone, since French writes `supernovae`. So the list holds both `caecum` and `cæcum`, and the emitter gives `caecum` its twin's level |
 
 To add a language: emit its levels in the defining-vocabulary repo, add it to
@@ -1038,7 +1038,7 @@ WCAG 1.4.13 asks that it be dismissible and hoverable, and it is neither by defa
 | A wheel with ctrl held zooms at `PINCH`, not at `WHEEL` (`FIG-10`) | It is a trackpad pinch. Chromium sends a pinch as wheels with ctrl held, and their deltaY sums to −100 ln(scale), as measured in headless Brave on 2026-10-17. At `PINCH` the figure then zooms by the fingers' own factor, as it does for Safari's gesture and for a pinch on glass. A mouse wheel turned with ctrl held is read at `PINCH` too, so it zooms faster than without ctrl |
 | `MAX_ZOOM` is 1,024 (`FIG-8`) | The first doubling at which the densest row fits its words 10mm apart on a phone. At 512, English and French cannot. English's bottom level holds about 21,000 words, and its closest pair would stand 7.1mm apart. French's would stand 9.0mm apart. A desktop never needs this much, and the extra costs it nothing |
 | 10mm is room for a large or a shaking fingertip | It is the closest pair that has to be pickable, not the typical one. A view of the densest row at full zoom holds two or three points, and a reader who needs less stops zooming sooner |
-| A word keeps its hashed offset unless that lands within 10mm of a word already in its row | The hashed offsets alone put 189 to 1,004 pairs per language within 0.05px of each other on a phone at 1×, and only 11,800× to 24,600× would pull the closest pair 10mm apart. The rule moves 5–10% of the words, and 17.5% in English, whose 20 rows are the thinnest. 87% to 98% of the moves are in the bottom two rows, so the picture is still the one the hash draws |
+| A word keeps its hashed offset unless that lands within 10mm of a word already in its row | The hashed offsets alone put about 200 to 1,000 pairs per language within 0.05px of each other on a phone at 1×, and only a zoom over 10,000× would pull the closest pair 10mm apart. The rule moves about 5–10% of the words, and about a sixth in English, whose 20 rows are the thinnest. Nearly all of the moves are in the bottom two rows, so the picture is still the one the hash draws |
 | 10mm is measured on a 254 by 183 plot, at 160px an inch | The least plot full screen leaves a phone: 320px wide in portrait, 340px tall in landscape. 160px an inch is Android's, and near every phone's. A larger plot only spreads the points further, so `FIG-8`'s test reads this one |
 | Rank labels between the band edges, full screen only | Zoomed inside one band, its edges are off screen and the row would be empty. The step is the finest round number whose rightmost pair stays 56px apart, since the square root crowds ranks to the right |
 | A row or band is named in the middle of what shows (`FIG-5`) | Zoomed past its middle, the middle is off screen. Wholly in view, it is named in its middle |
@@ -1047,9 +1047,9 @@ WCAG 1.4.13 asks that it be dismissible and hoverable, and it is neither by defa
 
 | Instead of the 10mm rule | Why not |
 | --- | --- |
-| Offsets from the golden-ratio sequence along each row | 10mm by 83–199×, but its lattice draws vertical streaks through the dense rows at 1×, which read as structure in the data |
-| Best-candidate blue noise for every word | About 0.6s a language to lay out as prototyped, and short landscape plots still needed 555× |
-| A zoom large enough for the hashed offsets | Over 11,800×, at which a view almost never holds a point |
+| Offsets from the golden-ratio sequence along each row | 10mm by about 100–200×, but its lattice draws vertical streaks through the dense rows at 1×, which read as structure in the data |
+| Best-candidate blue noise for every word | About 0.6s a language to lay out as prototyped, and short landscape plots still needed over 500× |
+| A zoom large enough for the hashed offsets | Over 10,000×, at which a view almost never holds a point |
 
 ### Words beside the points
 
