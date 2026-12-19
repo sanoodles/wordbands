@@ -207,6 +207,7 @@ The build merges every inflection onto its lemma, so a form is not an entry of i
 | URL-10 | Opening the page adds no entry. The first URL it writes replaces the one it was opened on |
 | URL-11 | The word shown, and the URL written for it, is the last one asked for, whatever order the lookups answer in |
 | URL-12 | A URL the page writes pairs its word with the language that word was found in |
+| URL-13 | With no word in the URL, the page opens with the search field empty and focused. It looks no word up |
 
 ## CREDIT — what the page attributes
 
@@ -295,7 +296,7 @@ language's code, and its name in that language.
 | --- | --- |
 | LANG-1 | Each language picker lists its languages in alphabetical order of their codes |
 | LANG-2 | A switch of source language keeps the word the user typed in the search box, and looks it up in the new language. Where the new language lacks it, the box still holds it and the lookup's error says so |
-| LANG-3 | In two cases the box takes the new language's example word instead. One is that the user did not type the word. The other is that the language just left found the word and the new language lacks it |
+| LANG-3 | In two cases the box is emptied instead, and nothing is looked up. One is that the user did not type the word. The other is that the language just left found the word and the new language lacks it |
 
 ## SELECT — the menus of the selects
 

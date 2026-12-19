@@ -171,8 +171,9 @@ the source language is wrong.
 
 | Detail | Why |
 | --- | --- |
-| Only a word the user typed is kept | The opening word, a chip and a swap put words in the field that nobody typed for the new language. Kept, they land on whatever the new list holds under that spelling: the opening `water` is Italian for a toilet, and `agua` redirects to the Portuguese verb `aguar` |
-| A typed word the old language found is kept only where the new one has it | Then the switch was about the language, not the word. `water` typed under English lands on `agua` in Spanish, not on a miss |
+| Only a word the user typed is kept | A link, a chip and a swap put words in the field that nobody typed for the new language. Kept, they land on whatever the new list holds under that spelling: `water` is Italian for a toilet, and `agua` redirects to the Portuguese verb `aguar` |
+| A typed word the old language found is kept only where the new one has it | Then the switch was about the language, not the word. `water` typed under English leaves the field empty in Spanish, not on a miss |
+| A word that is not kept leaves the field empty | No word of the new language is one the learner asked for. The page opens empty for the same reason (`URL-13`) |
 | A typed word the old language did not find is kept even where the new one lacks it | It was probably typed for the new language, and is misspelt or half-typed. The miss then offers the folded spelling: `madchen` under German offers `Mädchen` |
 | The spelling is kept, not translated | The typeahead looks a word up once it matches one exactly, so a German `die` typed under English is on the card as the English verb. Translated, it would arrive in German as `sterben` |
 | `typed` is set by the field's own input alone | Every other writer of the field goes through `setQuery`, which clears it. A new way to put a word in the field has to use it too |
@@ -642,7 +643,7 @@ instead of at the leading one.
 | Rule | Why |
 | --- | --- |
 | Only a badged term | The level is that language's own list vouching for the term, so a badged one is a word it has. The rest are phrases and folded-away forms, which would land nowhere |
-| So it needs no probe | `SwapButton` carries over a leading term nothing vouched for, which is why that one asks `/api/word` first and falls back to the language's default word |
+| So it needs no probe | `SwapButton` carries over a leading term nothing vouched for, which is why that one asks `/api/word` first and leaves the field empty where the new language lacks the term |
 | `Workspace` withholds the handler rather than the card refusing | Same gate as the button: only the six can be studied. A card given no way to pick renders the terms as it always did |
 | Underlined on hover only | Six standing underlines read as a row of links rather than as what the word means |
 | The button stays | It works where the translation is a phrase, and it is a fixed place to find the move rather than one that depends on what came back |
@@ -788,10 +789,10 @@ tooltip is open.
 | The figure | No heading, deliberately. It is a `<figure>` with a visible `<figcaption>`, which already names it, and its canvas carries a `role="img"` with a long description — a heading on top would be a second name for one thing |
 | The figure full screen | A modal `<dialog>` named by its visible heading and described by the hint under the plot, so the way to zoom is read as it opens. Each icon button is named by its own text, visually hidden under 900px |
 | Section headings | Visible, and every one of them is also the name of the section it opens. Nothing is hidden for assistive tech alone, so a heading cannot drift from the name it gives |
-| `WordCard` | Named by its own heading, "Meaning of <word>". The word is in the name because the live region beneath it would otherwise announce a translation with no subject, and the heading is visible because it is what starts the card's row level with the panel facing it. The level, where the card carries it, sits beside that heading and not inside it — it belongs to the word, not to the card |
+| `WordCard` | Named by its own heading, "Meaning of <word>", or "Meaning" before any word. The word is in the name because the live region beneath it would otherwise announce a translation with no subject, and the heading is visible because it is what starts the card's row level with the panel facing it. The level, where the card carries it, sits beside that heading and not inside it — it belongs to the word, not to the card |
 | Search help | `aria-hidden`, so it is read once as the field's description. A hidden element still contributes its text when `aria-describedby` names it directly |
 | Redirect line | `role="status"`, and the element is **always** in the DOM, empty or not. A live region inserted in the same commit as its text is announced by some readers and not others. Polite, not an alert: the word was found, and the card beside it is about to be read anyway |
-| The two language selects | The heading above each is its visible label — "Language" and "Meaning of <word>". What the trigger shows is the ISO code, which is the value, not the name. The source one also carries `lang-help` as its description, the advice 3.2.2 wants before the pick |
+| The two language selects | The heading above each is its visible label — "Language" and "Meaning of <word>". The card is there before any word, so the target can be picked first. What the trigger shows is the ISO code, which is the value, not the name. The source one also carries `lang-help` as its description, the advice 3.2.2 wants before the pick |
 | Prose | A language is named in English (`englishName`) inside an English sentence. `SOURCE_LANG_META.name` is the endonym, which is the picker's job |
 | `lang` | On the foreign word, never on the box around it (3.1.2). A listbox's own name is English, so `lang` there marks "Words in A1 · Beginner" and "Word suggestions" as German too — it sits on each option instead. `CefrBadge` carries `lang="en"`, because its name is English prose inside a translation's `lang` span |
 
@@ -963,15 +964,16 @@ Two ways of reaching 44 that do not:
 
 | Rule | Why |
 | --- | --- |
-| The page opens with the field focused and its word selected | It lands holding a word nobody asked for, so the first keystroke means a new one |
+| The page opens with the field focused, and empty unless a link names a word (`URL-13`) | Typing a word is what the page is for. A word the page picked would be one nobody asked for |
+| A link's word opens selected | Nobody typed it here, so the first keystroke means a new one |
 | A click into it selects the whole value, on the click that focuses it and on no other | Clicking in asks for a different word far more often than it edits this one, and a second click has to leave the caret where it was put |
-| Switching the source language refocuses the field. The default word it lands on is selected, and a typed word it keeps gets the caret at its end | The default word is no more asked for than the one the page opens on. A kept word may be half-typed, and a selection would let the next keystroke erase it. On a phone this is the difference between typing and first tapping the field to raise the keyboard |
+| Switching the source language refocuses the field, with the caret at the end of a typed word it keeps | A kept word may be half-typed, and a selection would let the next keystroke erase it. On a phone this is the difference between typing and first tapping the field to raise the keyboard |
 | The source select says so first, in a description | A focus move on a setting change is a change of context, which WCAG 3.2.2 allows only where it was advised beforehand. A description is read on focus, before the menu opens; the field is read after the move has already happened. It sits on the source select alone — picking a target moves nothing |
-| Text typed before the Workspace mounts stays, with the caret at its end (`LOAD-4`) | `WorkspaceClient` hands it over as `typedBefore`, and the field carries on as if it had been there: suggestions come, and a switch of language keeps it. The word the page opens on is still looked up, so the card fills in behind the text. The effect that does this has to run after the one that cancels suggestions, or that one cancels it |
+| Text typed before the Workspace mounts stays, with the caret at its end (`LOAD-4`) | `WorkspaceClient` hands it over as `typedBefore`, and the field carries on as if it had been there: suggestions come, and a switch of language keeps it. A word a link names is still looked up, so the card fills in behind the text. The effect that does this has to run after the one that cancels suggestions, or that one cancels it |
 | A swap, a clicked alternative and a chip never take the field | Each lands on a word the learner picked, and on a phone a keyboard would come up over the card that just answered |
 | A clicked alternative lands on the card instead, and only where it dropped focus | Its own button is removed by the re-render the pick causes, so focus falls to `<body>`. The card is `tabIndex={-1}` for that one purpose, and it waits for the new word: the name says "Meaning of" whichever word is there, so moving early would announce the one just left |
-| The selection is re-applied after the lookup recases the word | "wasser" comes back "Wasser", which collapses the selection. Without this, half the languages open only half-ready |
-| `Workspace` bumps `reseeded` or `refocused`, rather than the box watching `source` for a change | A swap turns the languages over too, and that one must not take the field |
+| The selection is re-applied after the lookup recases the word | A link's "wasser" comes back "Wasser", which collapses the selection |
+| `Workspace` bumps `refocused`, rather than the box watching `source` for a change | A swap turns the languages over too, and that one must not take the field |
 | Fondue's `Select` anchors Radix's popover instead of triggering it | Closing the menu therefore restores focus nowhere — Radix's `triggerRef` is empty — so the field can take focus as the switch commits, with nothing to race. Settled in a browser: jsdom shows no fight either way |
 
 ### The band tabs and the word cloud

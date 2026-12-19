@@ -14,7 +14,6 @@ import {
   DEFINING_LEVEL_COUNT,
   hasWiktionary,
   hasWiktionaryFallback,
-  SOURCE_LANG_META,
   SOURCE_LANGS,
   WIKTIONARY_LANGS,
 } from "@/lib/languages";
@@ -327,7 +326,7 @@ describe("the defining view", () => {
   it("is offered by every language", () => {
     for (const lang of SOURCE_LANGS) {
       expect(getBandSummary(lang, "defining").length, lang).toBeGreaterThan(0);
-      expect(getWord(lang, SOURCE_LANG_META[lang].defaultWord)?.defining, lang).toBeDefined();
+      expect(getWord(lang, DEFINING_EXAMPLE[lang])?.defining, lang).toBeDefined();
     }
   });
 

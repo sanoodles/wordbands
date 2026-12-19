@@ -55,6 +55,19 @@ afterEach(() => {
 });
 
 describe("WordCard language selector", () => {
+  // Before any word, the card is only its frame, so the target can be picked first.
+  it.each([
+    ["into another language", "es"],
+    ["into its own language", "en"],
+  ])("holds only the target select when there is no word to translate %s", (_, target) => {
+    render(<WordCard word={null} forms={null} source="en" target={target} onTargetChange={() => {}} />);
+    const card = screen.getByRole("region", { name: "Meaning" });
+    expect(card).toContainElement(selector());
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByText("Translating…")).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("shows the target language and skips translating a word into its own language", () => {
     render(<WordCard word="water" forms={["water"]} source="en" target="en" onTargetChange={() => {}} />);
     // Fondue's Select shows the picked language's endonym in its trigger, not a value.

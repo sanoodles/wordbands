@@ -46,6 +46,13 @@ describe("the search field in the HTML", () => {
     expect(serverPage("Wasser").querySelector("input")).toHaveValue("Wasser");
   });
 
+  // The Workspace shows the etymology link at once only for a link's word.
+  it("holds the etymology link's row for a link's word, and none without one", () => {
+    const section = (word: string) => serverPage(word).querySelector('[aria-labelledby="search-heading"]')!;
+    expect(section("Wasser").lastElementChild?.tagName).toBe("DIV");
+    expect(section("").lastElementChild?.tagName).toBe("FORM");
+  });
+
   // @spec LOAD-4
   it("hands what was typed to the Workspace", async () => {
     const container = serverPage();

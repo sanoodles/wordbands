@@ -21,8 +21,9 @@ const RUNS = 5;
 const PACE_MS = 1000;
 const BUDGET_MS = 300;
 const FIELD = "input";
-// The Workspace has written the theme cookies by now, which a repeat visit depends on.
-const READY = 'a[aria-label^="Etymology"]';
+// Only the Workspace draws the swap button. The theme cookies, which a repeat visit depends on,
+// are written before it mounts.
+const READY = 'button[aria-label^="Swap"]';
 
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 3, mobile: true };
 const NETWORK = { offline: false, latency: 40, downloadThroughput: 2_500_000, uploadThroughput: 625_000 };

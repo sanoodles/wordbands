@@ -49,7 +49,8 @@ function ServerField({ form, word }: { form: RefObject<HTMLFormElement | null>; 
                 />
               </div>
             </form>
-            <div className="tw-mt-3 tw-h-11" />
+            {/* The etymology link's row, which only a word has. */}
+            {word && <div className="tw-mt-3 tw-h-11" />}
           </section>
         </div>
       </div>

@@ -16,8 +16,8 @@ it shows, not when it is ready. The field reacts once the browser has run the pa
 JavaScript, about 600 ms into a repeat visit on a simulated phone. Text typed before then
 stays in the field, and Enter works, because the field is a plain form.
 
-The word chips have no budget. They need a second round trip to the API, after the word's own
-lookup answers.
+The word chips have no budget. Where a link names a word, they need a second round trip to the
+API, after the word's own lookup answers.
 
 "A phone" means 390×844 on good 4G, with the CPU 2× slower: 40 ms added to each request, 20
 Mbps down and 5 Mbps up. A repeat visit opens a new connection, with the files in the disk
@@ -32,8 +32,8 @@ cache. The budget holds for a page the CDN keeps. A miss renders in `iad1` and t
 | First paint | The browser | The stylesheets and the search field are in the HTML, so no file blocks the paint |
 | Download the scripts | The browser, from the CDN | All of them are named in the HTML, so they download side by side |
 | Mount the Workspace | The browser | The first client render replaces what the server sent, without moving the field |
-| Look the word up | The browser, then `/api/word` and `/api/bands` | The CDN keeps both answers |
-| Show the word chips | The browser, then `/api/band` | This call waits for the word's band |
+| Look up the word a link names | The browser, then `/api/word` and `/api/bands` | The CDN keeps both answers. With no word, only `/api/bands` is asked |
+| Show the word chips | The browser, then `/api/band` | With a word, this call waits for the word's band. With none, it asks for the first band |
 
 ## Where the first paint goes
 

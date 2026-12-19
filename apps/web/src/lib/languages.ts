@@ -48,8 +48,6 @@ export function isSourceLang(v: string): v is SourceLang {
 export interface SourceLangMeta {
   /** Name in the language's own tongue, for the picker. */
   name: string;
-  /** Word looked up when this language is first selected. */
-  defaultWord: string;
   /** Where its frequency ranking comes from, credited beneath the browser. */
   corpus: { name: string; url: string };
 }
@@ -65,12 +63,12 @@ const opensubs = (path: string) => ({
 });
 
 export const SOURCE_LANG_META: Record<SourceLang, SourceLangMeta> = {
-  en: { name: "English", defaultWord: "water", corpus: SUBTLEX_US },
-  es: { name: "Español", defaultWord: "agua", corpus: opensubs("es") },
-  fr: { name: "Français", defaultWord: "eau", corpus: opensubs("fr") },
-  de: { name: "Deutsch", defaultWord: "wasser", corpus: opensubs("de") },
-  pt: { name: "Português", defaultWord: "água", corpus: opensubs("pt") },
-  it: { name: "Italiano", defaultWord: "acqua", corpus: opensubs("it") },
+  en: { name: "English", corpus: SUBTLEX_US },
+  es: { name: "Español", corpus: opensubs("es") },
+  fr: { name: "Français", corpus: opensubs("fr") },
+  de: { name: "Deutsch", corpus: opensubs("de") },
+  pt: { name: "Português", corpus: opensubs("pt") },
+  it: { name: "Italiano", corpus: opensubs("it") },
 };
 
 // The Nuovo De Mauro keys its pages without diacritics: "caffè" is /parola/caffe.

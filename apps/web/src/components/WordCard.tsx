@@ -330,7 +330,7 @@ function Terms({
 
 /** The looked-up word and its translation. */
 export default function WordCard({
-  word,
+  word: given,
   level,
   forms,
   source,
@@ -339,7 +339,8 @@ export default function WordCard({
   onGloss,
   onPickTerm,
 }: {
-  word: string;
+  /** Null before any word is looked up. The card then holds only the target select. */
+  word: string | null;
   /**
    * The word's own CEFR level, shown beside the heading. Passed only where the search
    * field cannot show it, so the level is never printed twice (WCAG 1.4.10).
@@ -348,7 +349,7 @@ export default function WordCard({
   /**
    * The word's casings, or null while the lookup is still in flight — which
    * renders this exact frame with the translation pending, so the card is already
-   * its settled height on first paint and the page below it never jumps.
+   * its settled height on first paint and the page below it never jumps. Null with no word.
    */
   forms: string[] | null;
   /** Source language the word is in. */
@@ -364,6 +365,8 @@ export default function WordCard({
    */
   onPickTerm?: ((term: string) => void) | undefined;
 }) {
+  const empty = given === null;
+  const word = given ?? "";
   // No point translating a word into its own language.
   const translate = target !== source;
   const pending = forms === null;
@@ -484,10 +487,16 @@ export default function WordCard({
           name, and the level belongs to the word rather than to the card. */}
       <div className="tw-flex tw-items-baseline tw-gap-1">
         <h2 id={headingId} className={SECTION_HEADING}>
-          Meaning of{" "}
-          <span id={wordId} lang={source}>
-            {word}
-          </span>
+          {empty ? (
+            "Meaning"
+          ) : (
+            <>
+              Meaning of{" "}
+              <span id={wordId} lang={source}>
+                {word}
+              </span>
+            </>
+          )}
         </h2>
         {level && <CefrBadge level={level} describedBy={wordId} />}
       </div>
@@ -503,11 +512,12 @@ export default function WordCard({
             lines, and a single line is the 44px of the field facing it. Google's pill
             is 44px already, so it leads unpadded. */}
         <div className={`tw-min-w-0 tw-grow ${pillShows ? "" : "tw-py-2.5"}`}>
-          {/* Announce translation state changes to assistive tech (WCAG 4.1.3). */}
+          {/* Announce translation state changes to assistive tech (WCAG 4.1.3). There even
+              with no word, so the first word's translation is announced too. */}
           <div aria-live="polite">
             {/* Nothing to translate, but Google's page still has the word's pronunciation. */}
-            {!translate && <span style={STATUS_TYPE}>{googleLink}</span>}
-            {translate && !settled && (
+            {!empty && !translate && <span style={STATUS_TYPE}>{googleLink}</span>}
+            {!empty && translate && !settled && (
               // Reserves the translation's line box, so the card doesn't resize when it lands.
               // The wrapper is already the live region, so don't nest another.
               <Loading
@@ -517,7 +527,7 @@ export default function WordCard({
                 className="tw-min-h-[var(--typography-line-height-loose)]"
               />
             )}
-            {translate && settled && (
+            {!empty && translate && settled && (
               // @spec WIKT-2
               <div className="tw-flex tw-flex-col tw-gap-1.5">
                 {googleShows && showLines ? (

@@ -114,8 +114,10 @@ function mockFetch(levels?: Record<string, Level>) {
 
 beforeEach(() => {
   localStorage.clear();
-  // The workspace mirrors state into the URL; reset it so tests don't leak scenarios.
-  window.history.replaceState(null, "", "/");
+  // The workspace mirrors state into the URL; reset it so tests don't leak scenarios. The
+  // page opens on no word, and most tests need one on the card, so each starts from a link
+  // to "water". A test of the opening itself goes back to `/`.
+  window.history.replaceState(null, "", "/?word=water");
   vi.stubGlobal("fetch", mockFetch());
 });
 afterEach(() => {
@@ -132,8 +134,31 @@ describe("Workspace", () => {
     expect(screen.getAllByRole("combobox", { name: /look up a word/i })).toHaveLength(1);
   });
 
-  // The page opens ready to be typed into, on the one thing it is for.
-  it("opens with the search box focused and its word selected", async () => {
+  // The page opens ready to be typed into, on the one thing it is for, and holds no word
+  // nobody asked for.
+  // @spec URL-13
+  it("opens on an empty search box with focus, and looks no word up", async () => {
+    window.history.replaceState(null, "", "/");
+    render(<Workspace />);
+    const box = screen.getByRole("combobox", { name: /look up a word/i });
+    expect(box).toHaveValue("");
+    expect(box).toHaveFocus();
+    // The card is there with no word, so the target can be picked first.
+    const card = screen.getByRole("region", { name: "Meaning" });
+    expect(within(card).getByRole("combobox", { name: /target language/i })).toBeInTheDocument();
+    // Settled once it has written its URL.
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("source")).toBe("en"));
+    expect(new URLSearchParams(window.location.search).has("word")).toBe(false);
+    expect(document.title).toBe("wordbands");
+    const asked = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+    expect(asked.filter((url) => /\/api\/(word|translate)\//.test(url))).toEqual([]);
+    // Typed without a click, which is the point: nothing was touched to get here.
+    await userEvent.setup().keyboard("cat");
+    expect(box).toHaveValue("cat");
+  });
+
+  // A link's word is one nobody typed here, so the first keystroke means a different one.
+  it("opens with the search box focused and a link's word selected", async () => {
     render(<Workspace />);
     const box = screen.getByRole("combobox", { name: /look up a word/i }) as HTMLInputElement;
     expect(box).toHaveFocus();
@@ -151,7 +176,7 @@ describe("Workspace", () => {
       vi.mocked(fetch).mock.calls.map(([url]) => String(url)).filter((url) => url.includes(path));
 
     // @spec LOAD-4
-    it("stays in the field, with the caret at its end, while the opening word loads", async () => {
+    it("stays in the field, with the caret at its end, while the word a link names loads", async () => {
       render(<Workspace typedBefore="ca" />);
       const field = screen.getByRole<HTMLInputElement>("combobox", { name: /look up a word/i });
       expect(field).toHaveValue("ca");
@@ -301,31 +326,17 @@ describe("Workspace", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
-  it("switches source language and looks its default word up in that dictionary", async () => {
-    const user = userEvent.setup();
-    render(<Workspace />);
-    await screen.findByRole("region", { name: /meaning of water/i }); // English default settled
-    await user.click(screen.getByRole("combobox", { name: /source language/i }));
-    await user.click(await screen.findByRole("option", { name: /Español/ }));
-    expect(await screen.findByRole("region", { name: /meaning of agua/i })).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/api/word/agua?source=es"));
-  });
-
-  // The word a switch lands on is a place to land, not a word anyone asked for, so the
-  // field ends up focused with it selected, exactly as the page opens. On a phone that is
-  // the whole difference: without it the keyboard is not even up, and the word has to be
-  // selected by hand before a new one can be typed over it. German, so the selection also
-  // has to survive the lookup echoing the corpus's casing back into the field.
-  it("focuses the field and selects the word when the source language is switched", async () => {
+  // A switch is a prelude to typing a word in the new language. On a phone that is the
+  // whole difference: without the focus the keyboard is not even up.
+  it("focuses the emptied field when the source language is switched", async () => {
     const user = userEvent.setup();
     render(<Workspace />);
     const box = screen.getByRole("combobox", { name: /look up a word/i }) as HTMLInputElement;
-    await screen.findByRole("region", { name: /meaning of water/i }); // English default settled
+    await screen.findByRole("region", { name: /meaning of water/i });
     await user.click(screen.getByRole("combobox", { name: /source language/i }));
     await user.click(await screen.findByRole("option", { name: /Deutsch/ }));
-    await waitFor(() => expect(box.value).toBe("Wasser"));
     await waitFor(() => expect(box).toHaveFocus());
-    expect([box.selectionStart, box.selectionEnd]).toEqual([0, "Wasser".length]);
+    expect(box.value).toBe("");
     // Typed without a tap, which is the point.
     await user.keyboard("hund");
     expect(box.value).toBe("hund");
@@ -392,7 +403,7 @@ describe("Workspace", () => {
     });
 
     // @spec LANG-3
-    it("lands on the example word where the language just left found the typed word and the new one lacks it", async () => {
+    it("empties the field where the language just left found the typed word and the new one lacks it", async () => {
       const user = userEvent.setup();
       render(<Workspace />);
       await screen.findByRole("region", { name: /meaning of water/i });
@@ -401,25 +412,100 @@ describe("Workspace", () => {
       await waitFor(() => expect(asked("en")).toEqual(["water", "water"]));
 
       await pick(user, /Español/);
-      expect(await screen.findByRole("region", { name: /meaning of agua/i })).toBeInTheDocument();
-      expect(asked("es")).toEqual(["water", "agua"]);
-      expect(field().value).toBe("agua");
+      await waitFor(() => expect(field().value).toBe(""));
+      expect(asked("es")).toEqual(["water"]);
+      expect(screen.getByRole("region", { name: "Meaning" })).toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      await waitFor(() => expect(new URLSearchParams(window.location.search).get("source")).toBe("es"));
+      expect(new URLSearchParams(window.location.search).has("word")).toBe(false);
       await waitFor(() => expect(field()).toHaveFocus());
-      expect([field().selectionStart, field().selectionEnd]).toEqual([0, "agua".length]);
     });
 
     // @spec LANG-3
-    it("lands on the example word where the user did not type the word, though the new language has it", async () => {
+    it("empties the field where the user did not type the word, though the new language has it", async () => {
       const user = userEvent.setup();
       render(<Workspace />);
       await screen.findByRole("region", { name: /meaning of water/i });
       await user.click(screen.getByRole("button", { name: "pick word" }));
       await screen.findByRole("region", { name: /meaning of Plädoyer/i });
+      await screen.findByText("water, aqua");
+
+      // Spanish, whose pair with English waits on no Wiktionary line that would hide the
+      // card's old translation anyway.
+      await pick(user, /Español/);
+      await waitFor(() => expect(field().value).toBe(""));
+      const card = screen.getByRole("region", { name: "Meaning" });
+      expect(within(card).queryByText("water, aqua")).not.toBeInTheDocument();
+      expect(asked("es")).toEqual([]);
+    });
+
+    // @spec LANG-3
+    it("drops a lookup still in flight when a switch empties the field", async () => {
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const answer = mockFetch();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string | URL) => {
+          if (String(url).includes("/api/word/pl%C3%A4doyer")) await gate;
+          return answer(url);
+        }),
+      );
+      const user = userEvent.setup();
+      render(<Workspace />);
+      await screen.findByRole("region", { name: /meaning of water/i });
+      await user.click(screen.getByRole("button", { name: "pick word" }));
 
       await pick(user, /Deutsch/);
-      await waitFor(() => expect(field().value).toBe("Wasser"));
-      expect(asked("de")).toEqual(["wasser"]);
+      await waitFor(() => expect(field().value).toBe(""));
+      await act(async () => {
+        release();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(screen.getByRole("region", { name: "Meaning" })).toBeInTheDocument();
+      expect(field().value).toBe("");
+    });
+
+    // @spec LANG-3
+    it("drops a miss's error when a switch empties the field", async () => {
+      const user = userEvent.setup();
+      render(<Workspace />);
+      await screen.findByRole("region", { name: /meaning of water/i });
+      await user.clear(field());
+      await user.type(field(), "missing{Enter}");
+      await screen.findByRole("alert");
+      await user.clear(field());
+
+      await pick(user, /Deutsch/);
+      await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+      expect(field()).toHaveAttribute("aria-invalid", "false");
+    });
+
+    // The offer belongs to the miss it answered. The next miss asks for its own.
+    // @spec LANG-3
+    it("drops a miss's near match when a switch empties the field", async () => {
+      const user = userEvent.setup();
+      render(<Workspace />);
+      await screen.findByRole("region", { name: /meaning of water/i });
+      await user.clear(field());
+      await user.type(field(), "cordon{Enter}");
+      await within(await screen.findByRole("alert")).findByRole("button", { name: "cordón" });
+      await user.clear(field());
+      await pick(user, /Deutsch/);
+      await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+
+      // The next miss's own offer never answers, so only a kept one could show.
+      const answer = mockFetch();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string | URL) =>
+          String(url).includes("/api/suggest") ? new Promise<Response>(() => {}) : answer(url),
+        ),
+      );
+      await user.type(field(), "missing{Enter}");
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent('"missing" is not in the German word list');
+      expect(within(alert).queryByRole("button")).not.toBeInTheDocument();
     });
   });
 
@@ -484,24 +570,23 @@ describe("Workspace", () => {
         expect([p.get("source"), p.get("target")]).toEqual([source, target]);
       });
 
+    // A first visit opens on no word, so the URL it writes is what says where it landed.
+    beforeEach(() => window.history.replaceState(null, "", "/"));
+
     it("studies the language of the country the client is in", async () => {
       render(<Workspace country="ES" />);
-      expect(await screen.findByRole("region", { name: /meaning of agua/i })).toBeInTheDocument();
-      expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/api/word/agua?source=es"));
       await settlesOn("es", "en");
     });
 
     it("studies English where no language it indexes is spoken", async () => {
       render(<Workspace country="JP" />);
-      expect(await screen.findByRole("region", { name: /meaning of water/i })).toBeInTheDocument();
-      expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/api/word/water?source=en"));
+      await settlesOn("en", "es");
     });
 
     // The pair the app used to open on for an English browser, which translated a word
     // into its own language.
     it("never translates a word into the language being studied", async () => {
       render(<Workspace />);
-      await screen.findByRole("region", { name: /meaning of water/i });
       await settlesOn("en", "es");
     });
 
@@ -509,7 +594,7 @@ describe("Workspace", () => {
     it("yields to a language the visitor picked before", async () => {
       localStorage.setItem("wordbands:source", "it");
       render(<Workspace country="ES" />);
-      expect(await screen.findByRole("region", { name: /meaning of acqua/i })).toBeInTheDocument();
+      await settlesOn("it", "en");
     });
 
     // @spec URL-5
@@ -738,23 +823,21 @@ describe("Workspace", () => {
     expect(screen.getByRole("region", { name: /meaning of water/i })).toBeInTheDocument();
   });
 
-  // A blank word is not a wait, or the card would spin for good. The frame follows
-  // `loading`, so a wait that never ends is a frame that never goes.
+  // A blank word is not a wait, or the card would spin for good.
   it("stops waiting when the deeplink carries nothing to look up", async () => {
     window.history.replaceState(null, "", "/?source=en&word=%20");
     render(<Workspace />);
-    await waitFor(() =>
-      expect(screen.queryByRole("region", { name: /meaning of/i })).not.toBeInTheDocument(),
-    );
+    expect(await screen.findByRole("region", { name: "Meaning" })).toBeInTheDocument();
+    expect(screen.queryByText("Translating…")).not.toBeInTheDocument();
   });
 
-  it("drops the frame again when the word turns out not to exist", async () => {
+  it("empties the card again when the word turns out not to exist", async () => {
     window.history.replaceState(null, "", "/?source=en&word=missing");
     render(<Workspace />);
     expect(screen.getByRole("region", { name: /meaning of missing/i })).toBeInTheDocument();
 
     await screen.findByRole("alert");
-    expect(screen.queryByRole("region", { name: /meaning of/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Meaning" })).toBeInTheDocument();
   });
 
   // There is no submit button: settling on a word is the ask.
@@ -859,6 +942,50 @@ describe("Workspace", () => {
     });
   });
 
+  // A translation can be a phrase, or a word the new language's list does not hold.
+  it("swaps onto an empty field where the translation is no word of the new language", async () => {
+    const answer = mockFetch();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL) =>
+        String(url).includes("/api/word/water?source=en") ? new Response("no", { status: 404 }) : answer(url),
+      ),
+    );
+    window.history.replaceState(null, "", "/?source=de&word=wasser&target=en");
+    const user = userEvent.setup();
+    render(<Workspace />);
+    await screen.findByText("water, aqua");
+
+    await user.click(swapButton());
+
+    await waitFor(() => {
+      const p = new URLSearchParams(window.location.search);
+      expect([p.get("source"), p.get("target"), p.get("word")]).toEqual(["en", "de", null]);
+    });
+    expect(screen.getByRole("combobox", { name: /look up a word/i })).toHaveValue("");
+    expect(screen.getByRole("region", { name: "Meaning" })).toBeInTheDocument();
+  });
+
+  // The leading term of a word no longer on the card is nothing to swap onto.
+  it("swaps onto an empty field from a page with no word on the card", async () => {
+    window.history.replaceState(null, "", "/?source=de&word=wasser&target=en");
+    const user = userEvent.setup();
+    render(<Workspace />);
+    const box = screen.getByRole("combobox", { name: /look up a word/i });
+    await screen.findByText("water, aqua");
+    await user.click(screen.getByRole("combobox", { name: /source language/i }));
+    await user.click(await screen.findByRole("option", { name: /Français/ }));
+    await waitFor(() => expect(box).toHaveValue(""));
+
+    await user.click(swapButton());
+
+    await waitFor(() => {
+      const p = new URLSearchParams(window.location.search);
+      expect([p.get("source"), p.get("target"), p.get("word")]).toEqual(["en", "fr", null]);
+    });
+    expect(box).toHaveValue("");
+  });
+
   const translations = () =>
     vi
       .mocked(fetch)
@@ -889,18 +1016,40 @@ describe("Workspace", () => {
     expect(translations()).not.toContain("Wasser en→de");
   });
 
+  // A typed word is kept across the switch, so the card holds the old word while the new
+  // language is asked for it. "luna", because the card caches a translation for good.
   // @spec CALL-2
   it("asks for no translation of the word a switch of language leaves", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const answer = mockFetch();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL) => {
+        if (String(url).includes("/api/word/luna?source=es")) await gate;
+        return answer(url);
+      }),
+    );
     const user = userEvent.setup();
     render(<Workspace />);
+    const box = screen.getByRole("combobox", { name: /look up a word/i });
     await screen.findByRole("region", { name: /meaning of water/i });
+    await user.clear(box);
+    await user.type(box, "luna{Enter}");
+    await waitFor(() => expect(translations()).toContain("luna en→es"));
+
     await user.click(screen.getByRole("combobox", { name: /source language/i }));
     await user.click(await screen.findByRole("option", { name: /Español/ }));
-    await screen.findByRole("region", { name: /meaning of agua/i });
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/api/word/luna?source=es")));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(translations()).not.toContain("luna es→en");
 
-    await screen.findByText("water, aqua");
-
-    expect(translations()).not.toContain("water es→en");
+    // Asked once the word has landed in Spanish, so the request above was not just missed.
+    await act(async () => {
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await waitFor(() => expect(translations()).toContain("luna es→en"));
   });
 
   // Focus opens the tooltip, and Radix then adds the tooltip to the description. The
@@ -1129,34 +1278,43 @@ describe("the etymology link", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string | URL) => {
-        if (String(url).includes("/api/word/agua")) await gate;
+        if (String(url).includes("/api/word/agua?source=es")) await gate;
         return answer(url);
       }),
     );
     const user = userEvent.setup();
     render(<Workspace />);
-    await waitFor(() => expect(document.title).toBe("wordbands: water"));
+    const box = screen.getByRole("combobox", { name: /look up a word/i });
+    await screen.findByRole("link", { name: "Etymology of water" });
+    // Typed, so the switch keeps it and asks Spanish for it.
+    await user.clear(box);
+    await user.type(box, "agua{Enter}");
+    await screen.findByRole("link", { name: "Etymology of agua" });
 
     await user.click(screen.getByRole("combobox", { name: /source language/i }));
     await user.click(await screen.findByRole("option", { name: /Español/ }));
-    expect(screen.getByRole("region", { name: /meaning of water/i })).toBeInTheDocument();
-    const link = screen.getByRole("link", { name: "Etymology of water" });
-    expect(link).toHaveAttribute("href", etymologyHref("water", "en"));
+    expect(screen.getByRole("region", { name: /meaning of agua/i })).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "Etymology of agua" });
+    expect(link).toHaveAttribute("href", etymologyHref("agua", "en"));
     expect(link).toHaveAttribute("hreflang", "en");
 
     await act(async () => {
       release();
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    const landed = await screen.findByRole("link", { name: "Etymology of agua" });
-    expect(landed).toHaveAttribute("href", etymologyHref("agua", "es"));
-    expect(landed).toHaveAttribute("hreflang", "es");
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Etymology of agua" })).toHaveAttribute("hreflang", "es"),
+    );
+    expect(screen.getByRole("link", { name: "Etymology of agua" })).toHaveAttribute(
+      "href",
+      etymologyHref("agua", "es"),
+    );
   });
 });
 
 describe("Back and Forward", () => {
   // Drops entries an earlier test left ahead, so a length counts only this test's.
-  beforeEach(() => window.history.pushState(null, "", "/"));
+  beforeEach(() => window.history.pushState(null, "", "/?word=water"));
 
   const params = () => new URLSearchParams(window.location.search);
   const field = () => screen.getByRole("combobox", { name: /look up a word/i });
@@ -1203,11 +1361,13 @@ describe("Back and Forward", () => {
     await waitFor(() => expect(params().get("target")).toBe("de"));
     await user.click(screen.getByRole("combobox", { name: /source language/i }));
     await user.click(await screen.findByRole("option", { name: /Italiano/ }));
-    await settled("acqua");
+    await waitFor(() => expect(params().get("source")).toBe("it"));
+    expect(params().has("word")).toBe(false);
     expect(window.history.length).toBe(start + 4);
 
     window.history.back();
     expect(await screen.findByRole("region", { name: /meaning of water/i })).toBeInTheDocument();
+    expect(field()).toHaveValue("water");
     expect(screen.getByText("pinned band: B2")).toBeInTheDocument();
     expect(target()).toHaveTextContent("DE");
 
@@ -1222,9 +1382,10 @@ describe("Back and Forward", () => {
     window.history.back();
     await waitFor(() => expect(view("CEFR")).toHaveAttribute("aria-checked", "true"));
 
-    // All four steps at once, as from the browser's history menu.
+    // All four steps at once, as from the browser's history menu, to the entry with no word.
     window.history.go(4);
-    expect(await screen.findByRole("region", { name: /meaning of acqua/i })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Meaning" })).toBeInTheDocument();
+    expect(field()).toHaveValue("");
     expect(target()).toHaveTextContent("DE");
     expect(screen.getByText("pinned band: none")).toBeInTheDocument();
     expect(view("Frequency")).toHaveAttribute("aria-checked", "true");
@@ -1242,6 +1403,36 @@ describe("Back and Forward", () => {
     await user.type(field(), "WATER{Enter}");
     await waitFor(() => expect(field()).toHaveValue("water")); // the lookup has landed
     expect(window.history.length).toBe(start);
+  });
+
+  // @spec URL-9, URL-13
+  it("step back to the empty page it opened on, with the band it pinned", async () => {
+    window.history.replaceState(null, "", "/");
+    const user = userEvent.setup();
+    render(<Workspace />);
+    await waitFor(() => expect(params().get("source")).toBe("en"));
+    const start = window.history.length;
+
+    await user.click(screen.getByRole("button", { name: "pick band" }));
+    await waitFor(() => expect(params().get("band")).toBe("B2"));
+    await user.click(screen.getByRole("button", { name: "pick word" }));
+    await settled("Plädoyer");
+    expect(window.history.length).toBe(start + 2);
+
+    window.history.back();
+    await waitFor(() => expect(field()).toHaveValue(""));
+    expect(screen.getByRole("region", { name: "Meaning" })).toBeInTheDocument();
+    expect(screen.getByText("pinned band: B2")).toBeInTheDocument();
+    expect(params().has("word")).toBe(false);
+  });
+
+  // A link to a word the list lacks still names the word it asked for.
+  it("keeps a link's word in the URL when the list lacks it", async () => {
+    window.history.replaceState(null, "", "/?source=en&word=missing");
+    render(<Workspace />);
+    await screen.findByRole("alert");
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(params().get("word")).toBe("missing");
   });
 
   // @spec URL-10
@@ -1274,12 +1465,16 @@ describe("Back and Forward", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string | URL) =>
-        String(url).includes("/api/word/agua") ? new Response("down", { status: 503 }) : answer(url),
+        String(url).includes("/api/word/ola?source=es") ? new Response("down", { status: 503 }) : answer(url),
       ),
     );
     const user = userEvent.setup();
     render(<Workspace />);
     await settled("water");
+    // Typed, so the switch keeps it and asks Spanish for it.
+    await user.clear(field());
+    await user.type(field(), "ola{Enter}");
+    await settled("ola");
     const before = window.location.search;
 
     await user.click(screen.getByRole("combobox", { name: /source language/i }));

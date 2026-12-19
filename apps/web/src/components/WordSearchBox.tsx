@@ -65,7 +65,6 @@ export default function WordSearchBox({
   placeholder,
   busy = false,
   autoFocus = false,
-  reseeded = 0,
   refocused = 0,
   carriesOn = false,
   badge,
@@ -86,14 +85,8 @@ export default function WordSearchBox({
   /** Take focus on mount, with the current value selected. */
   autoFocus?: boolean;
   /**
-   * Bumped by the caller when it has replaced the value with a word the user did not ask
-   * for — the default word a language switch lands on. The field then focuses itself and
-   * selects that word, as it does on mount. Only where `autoFocus` is on.
-   */
-  reseeded?: number;
-  /**
-   * Bumped by the caller when it has kept the value the user typed across a language
-   * switch. The field then takes focus with the caret at the end, so typing carries on.
+   * Bumped by the caller after a language switch. The field then takes focus with the caret
+   * at the end, so typing carries on from the word it kept, or starts in an emptied field.
    */
   refocused?: number;
   /** The value was typed before the page was ready, so the field carries on from it. */
@@ -176,30 +169,18 @@ export default function WordSearchBox({
     input.setSelectionRange(input.value.length, input.value.length);
   };
 
-  // Selected, not just focused: the field lands holding a word already, so the first
-  // keystroke means a new one. It re-selects while that word is still what the field
-  // holds, because the lookup echoes the corpus's casing back into it ("wasser" →
-  // "Wasser") and that collapses the selection. Once focus has been given away, or the
-  // text is no longer that word, the field is the user's — hands off.
+  // Selected, not just focused: a field that opens on a link's word holds a word nobody
+  // typed, so the first keystroke means a new one. It re-selects while that word is still
+  // what the field holds, because the lookup echoes the corpus's casing back into it
+  // ("wasser" → "Wasser") and that collapses the selection. Once focus has been given
+  // away, or the text is no longer that word, the field is the user's — hands off.
   const seeded = useRef(value);
   const grab = useRef<"pending" | "held" | "released">(carriesOn ? "released" : "pending");
-  const reseeds = useRef(reseeded);
   useEffect(() => {
-    // A language switch leaves the field on that language's default word, which nobody
-    // asked for any more than the word the page opens on — so focus and the selection are
-    // taken again, wherever focus had got to. It goes by the caller's bump and not by
-    // `source` changing: a swap turns the languages over too, and the word that one
-    // carries across is the one the learner was reading.
-    if (reseeded !== reseeds.current) {
-      reseeds.current = reseeded;
-      grab.current = "pending";
-    }
     if (!autoFocus || grab.current === "released") return;
     const input = wrapRef.current?.querySelector("input");
     if (!input) return;
-    // A fresh grab takes whatever word it was handed; after that the field is only taken
-    // back while it still holds that word.
-    if (grab.current === "pending") seeded.current = value;
+    // After the first grab the field is only taken back while it still holds that word.
     const mine =
       value.toLowerCase() === seeded.current.toLowerCase() &&
       (grab.current === "pending" || document.activeElement === input);
@@ -211,9 +192,10 @@ export default function WordSearchBox({
     grab.current = "held";
     input.focus();
     input.select();
-  }, [autoFocus, value, reseeded]);
+  }, [autoFocus, value]);
 
-  // A half-typed word is kept as well, and a selection would let the next keystroke erase it.
+  // The caret rather than a selection: a kept word may be half-typed, and a selection would
+  // let the next keystroke erase it.
   const refocuses = useRef(refocused);
   useEffect(() => {
     if (refocused === refocuses.current) return;

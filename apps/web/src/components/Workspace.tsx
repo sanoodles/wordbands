@@ -419,8 +419,10 @@ export default function Workspace({
     }
   };
 
-  // The searched word drives the whole view, so its lookup lives here, above it.
-  const openingWord = useRef(initial.word ?? SOURCE_LANG_META[source].defaultWord).current;
+  // The searched word drives the whole view, so its lookup lives here, above it. Only a link
+  // names a word to open on. Without one the field opens empty.
+  // @spec URL-13
+  const openingWord = useRef(initial.word ?? "").current;
   const [query, setQueryState] = useState(typedBefore ?? openingWord);
   // Whether the field holds what the user typed, which a switch of language keeps.
   const typed = useRef(typedBefore !== null);
@@ -435,17 +437,16 @@ export default function Workspace({
   // (WCAG 3.3.3). Typing folds diacritics, so "cordon" reaches "cordón" — Enter does not,
   // which is exactly the miss this answers.
   const [nearMatch, setNearMatch] = useState<string | null>(null);
-  // Starts true: the effect below looks the initial word up on mount straight away.
-  const [loading, setLoading] = useState(true);
+  // True from the start where a link names a word, since the effect below looks it up on mount.
+  const [loading, setLoading] = useState(() => openingWord.trim() !== "");
   // CEFR by default: a level is what a learner acts on, frequency the detail behind it.
   const [view, setView] = useState<BandView>(() => initial.view ?? "cefr");
   // The band tab the user explicitly picked; null follows the looked-up word's band.
   const [band, setBand] = useState<string | null>(() => initial.band ?? null);
-  // Bumped whenever a language switch drops a word into the field that nobody asked for.
-  // That tells the field to focus itself and select the word — see WordSearchBox.
-  const [reseeded, setReseeded] = useState(0);
-  // Bumped when a language switch keeps the typed word: focus returns with the caret at its end.
+  // Bumped by a language switch: focus returns to the field, with the caret at the end.
   const [refocused, setRefocused] = useState(0);
+  // The translation's leading term, reported by the card — what a swap lands on.
+  const [glossTerm, setGlossTerm] = useState<string | null>(null);
 
   // Bumped by every lookup, so one that answers late cannot land over a newer one.
   // @spec URL-11
@@ -501,13 +502,24 @@ export default function Workspace({
     [],
   );
 
-  // Initial lookup, once, honouring the word + pinned band restored from the URL.
+  // The word a link names, looked up once, with the band the link pinned.
   const bootstrapped = useRef(false);
   useEffect(() => {
     if (bootstrapped.current) return;
     bootstrapped.current = true;
-    void lookup(openingWord, source, initial.band ?? null);
+    if (openingWord) void lookup(openingWord, source, initial.band ?? null);
   }, [lookup, source, openingWord, initial.band]);
+
+  // No word on the card, and nothing in flight that could land on it.
+  const clear = () => {
+    lookups.current++;
+    setInfo(null);
+    setError(null);
+    setNearMatch(null);
+    setLoading(false);
+    setBand(null);
+    setGlossTerm(null);
+  };
 
   // The first write replaces the entry the page opened on, rather than adding one.
   // @spec URL-10
@@ -522,15 +534,18 @@ export default function Workspace({
   // @spec URL-8, URL-12
   useEffect(() => {
     // Mid-lookup, the params pair a new choice with the old word: a page nobody saw.
-    if (!info || loading || info.source !== source) return;
-    const anchor = info[view]?.key ?? null;
+    if (loading) return;
+    // The card still holds a word of the language just left. With no word found at all, a
+    // miss keeps the URL that asked for it.
+    if (info ? info.source !== source : error) return;
+    const anchor = info?.[view]?.key ?? null;
     writeScenario(
-      { source, word: info.word, target, view, band: band && band !== anchor ? band : null },
+      { source, word: info?.word ?? "", target, view, band: band && band !== anchor ? band : null },
       opening.current ? "replace" : "push",
     );
     opening.current = false;
     shown.current = window.location.search;
-  }, [source, target, view, band, info, loading]);
+  }, [source, target, view, band, info, loading, error]);
 
   // Name the word in the tab title too, so a pinned tab or a bookmark says which one.
   // After the URL above, since the browser titles whichever entry is current.
@@ -548,21 +563,24 @@ export default function Workspace({
     shown.current = search;
     const s = readScenario();
     const to = s.source ?? source;
-    const word = s.word ?? SOURCE_LANG_META[to].defaultWord;
+    const word = s.word ?? "";
     setSource(to);
     if (s.target) setTarget(s.target);
     if (s.view) setView(s.view);
-    setBand(s.band ?? null);
     setQuery(word);
     setError(null);
     setNearMatch(null);
-    if (info?.source === to && info.word.toLowerCase() === word.toLowerCase()) {
+    if (!word) {
+      clear();
+    } else if (info?.source === to && info.word.toLowerCase() === word.toLowerCase()) {
       // Already on screen: nothing to look up, and nothing in flight may land over it.
       lookups.current++;
       setLoading(false);
     } else {
       void lookup(word, to, s.band ?? null);
     }
+    // After `clear`, which drops the band.
+    setBand(s.band ?? null);
   });
   useEffect(() => {
     const onPopState = () => restore();
@@ -576,14 +594,12 @@ export default function Workspace({
     // rather than translating the new source language into itself.
     if (l === target) setTarget(source);
     setSource(l);
-    // The switch is a prelude to looking a word up in the new language, and the word it
-    // lands on is only a place to land: focus the field and select it, so the next
-    // keystroke replaces it.
+    // The switch is a prelude to looking a word up in the new language. A word nobody
+    // typed for it goes, and the field takes focus empty.
     const land = () => {
-      const word = SOURCE_LANG_META[l].defaultWord;
-      setQuery(word);
-      setReseeded((n) => n + 1);
-      void lookup(word, l);
+      setQuery("");
+      clear();
+      setRefocused((n) => n + 1);
     };
     // @spec LANG-2, LANG-3
     const word = typed.current ? query.trim() : "";
@@ -594,39 +610,39 @@ export default function Workspace({
     void lookup(word, l, null, found ? land : undefined);
   };
 
-  // The translation's leading term, reported by the card — what a swap lands on.
-  const [glossTerm, setGlossTerm] = useState<string | null>(null);
   // Whether the search field has room for the word's level beside it. Where it has not,
   // the card shows the level instead, so a narrow screen never loses it (WCAG 1.4.10).
   const [badgeFits, setBadgeFits] = useState(true);
   const canSwap = isSourceLang(target) && target !== source;
 
   // Study `to`, translating back into the language just left. Both languages move with
-  // the word, so no render shows a word beside the wrong pair.
+  // the word, so no render shows a word beside the wrong pair. No word lands on an empty field.
   const study = async (to: SourceLang, from: TargetLang, word: string) => {
     setSource(to);
     setTarget(from);
     setQuery(word);
-    await lookup(word, to);
+    if (word) await lookup(word, to);
+    else clear();
   };
 
   // Study the target language, translating back into the one just left. The word carries
   // over as its own translation where that is a word in the new language — a translation
-  // can be a phrase ("to eat"), and phrases are not in the dictionary.
+  // can be a phrase ("to eat"), and phrases are not in the dictionary. Otherwise the field
+  // is left empty.
   const swap = async () => {
     if (!canSwap || !isSourceLang(target)) return;
     const to = target;
     const from = source;
     setLoading(true);
     const asked = lookups.current;
-    let word = SOURCE_LANG_META[to].defaultWord;
+    let word = "";
     const seed = glossTerm?.trim().toLowerCase();
     if (seed && !seed.includes(" ")) {
       try {
         const res = await fetch(`/api/word/${encodeURIComponent(seed)}?source=${to}`);
         if (res.ok) word = seed;
       } catch {
-        /* offline: the default word still gives a valid landing place */
+        /* offline: an empty field is still a valid landing place */
       }
     }
     // Whatever was asked for during the probe is newer than the swap.
@@ -675,9 +691,8 @@ export default function Workspace({
               {/* aria-hidden, like the search help below: read once as the select's
                   description, rather than again as loose text in the section. */}
               <p id="lang-help" className="visually-hidden" aria-hidden="true">
-                Choosing a language looks up the word you typed in it, or else an example
-                word. The search box takes focus. An example word is selected, so typing
-                replaces it.
+                Choosing a language looks up the word you typed in it, or else empties the
+                search box. The search box takes focus.
               </p>
             </section>
 
@@ -705,7 +720,6 @@ export default function Workspace({
                 // The one thing the page is for: it opens ready to be typed into.
                 // eslint-disable-next-line jsx-a11y/no-autofocus
                 autoFocus
-                reseeded={reseeded}
                 refocused={refocused}
                 carriesOn={typedBefore !== null}
                 // Only while the field still holds the word this level belongs to.
@@ -829,28 +843,27 @@ export default function Workspace({
           <SwapButton enabled={canSwap} onSwap={() => void swap()} />
         </div>
 
-        {/* Pending from the first paint, so the hero row is already its settled
-            height; a failed lookup drops the frame and leaves the error alert. */}
-        {(info || loading) && (
-          <WordCard
-            word={info?.word ?? query}
-            // Only where the field has no room for it, and only while it is this word's
-            // level: the same condition the field's own badge is given under.
-            level={
-              info && !badgeFits && query.trim().toLowerCase() === info.word.toLowerCase()
-                ? { ...info.cefr, rank: info.rank }
-                : undefined
-            }
-            // Pending while the word on screen is from the language just left. @spec CALL-2
-            forms={info && info.source === source ? info.forms : null}
-            source={source}
-            target={target}
-            onTargetChange={setTarget}
-            onGloss={setGlossTerm}
-            // Only the six indexed languages can be studied, so only they are offered.
-            onPickTerm={canSwap ? pickTerm : undefined}
-          />
-        )}
+        {/* Always there, so the target can be picked before any word is, and the hero row
+            keeps its height. With no word it is only that select. A word a link names is
+            on it, pending, from the first paint. */}
+        <WordCard
+          word={info?.word ?? (loading ? query : null)}
+          // Only where the field has no room for it, and only while it is this word's
+          // level: the same condition the field's own badge is given under.
+          level={
+            info && !badgeFits && query.trim().toLowerCase() === info.word.toLowerCase()
+              ? { ...info.cefr, rank: info.rank }
+              : undefined
+          }
+          // Pending while the word on screen is from the language just left. @spec CALL-2
+          forms={info && info.source === source ? info.forms : null}
+          source={source}
+          target={target}
+          onTargetChange={setTarget}
+          onGloss={setGlossTerm}
+          // Only the six indexed languages can be studied, so only they are offered.
+          onPickTerm={canSwap ? pickTerm : undefined}
+        />
       </div>
 
       <section aria-labelledby="browse-heading">
