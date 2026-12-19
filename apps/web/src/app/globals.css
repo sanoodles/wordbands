@@ -99,9 +99,12 @@ form[role="search"] [data-test-id="fondue-text-input"] {
 
 /* Fondue paints its own placeholder in a sibling div and leaves the native
    ::placeholder transparent, so sizing the input alone leaves it at 14px.
-   Matched by structure — its CSS-module class is a build hash. */
+   Matched by structure — its CSS-module class is a build hash.
+   Its 36px line is Fondue's field height. Our field is 44px and centres the typed text,
+   so the line is centred too, or the placeholder sits 3px above where the text will. */
 form[role="search"] div:has(> input) > div:first-child {
   font-size: var(--typography-font-size-x-large);
+  align-self: center;
 }
 
 /* Visually hidden but exposed to assistive tech — for section headings (2.4.10),
