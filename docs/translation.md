@@ -37,10 +37,11 @@ flowchart TD
 
   hop -- "Neither language is English." --> pivot["The server translates through English.<br/>gtx(word, source, en) looks the word up in English.<br/>pivotTerm takes the best English sense, if it scores at least MIN_PIVOT_SCORE.<br/>gtx(term, en, target) looks that English word up.<br/>alignGroup keeps the group with the source word's part of speech.<br/>Both calls take steps 1 and 2 below."]
   hop -- "One language is English." --> s1
-  pivot -- "The route through English found nothing." --> s1
+  pivot -- "The route through English found nothing, and the target is not Latin." --> s1
+  pivot -- "The route through English found nothing, and the target is Latin." --> resp
   pivot -- "The route through English found a group." --> resp
   gtx -- "The server takes the first answer it found." --> groups
-  groups["The server reads the dictionary groups of gtx(word, source, target) with parseSenseGroups, and its plain translation.<br/>It drops a sense that scores under MIN_RELATIVE_SCORE of its group's best."]
+  groups["The server reads the dictionary groups of gtx(word, source, target) with parseSenseGroups, and its plain translation.<br/>When the target is Latin, it leaves the plain translation out.<br/>It drops a sense that scores under MIN_RELATIVE_SCORE of its group's best."]
   groups --> resp["The server answers the browser with the translation, the senses, the groups and their levels.<br/>The answer lets the CDN keep it for 180 days. A 502 does not."]
 
   subgraph card ["Browser: what the card shows"]
@@ -68,6 +69,19 @@ flowchart TD
 | `MIN_PIVOT_SCORE` | [`translate.ts`](../apps/web/src/lib/translate.ts) | On the server | It is 0.05. | It decides how sure the English word must be before the server translates through it. |
 | `WIKTIONARY_LANGS` | [`languages.ts`](../apps/web/src/lib/languages.ts) | In the browser | It lists es, de, fr, it and pt. | `hasWiktionary` makes the browser ask for Wiktionary's line between two of them, beside Google's. `hasWiktionaryFallback` makes it ask between English and one of them, but only when Google's line is empty. |
 | The firewall rule | Vercel's dashboard | At Vercel's edge, before the server | It allows 100 requests a minute from one address. | It decides when a request never reaches the server. |
+
+## Into Latin
+
+The plain translation is never used for Latin. The card shows Google's dictionary, or else "no
+translation" and the pill. A random sample of 80 English, Spanish and German words, read by hand
+on 2026-12-31, shows why:
+
+| Google's answer came from | Words | Quality |
+| --- | --- | --- |
+| The dictionary | 49 | The leading term was right for about 45 |
+| The plain translation | 31 | At least 13 were wrong. "text" and "print" came back unchanged, and "sandwich" came back with a stray quotation mark |
+
+`dictionaryOnly` in [`translate.ts`](../apps/web/src/lib/translate.ts) makes the choice.
 
 ## The rules
 

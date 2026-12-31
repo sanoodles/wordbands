@@ -75,6 +75,7 @@ the word card could have made.
 | GATE-7 | Without `dict=1` the word is lowercased; with it the casing is kept |
 | GATE-8 | An upstream failure is logged. Its 502 says what went wrong. If Google answered, the 502 gives Google's status, the content type, and the host and path that answered. If an error stopped the call, the 502 gives the error's name and code. Neither the log nor the 502 names the word |
 | GATE-9 | When neither language is English, a lookup first asks Google through English. It asks Google for the plain translation only if that fails. That fails when English yields nothing to go through, or no sense of the word's part of speech |
+| GATE-10 | Into Latin, a lookup answers only from Google's dictionary, never with the plain translation. Where the dictionary has nothing, the answer is empty |
 
 ## ROUTE — params, decoding and status
 

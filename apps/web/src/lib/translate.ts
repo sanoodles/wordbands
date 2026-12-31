@@ -134,6 +134,15 @@ export function needsPivot(source: string, target: string): boolean {
   return source !== "en" && target !== "en";
 }
 
+/**
+ * Whether only Google's dictionary is good enough to show. Its plain translation of a lone
+ * word into Latin is often the English word unchanged, or an inflected form.
+ * @spec GATE-10
+ */
+export function dictionaryOnly(target: string): boolean {
+  return target === "la";
+}
+
 /** The English word a source word is looked up through, with the reading it was taken from. */
 export interface Pivot {
   term: string;

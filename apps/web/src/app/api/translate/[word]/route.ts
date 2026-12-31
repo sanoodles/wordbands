@@ -4,6 +4,7 @@ import { isSourceLang } from "@/lib/languages";
 import {
   alignGroup,
   baseLang,
+  dictionaryOnly,
   flattenSenses,
   gtxUrl,
   isLangCode,
@@ -85,10 +86,13 @@ export async function GET(
         groups = alignGroup(parseSenseGroups(await gtx(pivot.term, "en", target, true)), pivot.pos);
       }
     }
-    if (!groups.length) {
+    // Into Latin the plain translation is never shown, and only English has a dictionary to
+    // read, so any other language has nothing left to ask. @spec GATE-10
+    const plain = !dictionaryOnly(target);
+    if (!groups.length && (plain || !needsPivot(source, target))) {
       const data = await gtx(text, source, target, dict);
       if (dict) groups = parseSenseGroups(data);
-      translation = parseGtx(data);
+      if (plain) translation = parseGtx(data);
     }
     return Response.json(
       {

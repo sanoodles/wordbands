@@ -430,6 +430,30 @@ describe("GET /api/translate/[word] between two languages that are not English",
     expect((await res.json()).translation).toBe("Freund");
     expect(asked(f)).toEqual(["es-en", "es-de"]);
   });
+
+  // @spec GATE-10
+  it("answers Latin from the dictionary", async () => {
+    vi.stubGlobal("fetch", google({ "en-la": dictOf("noun", [["manus", 0.5]]) }));
+    const res = await translate("hand", "source=en&target=la&dict=1");
+    expect((await res.json()).groups).toEqual([{ pos: "noun", terms: ["manus"] }]);
+  });
+
+  // @spec GATE-10
+  it("withholds the plain translation into Latin", async () => {
+    vi.stubGlobal("fetch", google({ "en-la": [[["text", "text", null, null, 1]]] }));
+    const res = await translate("text", "source=en&target=la&dict=1");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ translation: "", groups: [], senses: [] });
+  });
+
+  // @spec GATE-10
+  it("asks for no plain translation into Latin where English yields nothing", async () => {
+    const f = google({ "es-en": dictOf("noun", [["friend", 0.004]]) });
+    vi.stubGlobal("fetch", f);
+    const res = await translate("amigo", "source=es&target=la&dict=1");
+    expect(await res.json()).toMatchObject({ translation: "", groups: [] });
+    expect(asked(f)).toEqual(["es-en"]);
+  });
 });
 
 describe("GET /api/band/[view]/[key]", () => {
