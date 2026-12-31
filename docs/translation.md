@@ -46,7 +46,7 @@ flowchart TD
 
   subgraph card ["Browser: what the card shows"]
     line1["Line 1: The card shows Google's line.<br/>It shows a line for each casing or each part of speech.<br/>If there are none, it shows the plain translation."]
-    line2["Line 2: The card shows Wiktionary's line.<br/>The browser asks the server's /api/wiktionary route, which reads data/wiktionary.‹source›-‹target›.json.<br/>Between two of es, de, fr, it and pt, the line stands beside Google's line when it adds a term.<br/>Between English and one of them, the browser asks only when Google's line is empty."]
+    line2["Line 2: The card shows Wiktionary's line.<br/>The browser asks the server's /api/wiktionary route, which reads data/wiktionary.‹source›-‹target›.json.<br/>Between two of es, de, fr, it and pt, the line stands beside Google's line when it adds a term.<br/>Between English and one of them, and into Latin, the browser asks only when Google's line is empty."]
     line3["Line 3: The card shows a pill that links to Google Translate.<br/>It shows the pill when neither line translates the word.<br/>The link opens Google Translate's own page in a new tab."]
     line1 --> line2
     line2 -- "Neither line translates the word." --> line3
@@ -67,12 +67,13 @@ flowchart TD
 | `needsPivot` | [`translate.ts`](../apps/web/src/lib/translate.ts) | On the server | It is true when neither language is `en`. | It decides whether the server translates through English first. The server then asks for the plain translation only when that finds nothing. |
 | `MIN_RELATIVE_SCORE` | [`translate.ts`](../apps/web/src/lib/translate.ts) | On the server | It is 0.01 of the best score in the group. | It decides which senses a group keeps. |
 | `MIN_PIVOT_SCORE` | [`translate.ts`](../apps/web/src/lib/translate.ts) | On the server | It is 0.05. | It decides how sure the English word must be before the server translates through it. |
-| `WIKTIONARY_LANGS` | [`languages.ts`](../apps/web/src/lib/languages.ts) | In the browser | It lists es, de, fr, it and pt. | `hasWiktionary` makes the browser ask for Wiktionary's line between two of them, beside Google's. `hasWiktionaryFallback` makes it ask between English and one of them, but only when Google's line is empty. |
+| `WIKTIONARY_LANGS` | [`languages.ts`](../apps/web/src/lib/languages.ts) | In the browser | It lists es, de, fr, it and pt. | `hasWiktionary` makes the browser ask for Wiktionary's line between two of them, beside Google's. `hasWiktionaryFallback` makes it ask between English and one of them, and into Latin, but only when Google's line is empty. |
 | The firewall rule | Vercel's dashboard | At Vercel's edge, before the server | It allows 100 requests a minute from one address. | It decides when a request never reaches the server. |
 
 ## Into Latin
 
-The plain translation is never used for Latin. The card shows Google's dictionary, or else "no
+The plain translation is never used for Latin. The card shows Google's dictionary. If
+that has nothing, the card shows Wiktionary's line. If that has nothing too, it shows "no
 translation" and the pill. A random sample of 80 English, Spanish and German words, read by hand
 on 2026-12-31, shows why:
 

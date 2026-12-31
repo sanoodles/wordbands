@@ -487,7 +487,10 @@ describe("Wiktionary's translations", () => {
   // @spec WIKT-1, WIKT-6
   it("loads data for exactly the pairs the card asks for", () => {
     const beside = WIKTIONARY_LANGS.flatMap((s) => WIKTIONARY_LANGS.filter((t) => t !== s).map((t) => `${s}-${t}`));
-    const standIn = WIKTIONARY_LANGS.flatMap((l) => [`${l}-en`, `en-${l}`]);
+    const standIn = [
+      ...WIKTIONARY_LANGS.flatMap((l) => [`${l}-en`, `en-${l}`]),
+      ...SOURCE_LANGS.map((l) => `${l}-la`),
+    ];
     expect([...WIKTIONARY_PAIRS].sort()).toEqual([...beside, ...standIn].sort());
     for (const pair of WIKTIONARY_PAIRS) {
       const [source, target] = pair.split("-") as [(typeof SOURCE_LANGS)[number], string];

@@ -25,3 +25,4 @@ apps/web/data/*.aff
 apps/web/data/wiktextract-*.jsonl.gz
 apps/web/data/wordfreq-*.msgpack.gz
 apps/web/data/lexicon.*.json
+apps/web/data/latinise-*.txt

@@ -221,7 +221,7 @@ Wiktionary's translations follow the pair.
 | CREDIT-2 | Every language cites the works its defining levels' method follows: Blondin Massé et al. (2008), Vincent-Lamarre et al. (2016), Seidman (1983), West & Endicott (1935) and the Longman Dictionary of Contemporary English (1978) |
 | CREDIT-3 | Every language credits the Leipzig Corpora, since every language's casing is measured from them |
 | CREDIT-4 | Every language credits the lemmatization list under its license, since every language's ranking is lemma-merged |
-| CREDIT-5 | Where the word card can show Wiktionary's translations, the credits name both editions they come from. For a pair with English they say that the editions stand in where Google has nothing. Elsewhere they name neither for translations |
+| CREDIT-5 | Where the word card can show Wiktionary's translations, the credits name both editions they come from. For a pair with English they say that the editions stand in where Google has nothing. Into Latin they say the same of the source edition alone, and credit LatinISE under its license. Elsewhere they name neither for translations |
 | CREDIT-6 | Every language credits wordfreq, because every language's ranking uses it. The credit names wordfreq's license. It names the authors of SUBTLEX and says that SUBTLEX is freely available. It links Google Books Ngram |
 
 ## ETYM — the etymology link
@@ -246,12 +246,13 @@ only when Google's has nothing.
 
 | ID | Rule |
 | --- | --- |
-| WIKT-1 | Between Spanish, German, French, Italian and Portuguese, every direction shows Wiktionary's translations on a line of their own. That line sits beneath Google's line. If Google's line has nothing, Wiktionary's line sits above it. A pair of English and one of those five shows the line only as WIKT-6 says. Any other pair never shows it |
+| WIKT-1 | Between Spanish, German, French, Italian and Portuguese, every direction shows Wiktionary's translations on a line of their own. That line sits beneath Google's line. If Google's line has nothing, Wiktionary's line sits above it. A pair of English and one of those five shows the line only as WIKT-6 says, and so does any pair into Latin. Any other pair never shows it |
 | WIKT-2 | Each line ends with the name of its source. The name links to that source's page for the word. For Google's line, that page is in Google Translate. For Wiktionary's line, it is the word's entry in the source language's own Wiktionary |
 | WIKT-3 | Wiktionary's line is left out when every term on it is already on Google's |
-| WIKT-4 | Wiktionary's line holds at most four terms, each one word or two. Terms both editions give come first, then the more frequent in the target language |
+| WIKT-4 | Wiktionary's line holds at most four terms, each one word or two. Terms both editions give come first, then the more frequent in the target language. Into Latin, the terms keep the order of the edition's table. Italian's tables are alphabetical, so there the more frequent Latin term comes first |
 | WIKT-5 | Wiktionary's translations are served from committed data, with no call out, so they show when Google fails |
-| WIKT-6 | For a pair of English and Spanish, German, French, Italian or Portuguese, the card shows Wiktionary's line only if Google's line has nothing. This holds in either direction. The card asks for Wiktionary's line only then |
+| WIKT-6 | For a pair of English and Spanish, German, French, Italian or Portuguese, the card shows Wiktionary's line only if Google's line has nothing. This holds in either direction, and for any of the six languages into Latin. The card asks for Wiktionary's line only then |
+| WIKT-7 | Wiktionary's line into Latin holds only terms that occur at least 10 times in the LatinISE corpus. It writes them without length marks |
 
 ## FIG — the defining figure
 

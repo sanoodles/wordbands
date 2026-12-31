@@ -438,6 +438,36 @@ describe("Wiktionary's translations", () => {
     // Alemannic net, nit, nüt and nöt, and Bavarian ned, are filed under German.
     expect(direction("en", "de").get("not")).toEqual(["nicht"]);
   });
+
+  // @spec WIKT-7
+  it("holds no Latin that the corpus hardly attests", () => {
+    // `Odera` is the river, `ordinatrum` a misspelling, and `autocinetum` a coinage for the car.
+    expect(direction("de", "la").get("oder")).not.toContain("Odera");
+    expect(direction("es", "la").has("ordenador")).toBe(false);
+    expect(direction("es", "la").has("coche")).toBe(false);
+  });
+
+  // @spec WIKT-7
+  it("writes Latin without length marks, and a word once", () => {
+    const marked = ARTIFACTS.filter((a) => a.target === "la").flatMap((a) =>
+      [...a.terms.values()].flat().filter((t) => /[\u0304\u0306]/.test(t.normalize("NFD"))),
+    );
+    expect(marked).toEqual([]);
+    // The table writes both `homo` and `homō`.
+    expect(direction("en", "la").get("man")).toEqual(["vir", "mas", "homo"]);
+  });
+
+  // @spec WIKT-4
+  it("leads into Latin with the table's first term, and from Italian with the more frequent", () => {
+    // `dies` is the more frequent, and `acies` the first in the Italian table.
+    expect(direction("en", "la").get("time")![0]).toBe("tempus");
+    expect(direction("it", "la").get("esercito")![0]).toBe("exercitus");
+  });
+
+  it("takes no Latin from the entry of a name spelled like the word", () => {
+    // `Nava` is the river Nahe.
+    expect(direction("de", "la").get("nahe") ?? []).not.toContain("Nava");
+  });
 });
 
 // The list decides which accented vowels end an Italian word, so it is what the table answers to.

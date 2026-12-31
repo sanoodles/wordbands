@@ -784,10 +784,24 @@ describe("Workspace", () => {
       expect(within(credits).getAllByRole("link", { name: name(source) })).toHaveLength(1);
       cleanup();
     }
+    // Latin has the source edition alone, and the corpus its terms are held to.
+    window.history.replaceState(null, "", "/?source=es&target=la");
+    render(<Workspace />);
+    const latin = screen.getByRole("link", { name: "CEFR-J" }).closest("p")!;
+    expect(latin).toHaveTextContent(
+      "Google Translate, and where it has none, from the translation tables of the Spanish Wiktionary, extracted",
+    );
+    expect(latin).not.toHaveTextContent("Latin Wiktionary");
+    expect(within(latin).getByRole("link", { name: "LatinISE corpus" })).toHaveAttribute(
+      "href",
+      "http://hdl.handle.net/11372/LRT-6140",
+    );
+    cleanup();
     window.history.replaceState(null, "", "/?source=es&target=ja");
     render(<Workspace />);
     const credits = screen.getByRole("link", { name: "CEFR-J" }).closest("p")!;
     expect(credits).not.toHaveTextContent("translation tables");
+    expect(credits).not.toHaveTextContent("LatinISE");
     cleanup();
   });
 

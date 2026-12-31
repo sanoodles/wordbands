@@ -7,12 +7,17 @@
 // the target edition's entries list theirs back, and inverting those finds the target words
 // whose translations include it. Neither goes through English, which is the point.
 //
+// Latin is a target only, so each direction into it has the source edition alone, held to
+// words the LatinISE corpus attests.
+//
 //   tsx scripts/build-wiktionary.ts
 //
 // Inputs: `data/wiktextract-<code>.jsonl.gz`, Wiktextract's extract of that language's own
 // edition, from kaikki.org — the files the defining-vocabulary repo already downloads.
+// `data/latinise-6.txt` is the LatinISE corpus, version 6, CC BY-SA 4.0.
 // Wiktionary's text is CC BY-SA 4.0. CLAUDE.md holds the measurements behind the choices.
-import { readFileSync, writeFileSync } from "node:fs";
+import { createReadStream, readFileSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { jsonLines } from "./json-lines";
@@ -22,6 +27,14 @@ const data = (f: string) => resolve(here, "../data", f);
 
 // Every one into every other. Each extract is read once, since French's alone is 700MB.
 const LANGS = ["es", "de", "fr", "it", "pt", "en"];
+
+const LATIN = "la";
+// How often LatinISE must hold a Latin term. Below this come misspellings, words of another
+// language, and names coined for modern things.
+const LATIN_MIN_COUNT = 10;
+// Editions that list a word's Latin terms in alphabetical order, which says nothing about
+// which is the main one. There the more frequent leads.
+const LATIN_UNORDERED = new Set(["it"]);
 
 // The card's line holds four terms, as Google's does.
 const MAX_TERMS = 4;
@@ -46,6 +59,7 @@ const STANDARD: Record<string, readonly string[]> = {
   fr: ["French"],
   it: ["Italian"],
   pt: ["Portuguese", "Brazilian Portuguese", "European Portuguese"],
+  la: ["Latin"],
 };
 const NOT_STANDARD = new Set(["Alemannic-German", "dialectal", "archaic", "obsolete"]);
 
@@ -74,7 +88,7 @@ interface Edition {
 
 /** One edition's entries in `lang`, with their translations into the other languages. */
 async function harvest(lang: string): Promise<Edition> {
-  const translations = new Map(LANGS.filter((l) => l !== lang).map((l) => [l, new Map<string, string[]>()]));
+  const translations = new Map([...LANGS, LATIN].filter((l) => l !== lang).map((l) => [l, new Map<string, string[]>()]));
   const heads = new Set<string>();
   for await (const line of jsonLines(data(`wiktextract-${lang}.jsonl.gz`))) {
     type Item = { word?: string; lang_code?: string; lang?: string; tags?: string[] };
@@ -114,6 +128,39 @@ interface Artifact {
   titles: Record<string, string | null>;
 }
 
+/** Without the length marks, which only some tables write and Google's line never does. */
+const unmarked = (term: string) => term.normalize("NFD").replace(/[\u0304\u0306]/g, "").normalize("NFC");
+
+/** One key for every spelling of a Latin word: `uideo` and `video`, `caelum` and `cælum`. */
+const latinKey = (word: string) =>
+  word
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replaceAll("j", "i")
+    .replaceAll("v", "u")
+    .replaceAll("æ", "ae")
+    .replaceAll("œ", "oe");
+
+/** How often LatinISE holds a term, as a form or as a lemma. A phrase counts as its rarest word. */
+async function latinCounts(): Promise<(term: string) => number> {
+  const forms = new Map<string, number>();
+  const lemmas = new Map<string, number>();
+  const add = (counts: Map<string, number>, word: string) => {
+    const key = latinKey(word);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  };
+  for await (const line of createInterface({ input: createReadStream(data("latinise-6.txt")), crlfDelay: Infinity })) {
+    // A token is form, tag and lemma. The rest is markup.
+    const [form, , lemma] = line.split("\t");
+    if (lemma === undefined) continue;
+    add(forms, form!);
+    add(lemmas, lemma);
+  }
+  return (term) =>
+    Math.min(...term.split(/[\s-]+/).map((w) => Math.max(forms.get(latinKey(w)) ?? 0, lemmas.get(latinKey(w)) ?? 0)));
+}
+
 interface Candidate {
   term: string;
   editions: Set<"source" | "target">;
@@ -147,11 +194,55 @@ function build(source: string, target: string, own: Edition, other: Edition): Ar
     if (!term || more.length) continue;
     for (const word of terms) add(word, term, "target");
   }
+  return assemble(source, target, own, found, (a, b) =>
+    b.editions.size - a.editions.size ||
+    (rank.get(a.term.toLowerCase()) ?? Infinity) - (rank.get(b.term.toLowerCase()) ?? Infinity) ||
+    a.seen - b.seen,
+  );
+}
+
+/**
+ * One direction into Latin, from the source edition alone. A term LatinISE hardly holds is
+ * dropped, and the rest keep the order of the table, which starts from the main sense.
+ * @spec WIKT-4, WIKT-7
+ */
+function buildLatin(source: string, own: Edition, count: (term: string) => number): Artifact {
+  const shown = new Map(ranked(source).map((w) => [w.toLowerCase(), w]));
+  const found = new Map<string, Map<string, Candidate>>();
+  let seen = 0;
+  for (const [head, terms] of own.translations.get(LATIN)!) {
+    const word = head.toLowerCase();
+    if (!shown.has(word)) continue;
+    // The entry of a name says nothing of the word: the river `Nahe` is not `nahe`, near.
+    if (head !== word && head !== shown.get(word)) continue;
+    for (const marked of terms) {
+      const term = unmarked(marked);
+      if (count(term) < LATIN_MIN_COUNT) continue;
+      const kept = found.get(word) ?? new Map<string, Candidate>();
+      const key = latinKey(term);
+      if (!kept.has(key)) kept.set(key, { term, editions: new Set(["source"]), seen: seen++ });
+      found.set(word, kept);
+    }
+  }
+  return assemble(source, LATIN, own, found, (a, b) =>
+    (LATIN_UNORDERED.has(source) ? count(b.term) - count(a.term) : 0) || a.seen - b.seen,
+  );
+}
+
+/** The artifact of a direction: each word's best terms, and the page they link to. */
+function assemble(
+  source: string,
+  target: string,
+  own: Edition,
+  found: Map<string, Map<string, Candidate>>,
+  order: (a: Candidate, b: Candidate) => number,
+): Artifact {
+  const ownTerms = own.translations.get(target)!;
   const anyCasing = new Map<string, string>();
   for (const head of own.heads) if (!anyCasing.has(head.toLowerCase())) anyCasing.set(head.toLowerCase(), head);
   const terms: Record<string, string[]> = {};
   const titles: Record<string, string | null> = {};
-  for (const w of words) {
+  for (const w of ranked(source)) {
     const key = w.toLowerCase();
     const candidates = found.get(key);
     if (!candidates) continue;
@@ -160,12 +251,7 @@ function build(source: string, target: string, own: Edition, other: Edition): Ar
     const title = casings.find((t) => ownTerms.has(t)) ?? casings.find((t) => own.heads.has(t)) ?? null;
     if (title !== w) titles[key] = title;
     terms[key] = [...candidates.values()]
-      .sort(
-        (a, b) =>
-          b.editions.size - a.editions.size ||
-          (rank.get(a.term.toLowerCase()) ?? Infinity) - (rank.get(b.term.toLowerCase()) ?? Infinity) ||
-          a.seen - b.seen,
-      )
+      .sort(order)
       .slice(0, MAX_TERMS)
       .map((c) => c.term);
   }
@@ -193,13 +279,16 @@ function report({ source, target, terms }: Artifact) {
 async function main() {
   const editions = new Map<string, Edition>();
   for (const lang of LANGS) editions.set(lang, await harvest(lang));
-  for (const source of LANGS)
-    for (const target of LANGS) {
-      if (source === target) continue;
-      const artifact = build(source, target, editions.get(source)!, editions.get(target)!);
-      writeFileSync(data(`wiktionary.${source}-${target}.json`), JSON.stringify(artifact));
-      report(artifact);
-    }
+  const count = await latinCounts();
+  const write = (artifact: Artifact) => {
+    writeFileSync(data(`wiktionary.${artifact.source}-${artifact.target}.json`), JSON.stringify(artifact));
+    report(artifact);
+  };
+  for (const source of LANGS) {
+    for (const target of LANGS)
+      if (source !== target) write(build(source, target, editions.get(source)!, editions.get(target)!));
+    write(buildLatin(source, editions.get(source)!, count));
+  }
 }
 
 main().catch((err: unknown) => {

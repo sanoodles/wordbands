@@ -200,6 +200,7 @@ from two frequency sources, subtitles and wordfreq, plus the band definitions.
 | `<base>.{dic,aff}` | all | `LibreOffice/dictionaries` | Hunspell spell checkers. Named by `spellDict`, one base per file, listed below |
 | `wordfreq-<code>.msgpack.gz` | all | wordfreq 3.1.1, the `large_<code>.msgpack.gz` files in its PyPI wheel's `wordfreq/data/`, renamed | The ranking's other half, beside the subtitles above. One `pip download wordfreq==3.1.1 --no-deps` fetches all six. Its data is CC BY-SA 4.0 |
 | `wiktextract-<code>.jsonl.gz` | es de fr it pt en | kaikki.org, Wiktextract's extract of that language's own Wiktionary | Read by `build:wiktionary` and `build:lexicon`. The same files the defining-vocabulary repo downloads, so a symlink to them serves. About 2GB for the six. That repo's README records which kaikki dump each one is |
+| `latinise-6.txt` | Latin, as a target | LatinISE version 6, `latin14.txt` at http://hdl.handle.net/11372/LRT-6140, renamed | Read by `build:wiktionary`. 227MB, CC BY-SA 4.0. Version 4 was licensed non-commercial, so do not take that one |
 | `lexicon.<code>.json` | all | Written by `build:lexicon` from the extract above | Wiktionary's lemma headwords, names, abbreviations, places and inflections, for `build:bands`. Rebuild it when an extract is replaced |
 
 Take `_full.txt` because the cut belongs in code, where it is version-controlled, not in
@@ -248,7 +249,7 @@ too.
 | `pnpm --filter @wordbands/web build:lexicon [code]` | Read each language's Wiktionary extract into `lexicon.<code>.json`. Run it before `build:bands`, and again when an extract is replaced. Seconds for Spanish, and several minutes for French and English |
 | `pnpm --filter @wordbands/web build:bands` | Rebuild every language |
 | `pnpm --filter @wordbands/web build:bands <code>` | Rebuild one |
-| `pnpm --filter @wordbands/web build:wiktionary` | Rebuild Wiktionary's translations, all 30 directions. It takes a few minutes, at 2.6GB |
+| `pnpm --filter @wordbands/web build:wiktionary` | Rebuild Wiktionary's translations, all 36 directions. It takes about four minutes, at a few GB |
 
 To add a language: drop its inputs in `data/`, its wordfreq list and Wiktionary extract
 included, add it to `LANGS` in `build-lexicon.ts` and run `build:lexicon <code>`, add a
@@ -519,8 +520,8 @@ pivot misses.
 
 ## Wiktionary's translations
 
-`WIKT-1` to `WIKT-6` are the rules. The last part of this section is about the ten directions
-with English.
+`WIKT-1` to `WIKT-7` are the rules. The last two parts of this section are about the ten directions
+with English, and the six into Latin.
 
 No pair among the other five languages has a scored Google dictionary, so the pivot above
 takes every one of them through English. Google's own plain es→de answer goes through English
@@ -602,6 +603,25 @@ refuses our server".
 | Built like the other twenty | A direction covers over 90% of A1. On 120 random A1 and B1 words, the leading term was wrong once, and weaker than the best choice about seven times |
 | `useWiktionary` keys its answer to the word | The hook keeps its last answer while switched off, and a pair with English switches it on within one word. Unkeyed, the previous word's line would show for a frame, inside the live region |
 | The credits say when they apply (`CREDIT-5`) | "and where it has none, from the translation tables of…". The sentence states the condition, so it needs nothing from the card |
+
+### Into Latin
+
+`GATE-10`, `WIKT-6` and `WIKT-7` are the rules. Latin is a target only. `docs/translation.md` holds
+what Google's two answers were measured at.
+
+| Detail | Why |
+| --- | --- |
+| The source edition alone | Wiktextract has no extractor for the Latin Wiktionary, so there is nothing to invert |
+| Terms LatinISE holds fewer than 10 times are dropped | They are mostly misspellings (`ordinatrum`), other words (`Odera` for German `oder`) and coinages (`autocinetum`). It costs a few points of coverage |
+| The table's order, not frequency | A table starts from the main sense. By frequency, `time` led with `dies` and `dream` with `nox` |
+| Italian by frequency | Its tables are alphabetical, so `esercito` led with `acies` |
+| No length marks | Only some tables write them, and Google's line never does |
+| An entry whose capital the list does not show is skipped | The river `Nahe` put `Nava` under `nahe`, near |
+| Coverage | From about 90% of A1 for English down to 20% for Spanish |
+
+| Known cost | Detail |
+| --- | --- |
+| Verbs come in two citation forms | English tables write `rogo`, and French and German ones mostly `rogare` |
 
 ## CEFR levels on the translation
 

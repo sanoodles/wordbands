@@ -104,13 +104,14 @@ export const hasWiktionary = (source: SourceLang, target: TargetLang) =>
   (WIKTIONARY_LANGS as readonly string[]).includes(target);
 
 /**
- * English and one of `WIKTIONARY_LANGS`, either way round. Google's dictionary for the pair
- * is direct, so Wiktionary's line stands in only where Google's has nothing.
+ * English and one of `WIKTIONARY_LANGS`, either way round, and anything into Latin. There
+ * Wiktionary's line stands in only where Google's has nothing.
  * @spec WIKT-6
  */
 export const hasWiktionaryFallback = (source: SourceLang, target: TargetLang) =>
   (source === "en" && (WIKTIONARY_LANGS as readonly string[]).includes(target)) ||
-  (target === "en" && WIKTIONARY_LANGS.includes(source));
+  (target === "en" && WIKTIONARY_LANGS.includes(source)) ||
+  target === "la";
 
 /** A page of the source language's own Wiktionary. Titles are case-sensitive there. */
 export const wiktionaryHref = (title: string, source: SourceLang) =>

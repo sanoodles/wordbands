@@ -361,6 +361,13 @@ const WIKTIONARY: Record<string, () => Promise<{ default: WiktionaryArtifact }>>
   "en-fr": () => import("../../data/wiktionary.en-fr.json"),
   "en-it": () => import("../../data/wiktionary.en-it.json"),
   "en-pt": () => import("../../data/wiktionary.en-pt.json"),
+  // Latin's, asked for on the same terms.
+  "en-la": () => import("../../data/wiktionary.en-la.json"),
+  "es-la": () => import("../../data/wiktionary.es-la.json"),
+  "de-la": () => import("../../data/wiktionary.de-la.json"),
+  "fr-la": () => import("../../data/wiktionary.fr-la.json"),
+  "it-la": () => import("../../data/wiktionary.it-la.json"),
+  "pt-la": () => import("../../data/wiktionary.pt-la.json"),
 };
 const wiktionaryCache = new Map<string, { terms: Map<string, string[]>; titles: Map<string, string | null> }>();
 

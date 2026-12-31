@@ -115,6 +115,7 @@ Rebuilding them needs gitignored inputs in that directory:
 | `names.txt` | shared | `smashew/NameDatabases` |
 | `<base>.dic` and `<base>.aff` | all | LibreOffice's Hunspell dictionaries, named by `spellDict` in the build's `LANGS` table |
 | `wiktextract-<code>.jsonl.gz` | all | kaikki.org's extract of the language's own Wiktionary |
+| `latinise-6.txt` | Latin, as a target | The LatinISE corpus, version 6, from http://hdl.handle.net/11372/LRT-6140 |
 
 The spell gate also needs the `hunspell` binary on `PATH`. Then run:
 

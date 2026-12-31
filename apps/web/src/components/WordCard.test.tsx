@@ -716,6 +716,7 @@ describe("WordCard Wiktionary standing in for Google", () => {
   it.each([
     ["de", "en", "Regenbogen", ["rainbow"]],
     ["en", "es", "rainbow", ["arcoíris", "arco iris"]],
+    ["it", "la", "arcobaleno", ["arcus"]],
   ] as const)("stands its line in for %s into %s when Google fails", async (source, target, word, terms) => {
     vi.stubGlobal("fetch", mockSources(null, { terms: [...terms], title: word }));
     render(<WordCard word={word} forms={[word]} source={source} target={target} onTargetChange={() => {}} />);

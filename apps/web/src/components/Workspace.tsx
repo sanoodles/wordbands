@@ -48,6 +48,7 @@ const ODBL_TITLE = "Open Database License";
 // Ancillary data sources not tied to one language's frequency list.
 const LEMMA_URL = "https://github.com/michmech/lemmatization-lists";
 const LEIPZIG_URL = "https://wortschatz.uni-leipzig.de/en/download";
+const LATINISE_URL = "http://hdl.handle.net/11372/LRT-6140";
 const TRANSLATE_URL = "https://translate.google.com/";
 const WIKTEXTRACT_URL = "https://kaikki.org/";
 const CC_BY_SA_URL = "https://creativecommons.org/licenses/by-sa/4.0/";
@@ -366,11 +367,25 @@ function CorpusCredit({ source, target }: { source: SourceLang; target: TargetLa
       {hasWiktionary(source, target) || hasWiktionaryFallback(source, target) ? (
         <>
           {hasWiktionary(source, target) ? ", and from" : ", and where it has none, from"} the
-          translation tables of the {name} Wiktionary and the{" "}
-          <a className={CORPUS_LINK} href={`https://${target}.wiktionary.org/`}>
-            {englishName(target)} Wiktionary
-          </a>
-          , extracted and licensed the same way
+          translation tables of the {name} Wiktionary
+          {target === "la" ? (
+            <>
+              , extracted and licensed the same way. The Latin terms are checked against the{" "}
+              <a className={CORPUS_LINK} href={LATINISE_URL}>
+                LatinISE corpus
+              </a>{" "}
+              (McGillivray, 2026), under the same license
+            </>
+          ) : (
+            <>
+              {" "}
+              and the{" "}
+              <a className={CORPUS_LINK} href={`https://${target}.wiktionary.org/`}>
+                {englishName(target)} Wiktionary
+              </a>
+              , extracted and licensed the same way
+            </>
+          )}
         </>
       ) : null}
       .
