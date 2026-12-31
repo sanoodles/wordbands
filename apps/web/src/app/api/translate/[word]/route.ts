@@ -1,6 +1,6 @@
 import { levelsOf } from "@/lib/bands";
 import { keptAtCdn } from "@/lib/cdn";
-import { isSourceLang } from "@/lib/languages";
+import { hasDefinitions, isSourceLang } from "@/lib/languages";
 import {
   alignGroup,
   baseLang,
@@ -66,7 +66,7 @@ export async function GET(
   // codes. Anything else is refused here instead of being relayed upstream on our quota.
   // @spec GATE-1, GATE-3, GATE-4, GATE-5
   if (!isSingleWord(word)) return new Response("not a word", { status: 400 });
-  if (!isSourceLang(source) || !isLangCode(target)) {
+  if (!isSourceLang(source) || hasDefinitions(source) || !isLangCode(target)) {
     return new Response("unknown language", { status: 400 });
   }
   // `dict` mode translates one casing of a case-homograph: casing is significant, so keep

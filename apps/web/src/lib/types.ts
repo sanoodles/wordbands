@@ -18,6 +18,12 @@ export interface WordLevel extends BandRef {
   rank: number;
 }
 
+/** One dictionary entry of a word: its part of speech, and its leading senses in English. */
+export interface Definition {
+  pos: string;
+  text: string;
+}
+
 /** A single word's placement: its frequency rank and both band labelings. */
 export interface WordBands {
   word: string;
@@ -31,7 +37,10 @@ export interface WordBands {
   rank: number;
   freq: BandRef;
   cefr: BandRef;
-  defining: BandRef;
+  /** Absent in a language with no defining levels. */
+  defining?: BandRef;
+  /** The word's meanings in English, in a language whose card shows them for a translation. */
+  definitions?: Definition[];
   /**
    * The word asked for, when the answer is another — "branched" on the card for "branch".
    * Absent when the word was found as typed, so its presence is what says a redirect

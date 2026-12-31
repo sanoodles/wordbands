@@ -1,6 +1,6 @@
 import "server-only";
-import type { Band, BandSummary, BandView, WordBands, WordLevel } from "@/lib/types";
-import { asListed, definingLevel, isSourceLang, spellOut, STAND_INS, type SourceLang } from "@/lib/languages";
+import type { Band, BandSummary, BandView, Definition, WordBands, WordLevel } from "@/lib/types";
+import { asListed, definingLevel, isSourceLang, spellOut, STAND_INS, type DefiningLang, type SourceLang } from "@/lib/languages";
 // The per-language wordbands artifacts (built by scripts/build-bands.ts). Imported
 // directly so Next bundles them into the API functions — each file is small.
 import en from "../../data/wordbands.en.json";
@@ -17,6 +17,8 @@ import definingEs from "../../data/defining.es.json";
 import definingDe from "../../data/defining.de.json";
 import definingEn from "../../data/defining.en.json";
 import it from "../../data/wordbands.it.json";
+// Latin's, built by scripts/build-latin.ts.
+import la from "../../data/wordbands.la.json";
 
 export { isSourceLang } from "@/lib/languages";
 
@@ -105,7 +107,8 @@ interface LangData {
   byPrefix: Map<string, number[]>;
   /** A word with a letter that has a stand-in, keyed on the stand-ins ("gruessen" -> "grüßen"). */
   spelled: Map<string, string>;
-  defining: DefiningData;
+  /** Null in a language with no defining levels. */
+  defining: DefiningData | null;
 }
 
 // Takes the diacritics off: "córdoba" -> "cordoba".
@@ -119,7 +122,7 @@ function load(
     freqBands: BandDef[];
     cefrBands: BandDef[];
   },
-  defining: { count: number; levels: string },
+  defining: { count: number; levels: string } | null,
   source: SourceLang,
 ): LangData {
   const rankOf = new Map<string, number>();
@@ -155,7 +158,7 @@ function load(
     variants: data.variants ?? {},
     byPrefix,
     spelled,
-    defining: loadDefining(data.ranked, defining),
+    defining: defining && loadDefining(data.ranked, defining),
   };
 }
 
@@ -166,6 +169,7 @@ const REGISTRY: Record<SourceLang, LangData> = {
   de: load(de, definingDe, "de"),
   pt: load(pt, definingPt, "pt"),
   it: load(it, definingIt, "it"),
+  la: load(la, null, "la"),
 };
 
 // Rank-window views only. Every `defining` caller branches before reaching this.
@@ -196,13 +200,15 @@ export function getWord(source: SourceLang, word: string): WordBands | null {
     freq: { key: freq.key, label: freq.label },
     cefr: { key: cefr.key, label: cefr.label },
     // Every word lands in a band, `none` included, so the browser always has a tab to open.
-    defining: { ...d.defining.bands.get(definingKey(d.defining.levels[rank - 1]!))! },
+    ...(d.defining && {
+      defining: { ...d.defining.bands.get(definingKey(d.defining.levels[rank - 1]!))! },
+    }),
   };
 }
 
 // The form -> base word maps, one per language. Imported dynamically rather than with the
 // artifacts above: together they are several times their size, and they are read only when
-// an exact lookup has already missed. A static import would parse all six at module load,
+// an exact lookup has already missed. A static import would parse them all at module load,
 // on every route, to answer a question most requests never ask. The specifiers are literal
 // so the bundler still traces each file into the deployment.
 const FORMS: Record<SourceLang, () => Promise<{ default: Record<string, string> }>> = {
@@ -212,6 +218,7 @@ const FORMS: Record<SourceLang, () => Promise<{ default: Record<string, string> 
   de: () => import("../../data/forms.de.json"),
   pt: () => import("../../data/forms.pt.json"),
   it: () => import("../../data/forms.it.json"),
+  la: () => import("../../data/forms.la.json"),
 };
 interface Forms {
   /** Form -> the indexed word it belongs to. */
@@ -289,14 +296,14 @@ export async function resolveMiss(source: SourceLang, word: string): Promise<Res
 /**
  * A word's CEFR placement, keyed case-insensitively — what the word card's level badges
  * show. This is the one lookup taken against the *target* language, so the caller checks
- * `isSourceLang` first — only the six indexed languages have levels. Unlike `getWord` it
+ * `isSourceLang` first — only the indexed languages have levels. Unlike `getWord` it
  * is asked about a translated term, which is often a phrase or a word the language doesn't
  * have; a miss is ordinary, and simply goes unbadged.
  * @spec BAND-7, BAND-8
  */
 export function getLevel(target: SourceLang, word: string): WordLevel | null {
   const d = REGISTRY[target];
-  const rank = d.rankOf.get(word.toLowerCase());
+  const rank = d.rankOf.get(asListed(word, target).toLowerCase());
   if (rank === undefined) return null;
   const b = bandAtRank(d.cefrBands, rank)!;
   return { key: b.key, label: b.label, rank };
@@ -319,6 +326,24 @@ export function levelsOf(target: string, terms: readonly string[]): Record<strin
     if (level) levels.set(term, level);
   }
   return Object.fromEntries(levels);
+}
+
+// Wiktionary's English definitions of the Latin words. Dynamic for the reason the forms are.
+let definitions: Map<string, Definition[]> | null = null;
+
+/**
+ * A Latin word's definitions in English, a line per entry of the word. None in any other language.
+ * @spec WIKT-8
+ */
+export async function getDefinitions(source: SourceLang, word: string): Promise<Definition[] | undefined> {
+  if (source !== "la") return undefined;
+  definitions ??= new Map(
+    Object.entries((await import("../../data/definitions.la.json")).default).map(([w, lines]) => [
+      w,
+      lines.map(([pos, text]) => ({ pos: pos!, text: text! })),
+    ]),
+  );
+  return definitions.get(word.toLowerCase());
 }
 
 interface WiktionaryArtifact {
@@ -411,10 +436,10 @@ export async function getWiktionary(
  * @spec BAND-13, BAND-15
  */
 export function getDefiningPoints(
-  source: SourceLang,
+  source: DefiningLang,
 ): { levels: string; levelCount: number; words: string[] } {
   const d = REGISTRY[source];
-  return { levels: d.defining.levels, levelCount: d.defining.levelCount, words: d.ranked };
+  return { levels: d.defining!.levels, levelCount: d.defining!.levelCount, words: d.ranked };
 }
 
 /**
@@ -425,6 +450,7 @@ export function getBandSummary(source: SourceLang, view: BandView): BandSummary[
   const d = REGISTRY[source];
   if (view === "defining") {
     const def = d.defining;
+    if (!def) return [];
     return [...def.bands.values()].map((b) => ({
       key: b.key,
       label: b.label,
@@ -443,8 +469,8 @@ export function getBandSummary(source: SourceLang, view: BandView): BandSummary[
 export function getBand(source: SourceLang, view: BandView, key: string): Band | null {
   const d = REGISTRY[source];
   if (view === "defining") {
-    const idx = d.defining.byKey.get(key);
-    const def = d.defining.bands.get(key);
+    const idx = d.defining?.byKey.get(key);
+    const def = d.defining?.bands.get(key);
     if (!idx || !def) return null;
     return { key: def.key, label: def.label, words: idx.map((i) => d.ranked[i]!) };
   }
@@ -484,11 +510,11 @@ function matchesPrefix(
  * it past `limit` — "ban" trails bank, band, bang, banana, bandit and banker — and
  * the search box reads the head of this list to decide whether what was typed is
  * itself a word, and so worth looking up unasked.
- * @spec BAND-10, BAND-14, BAND-18, BAND-19
+ * @spec BAND-10, BAND-14, BAND-18, BAND-19, BAND-23
  */
 export function getSuggestions(source: SourceLang, prefix: string, limit = 8): string[] {
   // Composed, so a typed diacritic is one letter, as it is in the lists.
-  const p = asListed(prefix.trim().toLowerCase());
+  const p = asListed(prefix.trim().toLowerCase(), source);
   if (!p) return [];
   const d = REGISTRY[source];
   // Every candidate shares the query's first two characters once folded, so one bucket

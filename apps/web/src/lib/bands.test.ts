@@ -3,6 +3,7 @@ import {
   getBand,
   getBandSummary,
   getDefiningPoints,
+  getDefinitions,
   getLevel,
   getSuggestions,
   getWiktionary,
@@ -10,8 +11,11 @@ import {
   WIKTIONARY_PAIRS,
 } from "@/lib/bands";
 import {
+  asListed,
   DEFINING_EXAMPLE,
   DEFINING_LEVEL_COUNT,
+  type DefiningLang,
+  hasDefining,
   hasWiktionary,
   hasWiktionaryFallback,
   SOURCE_LANGS,
@@ -315,16 +319,68 @@ describe("typeahead", () => {
   });
 });
 
+describe("Latin", () => {
+  // Its list ends where B2 does, so it has no higher band to offer.
+  // @spec BAND-2, BAND-4, BAND-22
+  it("tops its bands where the others do, and ends at B2", () => {
+    expect(getBandSummary("la", "cefr").map((b) => [b.key, b.count])).toEqual([
+      ["A1", 1000], ["A2", 2000], ["B1", 3000], ["B2", 6000],
+    ]);
+    expect(getBand("la", "cefr", "C1")).toBeNull();
+    const freq = getBandSummary("la", "freq");
+    expect(freq.reduce((n, b) => n + b.count, 0)).toBe(12000);
+    expect(freq.every((b) => b.count > 0)).toBe(true);
+  });
+
+  // @spec BAND-23
+  it("reads length marks, ligatures and j as the list writes them", () => {
+    expect(getSuggestions("la", "vīta")[0]).toBe("vita");
+    expect(getSuggestions("la", "cæl")).toContain("caelum");
+    expect(getSuggestions("la", "pœna")[0]).toBe("poena");
+    expect(getSuggestions("la", "jam")[0]).toBe("iam");
+    // Another language keeps its own.
+    expect(asListed("vīta Jœæ", "en")).toBe("vīta Jœæ");
+    expect(asListed("JŒÆ", "la")).toBe("IOeAe");
+  });
+
+  // @spec BAND-23
+  it("matches a typed u to v, and a typed v only to v", () => {
+    expect(getSuggestions("la", "uideo")[0]).toBe("video");
+    expect(getSuggestions("la", "seruus")[0]).toBe("servus");
+    expect(getSuggestions("la", "vrb")).toEqual([]);
+    expect(getSuggestions("la", "u", 50)).toEqual(expect.arrayContaining(["ut", "video"]));
+  });
+
+  // Google writes `judex`, and the list `iudex`.
+  // @spec BAND-9, BAND-23
+  it("gives a Latin translation its level, however it is spelled", () => {
+    expect(getLevel("la", "Judex")).toEqual(getLevel("la", "iudex"));
+    expect(getLevel("la", "iudex")?.key).toBe("A1");
+  });
+
+  // @spec WIKT-8
+  it("defines Latin words, and no others", async () => {
+    expect((await getDefinitions("la", "Saepe"))?.[0]).toMatchObject({ pos: "adverb", text: expect.stringMatching(/^often/) });
+    expect((await getDefinitions("la", "liber"))?.map((d) => d.pos)).toEqual(["adjective", "noun"]);
+    expect(await getDefinitions("la", "__proto__")).toBeUndefined();
+    expect(await getDefinitions("en", "a")).toBeUndefined();
+  });
+});
+
 // A defining level says how heavily the dictionary leans on a word when defining others,
 // which is not a rank window and not a learning order.
 describe("the defining view", () => {
   /** 1 to n, for the language's own count of levels. */
-  const levelsOf = (lang: Parameters<typeof getBandSummary>[0]) =>
+  const levelsOf = (lang: DefiningLang) =>
     Array.from({ length: DEFINING_LEVEL_COUNT[lang] }, (_, i) => i + 1);
 
   // @spec BAND-11
-  it("is offered by every language", () => {
-    for (const lang of SOURCE_LANGS) {
+  it("is offered by every language but Latin", () => {
+    expect(getBandSummary("la", "defining")).toEqual([]);
+    expect(getBand("la", "defining", "D1")).toBeNull();
+    expect(getBand("la", "defining", "none")).toBeNull();
+    expect(getWord("la", "aqua")).not.toHaveProperty("defining");
+    for (const lang of SOURCE_LANGS.filter(hasDefining)) {
       expect(getBandSummary(lang, "defining").length, lang).toBeGreaterThan(0);
       expect(getWord(lang, DEFINING_EXAMPLE[lang])?.defining, lang).toBeDefined();
     }
@@ -335,7 +391,7 @@ describe("the defining view", () => {
   // level. A level the bands do not name would drop its words from the sum.
   // @spec BAND-12
   it("puts every word in a band, the unlevelled ones in `none`", () => {
-    for (const lang of SOURCE_LANGS) {
+    for (const lang of SOURCE_LANGS.filter(hasDefining)) {
       const bands = getBandSummary(lang, "defining");
       const sum = (v: Parameters<typeof getBandSummary>[1]) =>
         getBandSummary(lang, v).reduce((n, b) => n + b.count, 0);
@@ -356,7 +412,7 @@ describe("the defining view", () => {
   // Past D9 a level is a base-36 digit: D14 is stored as "e".
   // @spec BAND-15
   it("offers as many levels as the language's dictionary peels into", () => {
-    for (const lang of SOURCE_LANGS) {
+    for (const lang of SOURCE_LANGS.filter(hasDefining)) {
       const levels = getBandSummary(lang, "defining").filter((b) => b.key !== "none");
       expect(levels.map((b) => b.key), lang).toEqual(levelsOf(lang).map((l) => `D${l}`));
       expect(getDefiningPoints(lang).levelCount, lang).toBe(DEFINING_LEVEL_COUNT[lang]);
@@ -374,7 +430,7 @@ describe("the defining view", () => {
   // WCAG 3.1.4: the defining tabs fit only as abbreviations, so each carries a
   // spelled-out name for the tab to be called by.
   it("spells out every defining band, and abbreviates none of the others", () => {
-    for (const lang of SOURCE_LANGS) {
+    for (const lang of SOURCE_LANGS.filter(hasDefining)) {
       const bands = getBandSummary(lang, "defining");
       expect(bands.map((b) => b.name), lang).toEqual([
         ...levelsOf(lang).map((l) => `Defining level ${l}`),
@@ -440,7 +496,7 @@ describe("the defining view", () => {
   // the bottom level, because no definition outside it is written in terms of "hello". The
   // figure's caption makes this claim, so every language it can be shown for has to back it.
   it("does not order words by difficulty", () => {
-    for (const lang of SOURCE_LANGS) {
+    for (const lang of SOURCE_LANGS.filter(hasDefining)) {
       const example = DEFINING_EXAMPLE[lang];
       expect(getWord(lang, example)?.cefr.key, example).toBe("A1");
       expect(getWord(lang, example)?.defining?.key, example).toBe(`D${DEFINING_LEVEL_COUNT[lang]}`);
@@ -451,11 +507,11 @@ describe("the defining view", () => {
   // char missing from `levels` would shift every point after it onto the wrong word.
   // @spec BAND-13
   it("serves the figure one level per ranked word", () => {
-    for (const lang of SOURCE_LANGS) {
+    for (const lang of SOURCE_LANGS.filter(hasDefining)) {
       const p = getDefiningPoints(lang);
       expect(p.levels, lang).toHaveLength(p.words.length);
     }
-    const levelled = (lang: Parameters<typeof getBandSummary>[0]) =>
+    const levelled = (lang: DefiningLang) =>
       [...getDefiningPoints(lang).levels].filter((c) => c !== "-");
     expect(getDefiningPoints("pt").words).toHaveLength(44352);
     expect(levelled("pt")).toHaveLength(35285);
@@ -489,7 +545,7 @@ describe("Wiktionary's translations", () => {
     const beside = WIKTIONARY_LANGS.flatMap((s) => WIKTIONARY_LANGS.filter((t) => t !== s).map((t) => `${s}-${t}`));
     const standIn = [
       ...WIKTIONARY_LANGS.flatMap((l) => [`${l}-en`, `en-${l}`]),
-      ...SOURCE_LANGS.map((l) => `${l}-la`),
+      ...SOURCE_LANGS.filter((l) => l !== "la").map((l) => `${l}-la`),
     ];
     expect([...WIKTIONARY_PAIRS].sort()).toEqual([...beside, ...standIn].sort());
     for (const pair of WIKTIONARY_PAIRS) {
@@ -501,6 +557,7 @@ describe("Wiktionary's translations", () => {
     expect(hasWiktionaryFallback("de", "en")).toBe(true);
     expect(hasWiktionaryFallback("en", "ja")).toBe(false);
     expect(hasWiktionaryFallback("en", "en")).toBe(false);
+    expect(hasWiktionaryFallback("la", "la")).toBe(false);
   });
 
   it("answers null for a pair or a word it has nothing for", async () => {

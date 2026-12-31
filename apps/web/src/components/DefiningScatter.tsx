@@ -26,7 +26,7 @@ import {
 } from "@frontify/fondue/icons";
 import { useThemeToggle } from "@/app/providers";
 import Loading from "@/components/Loading";
-import { DEFINING_EXAMPLE, definingLevel, type SourceLang } from "@/lib/languages";
+import { DEFINING_EXAMPLE, definingLevel, type DefiningLang } from "@/lib/languages";
 
 /**
  * The defining view's figure: every levelled word as a point, frequency across, defining
@@ -713,7 +713,7 @@ function Chart({
 }: {
   points: Points;
   layout: Layout;
-  source: SourceLang;
+  source: DefiningLang;
   /** The looked-up word, drawn in the accent colour so it can be found in the cloud. */
   anchorWord: string | null;
   /** The canvas's name: the claim the picture makes. */
@@ -1308,7 +1308,7 @@ function FullScreen({
   onExit: () => void;
   points: Points;
   layout: Layout;
-  source: SourceLang;
+  source: DefiningLang;
   anchorWord: string | null;
   label: string;
   onSelect: (word: string) => void;
@@ -1417,7 +1417,7 @@ export default function DefiningScatter({
   anchorWord,
   onSelect,
 }: {
-  source: SourceLang;
+  source: DefiningLang;
   /** The looked-up word, drawn in the accent colour so it can be found in the cloud. */
   anchorWord: string | null;
   onSelect: (word: string) => void;

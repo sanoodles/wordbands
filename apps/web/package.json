@@ -15,6 +15,7 @@
     "lint": "oxlint src",
     "build:bands": "tsx scripts/build-bands.ts",
     "build:wiktionary": "tsx scripts/build-wiktionary.ts",
+    "build:latin": "tsx scripts/build-latin.ts",
     "build:lexicon": "tsx scripts/build-lexicon.ts",
     "build:fondue-css": "tsx scripts/build-fondue-css.ts"
   },

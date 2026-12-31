@@ -10,6 +10,8 @@ export default defineConfig({
       "server-only": fileURLToPath(new URL("./test/server-only.stub.ts", import.meta.url)),
     },
   },
+  // Parsed, not turned into a module of one export per key, which takes seconds for a forms map.
+  json: { stringify: true, namedExports: false },
   // tsconfig uses jsx:"preserve" (Next transforms it); vitest goes through
   // esbuild, so enable the automatic React runtime for JSX in tests.
   esbuild: { jsx: "automatic" },

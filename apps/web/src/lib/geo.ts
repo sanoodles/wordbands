@@ -5,8 +5,9 @@
 import type { SourceLang, TargetLang } from "@/lib/languages";
 
 // ISO 3166-1 alpha-2 countries whose everyday language is one we index. English is
-// excluded by the type: anywhere unlisted falls back to it, so it needs no entries.
-const LOCAL: Record<Exclude<SourceLang, "en">, string> = {
+// excluded by the type: anywhere unlisted falls back to it, so it needs no entries. Latin is
+// nobody's everyday language, so no country opens on it.
+const LOCAL: Record<Exclude<SourceLang, "en" | "la">, string> = {
   es: "ES MX AR CO PE VE CL EC GT CU BO DO HN PY SV NI CR PA UY PR GQ",
   pt: "PT BR AO MZ CV GW ST TL",
   fr: "FR MC HT SN CI CM ML BF NE TD GN BJ TG CD CG GA MG",

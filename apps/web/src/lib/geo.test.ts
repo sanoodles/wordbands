@@ -65,6 +65,12 @@ describe("targetLang", () => {
     expect(targetLang("en", "en")).toBe("es");
   });
 
+  // Nobody's everyday language, so it opens only on a pick.
+  it("opens no country on Latin", () => {
+    expect(sourceLang("VA", "la")).toBe("it");
+    expect(sourceLang("IT", "la")).toBe("it");
+  });
+
   it("never returns the language being studied", () => {
     for (const source of SOURCE_LANGS) {
       for (const browser of [...SOURCE_LANGS, "ja", "pl"]) {

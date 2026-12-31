@@ -255,8 +255,9 @@ describe("GET /api/translate/[word] input", () => {
   });
 
   // @spec GATE-3
-  it("refuses a source outside the six we index", async () => {
+  it("refuses a source we do not index, and Latin, which the card never sends", async () => {
     await refuses("water", "source=zz&target=es");
+    await refuses("saepe", "source=la&target=en&dict=1");
   });
 
   // @spec GATE-4
@@ -571,5 +572,34 @@ describe("what Vercel's CDN may keep", () => {
     const failed = await translate("water", "source=en&target=es");
     expect(failed.status).toBe(502);
     expect(kept(failed)).toBeNull();
+  });
+});
+
+describe("Latin", () => {
+  const word = async (w: string, source = "la") =>
+    (await wordGET(req(`/api/word/x?source=${source}`), { params: promise({ word: w }) })).json();
+
+  // @spec WIKT-8
+  it("answers a word with its English definitions, and a form with its base word's", async () => {
+    expect((await word("aqua")).definitions[0]).toMatchObject({ pos: "noun", text: expect.stringMatching(/water/) });
+    expect(await word("tulit")).toMatchObject({ word: "fero", from: "tulit", definitions: [{ pos: "verb" }] });
+    expect(await word("water", "en")).not.toHaveProperty("definitions");
+  });
+
+  // @spec BAND-23, FORM-7
+  it("reads the spellings Latin editions use", async () => {
+    for (const w of ["vīta", "VITA"]) expect(await word(w), w).toMatchObject({ word: "vita" });
+    expect(await word("jam")).not.toHaveProperty("from");
+    expect(await word("uideo")).toMatchObject({ word: "video", from: "uideo", respelt: true });
+    // A form in the same spelling: `vidit`.
+    expect(await word("uidit")).toMatchObject({ word: "video", from: "uidit" });
+  });
+
+  // @spec BAND-11, ROUTE-9
+  it("404s for the defining view", async () => {
+    const view = promise({ view: "defining" });
+    expect((await bandsGET(req("/api/bands/x?source=la"), { params: view })).status).toBe(404);
+    expect((await bandGET(req("/api/band/x/x?source=la"), { params: promise({ view: "defining", key: "D1" }) })).status).toBe(404);
+    expect((await definingGET(req("/api/defining?source=la"))).status).toBe(404);
   });
 });

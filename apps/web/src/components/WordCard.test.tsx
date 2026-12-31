@@ -755,3 +755,80 @@ describe("WordCard Wiktionary standing in for Google", () => {
     expect(screen.getByText("couldn’t translate")).toBeInTheDocument();
   });
 });
+
+describe("WordCard in a language with definitions", () => {
+  const DEFINITIONS = [
+    { pos: "adjective", text: "free, independent" },
+    { pos: "noun", text: "book; the inner bark of a tree" },
+  ];
+  const card = (target: string, lines: typeof DEFINITIONS | undefined = DEFINITIONS, onGloss = vi.fn()) => {
+    render(
+      <>
+        <NewTabHelp />
+        <WordCard
+          word="liber"
+          forms={lines && ["liber"]}
+          definitions={lines}
+          source="la"
+          target={target}
+          onTargetChange={() => {}}
+          onGloss={onGloss}
+        />
+      </>,
+    );
+    return onGloss;
+  };
+
+  // @spec WIKT-8
+  it("shows a line per entry in English, ending with Wiktionary, and asks no one to translate", () => {
+    card("en");
+    const lines = screen.getAllByRole("listitem");
+    expect(lines.map((l) => l.textContent)).toEqual([
+      "adjectivefree, independent",
+      "nounbook; the inner bark of a treeWiktionary ↗",
+    ]);
+    expect(lines[0]!.closest("[lang]")).toHaveAttribute("lang", "en");
+    const link = screen.getByRole("link", { name: "Wiktionary entry for liber" });
+    expect(link).toHaveAttribute("href", "https://en.wiktionary.org/wiki/liber#Latin");
+    expect(link).toHaveAccessibleDescription("Opens in a new tab.");
+    expect(screen.queryByRole("link", { name: /Google/ })).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("names no part of speech where there is one entry", () => {
+    card("en", DEFINITIONS.slice(1));
+    expect(screen.getByRole("listitem").textContent).toBe("book; the inner bark of a treeWiktionary ↗");
+  });
+
+  // @spec WIKT-8
+  it("links to Google's page for another target, and still asks for no translation", () => {
+    card("de");
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByText(/in German/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Google Translate: liber in German" })).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+    cleanup();
+    card("la");
+    expect(screen.queryByRole("link", { name: /Google/ })).toBeNull();
+  });
+
+  it("waits while the lookup is in flight", () => {
+    const onGloss = vi.fn();
+    render(
+      <WordCard word="liber" forms={null} source="la" target="en" onTargetChange={() => {}} onGloss={onGloss} />,
+    );
+    expect(screen.getByText("Translating…")).toBeInTheDocument();
+    expect(onGloss).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["en", "to seek, look for", "seek"],
+    ["en", "a hill", "hill"],
+    ["en", "book; the inner bark", "book"],
+    ["en", "today", "today"],
+    // English, so no word of Spanish. The empty term clears an earlier word's.
+    ["es", "to seek, look for", ""],
+  ])("names into %s the word a swap lands on: %s", (target, text, term) => {
+    expect(card(target, [{ pos: "x", text }])).toHaveBeenLastCalledWith(term);
+  });
+});

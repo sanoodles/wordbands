@@ -15,12 +15,15 @@ import {
   DEFINING_LEVEL_COUNT,
   englishName,
   etymologyHref,
+  etymologyLang,
+  hasDefining,
   hasWiktionary,
   hasWiktionaryFallback,
   isSourceLang,
   lettersStoodIn,
   SOURCE_LANGS,
   SOURCE_LANG_META,
+  type DefiningLang,
   type SourceLang,
   type TargetLang,
 } from "@/lib/languages";
@@ -48,7 +51,7 @@ const ODBL_TITLE = "Open Database License";
 // Ancillary data sources not tied to one language's frequency list.
 const LEMMA_URL = "https://github.com/michmech/lemmatization-lists";
 const LEIPZIG_URL = "https://wortschatz.uni-leipzig.de/en/download";
-const LATINISE_URL = "http://hdl.handle.net/11372/LRT-6140";
+const LATINISE_URL = SOURCE_LANG_META.la.corpus.url;
 const TRANSLATE_URL = "https://translate.google.com/";
 const WIKTEXTRACT_URL = "https://kaikki.org/";
 const CC_BY_SA_URL = "https://creativecommons.org/licenses/by-sa/4.0/";
@@ -112,7 +115,7 @@ const SOURCE_OPTIONS = SOURCE_LANGS.map((code) => ({
 }));
 
 // A dropdown, not a segmented control: the language is picked once and then left
-// alone, so it doesn't deserve a row of six always-visible buttons.
+// alone, so it doesn't deserve a row of always-visible buttons.
 function SourceSelect({
   value,
   onChange,
@@ -150,7 +153,7 @@ const SOURCE_NAMES = SOURCE_LANGS.map((c) => SOURCE_LANG_META[c].name).join(", "
 const NEAR_MATCH = "tw-cursor-pointer tw-font-medium tw-underline tw-underline-offset-4";
 
 /**
- * Study what you were translating into. Only the six indexed languages can be a source,
+ * Study what you were translating into. Only the indexed languages can be a source,
  * so a target outside them leaves this inert rather than absent — a control that vanishes
  * as the target changes is harder to understand than one that explains.
  */
@@ -185,7 +188,15 @@ function SwapButton({ enabled, onSwap }: { enabled: boolean; onSwap: () => void 
   );
 }
 
-function ViewToggle({ view, onChange }: { view: BandView; onChange: (v: BandView) => void }) {
+function ViewToggle({
+  view,
+  source,
+  onChange,
+}: {
+  view: BandView;
+  source: SourceLang;
+  onChange: (v: BandView) => void;
+}) {
   return (
     <div>
       <SegmentedControl.Root aria-label="Band view" value={view} onValueChange={(v) => onChange(v as BandView)}>
@@ -208,18 +219,24 @@ function ViewToggle({ view, onChange }: { view: BandView; onChange: (v: BandView
               Frequency
             </SegmentedControl.Item>
           </Tooltip.Trigger>
-          <Tooltip.Content>Rank by how often the word appears in film and TV subtitles</Tooltip.Content>
-        </Tooltip.Root>
-        <Tooltip.Root>
-          <Tooltip.Trigger asChild>
-            <SegmentedControl.Item value="defining" {...({ "aria-label": "Defining level" } as object)}>
-              Defining level
-            </SegmentedControl.Item>
-          </Tooltip.Trigger>
           <Tooltip.Content>
-            How often the dictionary uses the word to explain other words
+            Rank by how often the word appears in{" "}
+            {source === "la" ? "Latin texts of every period" : "film and TV subtitles"}
           </Tooltip.Content>
         </Tooltip.Root>
+        {/* @spec BAND-11 */}
+        {hasDefining(source) && (
+          <Tooltip.Root>
+            <Tooltip.Trigger asChild>
+              <SegmentedControl.Item value="defining" {...({ "aria-label": "Defining level" } as object)}>
+                Defining level
+              </SegmentedControl.Item>
+            </Tooltip.Trigger>
+            <Tooltip.Content>
+              How often the dictionary uses the word to explain other words
+            </Tooltip.Content>
+          </Tooltip.Root>
+        )}
       </SegmentedControl.Root>
     </div>
   );
@@ -233,13 +250,31 @@ function ViewToggle({ view, onChange }: { view: BandView; onChange: (v: BandView
 // restores the word, view and band the reader left.
 const CORPUS_LINK = "tw-underline hover:tw-text-primary";
 
+function DefiningTerms({ source }: { source: DefiningLang }) {
+  const levelCount = DEFINING_LEVEL_COUNT[source];
+  return (
+    <>
+      <dt className="tw-font-medium">Defining vocabulary</dt>
+      <dd className="tw-mb-2 tw-ml-0">
+        The words a dictionary uses to write its own entries. D1 is the core of that set.
+        D{levelCount} is never used to explain a word outside D{levelCount}.
+      </dd>
+      <dt className="tw-font-medium">K-core decomposition</dt>
+      <dd className="tw-mb-2 tw-ml-0">
+        How the {levelCount} levels are worked out. It reads the dictionary as a network of
+        which word explains which, then peels it one layer at a time. Each layer is one
+        level.
+      </dd>
+    </>
+  );
+}
+
 /**
  * The terms the page uses that a learner has no reason to know (WCAG 3.1.3). Folded,
  * because it answers a question most readers never ask, and sitting under the credits
  * because that is the block the terms come from.
  */
 function Glossary({ source }: { source: SourceLang }) {
-  const levelCount = DEFINING_LEVEL_COUNT[source];
   // Line height inline, on the whole block: Fondue's x-small token sets 1.33 and a
   // utility class loses to it — which is 1.4.8 for the prose, and 2px off the summary's
   // 44px target for the control.
@@ -253,33 +288,69 @@ function Glossary({ source }: { source: SourceLang }) {
         What these words mean
       </summary>
       <dl className="tw-m-0">
-        <dt className="tw-font-medium">Lemmatization list</dt>
-        <dd className="tw-mb-2 tw-ml-0">
-          A list of which words are forms of which. It is what puts “ran” under “run”, so
-          the two count as one word here.
-        </dd>
-        <dt className="tw-font-medium">Display casing</dt>
-        <dd className="tw-mb-2 tw-ml-0">
-          Whether a word takes a capital letter. We measure it from how the corpus writes
-          the word in the middle of a sentence.
-        </dd>
+        {source !== "la" && (
+          <>
+            <dt className="tw-font-medium">Lemmatization list</dt>
+            <dd className="tw-mb-2 tw-ml-0">
+              A list of which words are forms of which. It is what puts “ran” under “run”, so
+              the two count as one word here.
+            </dd>
+            <dt className="tw-font-medium">Display casing</dt>
+            <dd className="tw-mb-2 tw-ml-0">
+              Whether a word takes a capital letter. We measure it from how the corpus writes
+              the word in the middle of a sentence.
+            </dd>
+          </>
+        )}
         <dt className="tw-font-medium">Frequency rank</dt>
         <dd className="tw-mb-2 tw-ml-0">
           A word’s place in the list, most common first. Rank 1 is the commonest word.
         </dd>
-        <dt className="tw-font-medium">Defining vocabulary</dt>
-        <dd className="tw-mb-2 tw-ml-0">
-          The words a dictionary uses to write its own entries. D1 is the core of that set.
-          D{levelCount} is never used to explain a word outside D{levelCount}.
-        </dd>
-        <dt className="tw-font-medium">K-core decomposition</dt>
-        <dd className="tw-mb-2 tw-ml-0">
-          How the {levelCount} levels are worked out. It reads the dictionary as a network of
-          which word explains which, then peels it one layer at a time. Each layer is one
-          level.
-        </dd>
+        {hasDefining(source) && <DefiningTerms source={source} />}
       </dl>
     </details>
+  );
+}
+
+/** How the levels are estimated, which every language shares. */
+function CefrCredit({ source }: { source: SourceLang }) {
+  return (
+    <>
+      CEFR ({CEFR_TITLE}) levels are estimated from frequency. The band boundaries are calibrated to the{" "}
+      <a className={CORPUS_LINK} href="https://www.cefr-j.org/">
+        CEFR-J
+      </a>{" "}
+      ({CEFRJ_TITLE}) wordlist up to B2
+      {source === "la" ? null : " and extrapolated above it"}
+      {source !== "en" ? <> — an English-derived heuristic reused for {englishName(source)}</> : null}.{" "}
+    </>
+  );
+}
+
+/** @spec CREDIT-7 */
+function LatinCredit() {
+  const { corpus } = SOURCE_LANG_META.la;
+  return (
+    <>
+      Word frequencies and base forms come from the{" "}
+      <a className={CORPUS_LINK} href={corpus.url}>
+        {corpus.name}
+      </a>{" "}
+      (McGillivray, 2026), which holds Latin texts of every period. <CefrCredit source="la" />
+      The list of words, their forms and their definitions come from the Latin entries of the{" "}
+      <a className={CORPUS_LINK} href="https://en.wiktionary.org/">
+        English Wiktionary
+      </a>
+      , extracted by{" "}
+      <a className={CORPUS_LINK} href={WIKTEXTRACT_URL}>
+        Wiktextract
+      </a>{" "}
+      (Ylonen, 2022), with long definitions shortened. Both sources are under the{" "}
+      <a className={CORPUS_LINK} href={CC_BY_SA_URL}>
+        CC BY-SA 4.0
+      </a>{" "}
+      license ({CC_BY_SA_TITLE}).
+    </>
   );
 }
 
@@ -318,13 +389,7 @@ function CorpusCredit({ source, target }: { source: SourceLang; target: TargetLa
       <a className={CORPUS_LINK} href={ODBL_URL}>
         ODbL 1.0
       </a>
-      , the {ODBL_TITLE}) and the {name} Wiktionary. CEFR ({CEFR_TITLE}) levels are estimated from frequency. The
-      band boundaries are calibrated to the{" "}
-      <a className={CORPUS_LINK} href="https://www.cefr-j.org/">
-        CEFR-J
-      </a>{" "}
-      ({CEFRJ_TITLE}) wordlist up to B2 and extrapolated above it
-      {source !== "en" ? <> — an English-derived heuristic reused for {name}</> : null}.{" "}
+      , the {ODBL_TITLE}) and the {name} Wiktionary. <CefrCredit source={source} />
       {/* @spec CREDIT-3 */}
       Display casing is measured from the{" "}
       <a className={CORPUS_LINK} href={LEIPZIG_URL}>
@@ -455,9 +520,13 @@ export default function Workspace({
   // True from the start where a link names a word, since the effect below looks it up on mount.
   const [loading, setLoading] = useState(() => openingWord.trim() !== "");
   // CEFR by default: a level is what a learner acts on, frequency the detail behind it.
-  const [view, setView] = useState<BandView>(() => initial.view ?? "cefr");
+  const [pickedView, setView] = useState<BandView>(() => initial.view ?? "cefr");
+  // A language without defining levels shows CEFR, and the pick waits for one that has them.
+  // @spec BAND-11
+  const view = pickedView === "defining" && !hasDefining(source) ? "cefr" : pickedView;
   // The band tab the user explicitly picked; null follows the looked-up word's band.
-  const [band, setBand] = useState<string | null>(() => initial.band ?? null);
+  const [pickedBand, setBand] = useState<string | null>(() => initial.band ?? null);
+  const band = view === pickedView ? pickedBand : null;
   // Bumped by a language switch: focus returns to the field, with the caret at the end.
   const [refocused, setRefocused] = useState(0);
   // The translation's leading term, reported by the card — what a swap lands on.
@@ -769,13 +838,13 @@ export default function Workspace({
                   The word's history rather than its meaning, so it sits with the word and not
                   on the card: no target changes it. It follows the card's word and goes while
                   an error says the field's word is not one. A new tab, like the card's source
-                  links. The dictionary is written in the source language, which hreflang says. */}
+                  links. hreflang says which language the dictionary is written in. */}
               {(info || loading) && !error && (
                 // Flex, so the row is the pill's 44px with no line box under it.
                 <div className="tw-mt-3 tw-flex">
                   <a
                     href={etymologyHref(etymWord, etymSource)}
-                    hrefLang={etymSource}
+                    hrefLang={etymologyLang(etymSource)}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Etymology of ${etymWord}`}
@@ -872,11 +941,12 @@ export default function Workspace({
           }
           // Pending while the word on screen is from the language just left. @spec CALL-2
           forms={info && info.source === source ? info.forms : null}
+          definitions={info?.definitions}
           source={source}
           target={target}
           onTargetChange={setTarget}
           onGloss={setGlossTerm}
-          // Only the six indexed languages can be studied, so only they are offered.
+          // Only the indexed languages can be studied, so only they are offered.
           onPickTerm={canSwap ? pickTerm : undefined}
         />
       </div>
@@ -898,11 +968,11 @@ export default function Workspace({
             setQuery(w);
             void lookup(w, source);
           }}
-          viewControl={<ViewToggle view={view} onChange={chooseView} />}
+          viewControl={<ViewToggle view={view} source={source} onChange={chooseView} />}
           // The figure only the defining view has: what the tabs below cannot show, which
           // is that frequency and defining level come apart.
           figure={
-            view === "defining" ? (
+            view === "defining" && hasDefining(source) ? (
               <DefiningScatter
                 source={source}
                 anchorWord={info?.word ?? null}
@@ -922,7 +992,7 @@ export default function Workspace({
           className="tw-mt-3 tw-max-w-[65ch] tw-body-x-small text-muted-aaa"
           style={{ lineHeight: 1.5 }}
         >
-          Sources: <CorpusCredit source={source} target={target} />
+          Sources: {source === "la" ? <LatinCredit /> : <CorpusCredit source={source} target={target} />}
         </p>
         <Glossary source={source} />
       </section>

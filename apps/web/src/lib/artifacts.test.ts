@@ -9,6 +9,9 @@ import formsFr from "../../data/forms.fr.json";
 import formsDe from "../../data/forms.de.json";
 import formsPt from "../../data/forms.pt.json";
 import formsIt from "../../data/forms.it.json";
+import formsLa from "../../data/forms.la.json";
+import definitionsLa from "../../data/definitions.la.json";
+import rankedLa from "../../data/wordbands.la.json";
 import rankedPt from "../../data/wordbands.pt.json";
 import rankedIt from "../../data/wordbands.it.json";
 import rankedFr from "../../data/wordbands.fr.json";
@@ -333,10 +336,81 @@ describe("redirect targets", () => {
   it("names a word that is in the list, in every language", () => {
     for (const [lang, map] of [
       ["en", formsEn], ["es", formsEs], ["fr", formsFr],
-      ["de", formsDe], ["pt", formsPt], ["it", formsIt],
+      ["de", formsDe], ["pt", formsPt], ["it", formsIt], ["la", formsLa],
     ] as const) {
       const dangling = Object.entries(map).filter(([, base]) => getWord(lang, base) === null);
       expect(dangling.slice(0, 5), lang).toEqual([]);
+    }
+  });
+});
+
+// Built by scripts/build-latin.ts, from sources no other language uses.
+describe("Latin", () => {
+  // LatinISE files `solet` under `solo`, `sedis` under `sedum` and `fato` under `fatus`.
+  // @spec FILTER-16
+  it("files a form under the word it belongs to", async () => {
+    for (const [form, base] of [
+      ["est", "sum"], ["tulit", "fero"], ["solet", "soleo"], ["sedis", "sedes"],
+      ["quem", "qui"], ["fatis", "fatum"], ["intelligo", "intellego"], ["pueri", "puer"],
+      ["dicta", "dico"], ["vobis", "vos"], ["cui", "qui"], ["fratris", "frater"],
+    ] as const) expect(await resolveForm("la", form), form).toBe(base);
+    // Words LatinISE counts as forms of an adjective or a pronoun.
+    for (const w of ["vero", "fere", "quis", "qui", "saepe", "a", "ac", "forum", "fatum"]) expect(held("la", w), w).toBe(true);
+    // A plural or an accusative is no word of its own.
+    for (const w of ["locum", "auxilia", "folia"]) expect(held("la", w), w).toBe(false);
+    // The enclitic is no form of anything.
+    expect(await resolveForm("la", "ue")).toBe(null);
+  });
+
+  // The sum of the uses is not in the artifact, so this reads what the cut leaves out:
+  // enclitics that LatinISE writes apart, and forms.
+  // @spec FILTER-17
+  it("holds words of the dictionary and no fragments", () => {
+    for (const w of ["que", "ve", "amavit", "xviii"]) expect(held("la", w), w).toBe(false);
+    expect(rankedLa.ranked.filter((w) => !/^[A-Za-z]+$/.test(w) || /j/i.test(w))).toEqual([]);
+    expect(rankedLa.ranked.filter((w) => w.length === 1).sort()).toEqual(["a", "e", "o"]);
+  });
+
+  // `titus` is a pigeon, and `gallus` a rooster. `Marcus` is only a name.
+  // @spec FILTER-18
+  it("holds places but no personal names, and counts a word a name shares by its own uses", () => {
+    for (const w of ["Roma", "Italia"]) expect(cased("la", w), w).toBe(w);
+    for (const w of ["cicero", "caesar", "titus", "pompeius", "fabius"]) expect(held("la", w), w).toBe(false);
+    expect(getWord("la", "gallus")!.rank).toBeGreaterThan(3000);
+    expect(getWord("la", "dominus")!.cefr.key).toBe("A1");
+  });
+
+  // `arva` is fields, `niger` is black, and `Ci.` is short for Cicero.
+  // @spec FILTER-19
+  it("gives a place no use that belongs to another word", () => {
+    for (const w of ["niger", "carina", "gaza"]) expect(cased("la", w), w).toBe(w);
+    expect(definitionsLa.niger[0]![1]).toMatch(/black/);
+    for (const w of ["arva", "antonium", "orestis"]) expect(held("la", w), w).toBe(false);
+    expect(getWord("la", "cius")?.rank ?? Infinity).toBeGreaterThan(6000);
+  });
+
+  // @spec WIKT-9
+  it("says what a word means, not which form it is", () => {
+    const text = (w: keyof typeof definitionsLa) => definitionsLa[w].map((d) => d.join(": "));
+    expect(text("maior")[0]).toBe("adjective: greater, larger; older");
+    expect(text("factus")).toContainEqual(expect.stringMatching(/^participle: done, made/));
+    const grammar = /\b(nominative|accusative|ablative)\b.*\b(singular|plural)$|degree of/;
+    expect(Object.entries(definitionsLa).filter(([, d]) => d.some(([, t]) => grammar.test(t!) && !/ of /.test(t!)))).toEqual([]);
+  });
+
+  // @spec WIKT-8, WIKT-9
+  it("defines every word, in at most three short lines", () => {
+    const lines = new Map(Object.entries(definitionsLa));
+    expect(lines.size).toBe(rankedLa.ranked.length);
+    for (const w of rankedLa.ranked) {
+      const own = lines.get(w.toLowerCase()) ?? [];
+      expect(own.length, w).toBeGreaterThan(0);
+      expect(own.length, w).toBeLessThanOrEqual(3);
+      for (const [pos, text] of own) {
+        expect(pos, w).toBeTruthy();
+        expect(text, w).toBeTruthy();
+        expect(text!.length, w).toBeLessThanOrEqual(200);
+      }
     }
   });
 });

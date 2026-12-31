@@ -10,9 +10,9 @@ export const SITE_NAME = "wordbands";
 
 /**
  * The one-line description, on the page's `<meta>`, its Open Graph card and the
- * manifest. It names what the site does; the six languages are the part that tells a
+ * manifest. It names what the site does; the languages are the part that tells a
  * reader whether it is for them.
  */
 export const SITE_DESCRIPTION =
   "Which words to learn first — every word's frequency rank and CEFR level, " +
-  "in English, Spanish, French, German, Portuguese and Italian.";
+  "in English, Spanish, French, German, Portuguese, Italian and Latin.";

@@ -18,7 +18,7 @@ import DefiningScatter, {
   zoomView,
 } from "./DefiningScatter";
 import { getBandSummary, getDefiningPoints } from "@/lib/bands";
-import { SOURCE_LANGS, type SourceLang } from "@/lib/languages";
+import { type DefiningLang, hasDefining, SOURCE_LANGS } from "@/lib/languages";
 
 // `paint` bails on the zero-size wrap that jsdom reports, before it reaches the context
 // stub in test/setup.ts. That is the point: everything outside the canvas — the label, the
@@ -288,7 +288,7 @@ describe("the axis under the plot", () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => p })));
   beforeEach(() => serve(wide));
 
-  const axis = async (source: SourceLang = "pt") => {
+  const axis = async (source: DefiningLang = "pt") => {
     render(<DefiningScatter source={source} anchorWord={null} onSelect={() => {}} />);
     await screen.findByRole("img");
     // The label layer, not the hover label, which is the wrapper's other aria-hidden child.
@@ -438,7 +438,7 @@ describe("the view", () => {
     // plot's margins. 10mm at Android's 160px an inch.
     const phone = { w: 254 * MAX_ZOOM, h: 183 * MAX_ZOOM };
     const tenMm = (10 * 160) / 25.4;
-    for (const source of SOURCE_LANGS) {
+    for (const source of SOURCE_LANGS.filter(hasDefining)) {
       const { u, v } = layoutOf(getDefiningPoints(source));
       // Sorted across, so the search stops once the gap across alone is too wide.
       const across = [...u.keys()].sort((a, b) => u[a]! - u[b]!);
@@ -534,7 +534,7 @@ describe("the words beside the points", () => {
     ];
     let most = 0;
     const wrong: string[] = [];
-    for (const source of SOURCE_LANGS) {
+    for (const source of SOURCE_LANGS.filter(hasDefining)) {
       const points = getDefiningPoints(source);
       const layout = layoutOf(points);
       const n = layout.u.length;
@@ -1021,7 +1021,7 @@ describe("the figure in the page", () => {
 describe("the bands the figure divides", () => {
   // @spec FIG-11
   it("are the CEFR view's own, in every language", () => {
-    for (const source of SOURCE_LANGS) {
+    for (const source of SOURCE_LANGS.filter(hasDefining)) {
       const total = getDefiningPoints(source).words.length;
       const view = getBandSummary(source, "cefr");
       const stripes = stripesOf(total);

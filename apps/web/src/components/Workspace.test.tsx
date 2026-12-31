@@ -7,6 +7,7 @@ import {
   DEFINING_LEVEL_COUNT,
   englishName,
   etymologyHref,
+  hasDefining,
   SOURCE_LANGS,
   type SourceLang,
   WIKTIONARY_LANGS,
@@ -538,7 +539,7 @@ describe("Workspace", () => {
       await waitFor(() => expect(screen.queryByRole("option")).not.toBeInTheDocument());
       return shown;
     };
-    expect(await codes(/source language/i)).toEqual(["DE", "EN", "ES", "FR", "IT", "PT"]);
+    expect(await codes(/source language/i)).toEqual(["DE", "EN", "ES", "FR", "IT", "LA", "PT"]);
     const target = await codes(/target language/i);
     // Sorted by name, Arabic's script would put AR last.
     expect(target[0]).toBe("AR");
@@ -640,6 +641,9 @@ describe("Workspace", () => {
     expect(screen.getByRole("link", { name: "SUBTLEX-US" })).toBeInTheDocument();
   });
 
+  // Latin has sources of its own.
+  const MODERN = SOURCE_LANGS.filter(hasDefining);
+
   // The Sources line, found through a link every language carries.
   const creditsFor = (source: SourceLang) => {
     window.history.replaceState(null, "", `/?source=${source}`);
@@ -649,7 +653,7 @@ describe("Workspace", () => {
 
   // @spec CREDIT-1, CREDIT-2
   it("credits the dictionary and the works behind a language's defining levels", () => {
-    for (const source of SOURCE_LANGS) {
+    for (const source of MODERN) {
       const credits = creditsFor(source);
       const link = (name: string) => within(credits).getByRole("link", { name });
       expect(link(`${englishName(source)} Wiktionary`)).toHaveAttribute(
@@ -672,7 +676,7 @@ describe("Workspace", () => {
 
   // @spec CREDIT-4
   it("credits the lemmatization list under its license in every language", () => {
-    for (const source of SOURCE_LANGS) {
+    for (const source of MODERN) {
       const credits = creditsFor(source);
       const link = (name: string) => within(credits).getByRole("link", { name });
       expect(link("lemmatization list")).toHaveAttribute(
@@ -689,7 +693,7 @@ describe("Workspace", () => {
 
   // @spec CREDIT-3
   it("credits the Leipzig Corpora in every language", () => {
-    for (const source of SOURCE_LANGS) {
+    for (const source of MODERN) {
       const credits = creditsFor(source);
       expect(within(credits).getByRole("link", { name: "Leipzig Corpora" })).toBeInTheDocument();
       cleanup();
@@ -698,7 +702,7 @@ describe("Workspace", () => {
 
   // @spec CREDIT-6
   it("credits wordfreq as its terms ask, in every language", () => {
-    for (const source of SOURCE_LANGS) {
+    for (const source of MODERN) {
       const credits = creditsFor(source);
       const link = (name: string) => within(credits).getByRole("link", { name });
       expect(link("wordfreq")).toHaveAttribute("href", "https://github.com/rspeer/wordfreq");
@@ -726,7 +730,7 @@ describe("Workspace", () => {
 
   // WCAG 3.1.3: the terms a learner has no reason to know.
   it("defines its unusual words beneath the credits", () => {
-    for (const source of SOURCE_LANGS) {
+    for (const source of MODERN) {
       window.history.replaceState(null, "", `/?source=${source}`);
       render(<Workspace />);
       const glossary = screen.getByText("What these words mean").closest("details")!;
@@ -750,6 +754,27 @@ describe("Workspace", () => {
       for (const link of links) expect(link).not.toHaveAttribute("target");
       cleanup();
     }
+  });
+
+  // @spec CREDIT-7
+  it("credits Latin to its corpus and the English Wiktionary, and to nothing it does not use", () => {
+    window.history.replaceState(null, "", "/?source=la&target=es");
+    render(<Workspace />);
+    const credits = screen.getByRole("link", { name: "CEFR-J" }).closest("p")!;
+    const link = (name: string) => within(credits).getByRole("link", { name });
+    expect(link("LatinISE corpus")).toHaveAttribute("href", "http://hdl.handle.net/11372/LRT-6140");
+    expect(credits).toHaveTextContent("(McGillivray, 2026)");
+    expect(link("English Wiktionary")).toHaveAttribute("href", "https://en.wiktionary.org/");
+    expect(link("Wiktextract")).toBeInTheDocument();
+    expect(credits).toHaveTextContent("Both sources are under the CC BY-SA 4.0 license");
+    // Its license asks that changes be stated.
+    expect(credits).toHaveTextContent("with long definitions shortened");
+    expect(credits).toHaveTextContent("an English-derived heuristic reused for Latin");
+    // Its list ends where the calibration does.
+    for (const other of [/extrapolated/, /subtitles/, /wordfreq/, /lemmatization list/, /Leipzig/, /Defining levels/, /Google/])
+      expect(credits).not.toHaveTextContent(other);
+    const glossary = screen.getByText("What these words mean").closest("details")!;
+    expect([...glossary.querySelectorAll("dt")].map((t) => t.textContent)).toEqual(["Frequency rank"]);
   });
 
   // @spec CREDIT-5
@@ -1529,19 +1554,92 @@ describe("Back and Forward", () => {
   });
 });
 
+const params = () => new URLSearchParams(window.location.search);
+
 describe("the defining segment", () => {
   // Fondue stacks an active and an inactive copy of each label, so the radio's text reads
   // "DefiningDefining" and only the aria-label names it once. See ViewToggle.
   const toggle = () => screen.findByRole("radiogroup", { name: "Band view" });
 
   // @spec BAND-11
-  it("is offered for every language", async () => {
-    for (const source of SOURCE_LANGS) {
+  it("is offered for every language but Latin", async () => {
+    for (const source of SOURCE_LANGS.filter(hasDefining)) {
       window.history.replaceState(null, "", `/?source=${source}`);
       render(<Workspace />);
       const t = await toggle();
       expect(within(t).getByRole("radio", { name: "Defining level" }), source).toBeInTheDocument();
       cleanup();
     }
+  });
+
+  // @spec BAND-11
+  it("gives way to CEFR in Latin, and comes back with a language that has it", async () => {
+    window.history.replaceState(null, "", "/?source=la&view=defining&band=D2");
+    const user = userEvent.setup();
+    render(<Workspace />);
+    const t = await toggle();
+    expect(within(t).queryByRole("radio", { name: "Defining level" })).toBeNull();
+    expect(within(t).getByRole("radio", { name: "CEFR" })).toBeChecked();
+    // The pinned band is one of the view that is not shown.
+    expect(screen.getByText("pinned band: none")).toBeInTheDocument();
+    await waitFor(() => expect(params().get("view")).toBe("cefr"));
+    expect(params().get("band")).toBeNull();
+
+    await user.click(screen.getByRole("combobox", { name: /source language/i }));
+    await user.click(await screen.findByRole("option", { name: "Español" }));
+    await waitFor(() =>
+      expect(within(screen.getByRole("radiogroup", { name: "Band view" })).getByRole("radio", { name: "Defining level" })).toBeChecked(),
+    );
+  });
+});
+
+describe("Latin", () => {
+  const serve = () =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL) => {
+        const { pathname, searchParams } = new URL(String(url), "http://localhost");
+        if (!pathname.startsWith("/api/word/")) return new Response("no", { status: 404 });
+        const word = decodeURIComponent(pathname.slice("/api/word/".length));
+        const la = searchParams.get("source") === "la";
+        return Response.json({
+          word, forms: [word], rank: 1,
+          freq: { key: "1", label: "Top 1,000" }, cefr: { key: "A1", label: "A1 · Beginner" },
+          ...(la && { definitions: [{ pos: "verb", text: "to seek, look for; to ask" }] }),
+        });
+      }),
+    );
+  const swap = () => screen.getByRole("button", { name: "Swap the source and target languages" });
+
+  // @spec WIKT-8
+  it("swaps into English on the definition's first word", async () => {
+    serve();
+    window.history.replaceState(null, "", "/?source=la&word=quaero&target=en");
+    render(<Workspace />);
+    await screen.findByText(/to seek, look for/);
+    await userEvent.click(swap());
+    await waitFor(() => expect(params().get("word")).toBe("seek"));
+    expect(params().get("source")).toBe("en");
+    expect(params().get("target")).toBe("la");
+  });
+
+  // The definition is English, so it names no word of Spanish.
+  // @spec WIKT-8
+  it("swaps into any other language on an empty field", async () => {
+    serve();
+    window.history.replaceState(null, "", "/?source=la&word=quaero&target=es");
+    render(<Workspace />);
+    await screen.findByText(/to seek, look for/);
+    await userEvent.click(swap());
+    await waitFor(() => expect(params().get("source")).toBe("es"));
+    expect(params().get("word")).toBeNull();
+  });
+
+  // @spec ETYM-2
+  it("says the etymology it links to is written in English", async () => {
+    serve();
+    window.history.replaceState(null, "", "/?source=la&word=quaero&target=en");
+    render(<Workspace />);
+    expect(await screen.findByRole("link", { name: "Etymology of quaero" })).toHaveAttribute("hreflang", "en");
   });
 });

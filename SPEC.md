@@ -68,8 +68,8 @@ the word card could have made.
 | --- | --- |
 | GATE-1 | A word param is 1 to 64 characters and holds no whitespace |
 | GATE-2 | Hyphens and apostrophes are part of a word, not separators |
-| GATE-3 | The source is one of the six indexed languages |
-| GATE-4 | The target is two or three lowercase letters, and may be any language, not only the six |
+| GATE-3 | The source is one of the indexed languages, except Latin. The card never asks for a translation from Latin |
+| GATE-4 | The target is two or three lowercase letters, and may be any language, not only the indexed ones |
 | GATE-5 | A refused request answers 400, and Google is not called |
 | GATE-6 | An upstream failure answers 502 |
 | GATE-7 | Without `dict=1` the word is lowercased; with it the casing is kept |
@@ -124,9 +124,9 @@ dictionary, so each language has its own count.
 | BAND-6 | A case-homograph answers with both casings, most frequent first |
 | BAND-7 | A translated term's level keys case-insensitively |
 | BAND-8 | A phrase, or a word the language has no headword for, has no level |
-| BAND-9 | Only the six indexed languages carry levels |
+| BAND-9 | Only the indexed languages carry levels |
 | BAND-10 | Typeahead matches a lowercase prefix, answers in frequency order, honours its limit, and leads with an exact match |
-| BAND-11 | Every language offers the `defining` view |
+| BAND-11 | Every language but Latin offers the `defining` view. Latin shows the `cefr` view in its place, and the pick returns with a language that offers it |
 | BAND-12 | In the `defining` view every word falls in a band, the ones with no level in `none` |
 | BAND-13 | The defining figure's data carries one level per ranked word |
 | BAND-14 | In typeahead a letter typed without a diacritic also matches that letter with any diacritic, and a letter typed with one matches only itself. The exact match it leads with is exact in its diacritics too |
@@ -137,6 +137,8 @@ dictionary, so each language has its own count.
 | BAND-19 | Typeahead and a word lookup read a typed `’` as `'`, the apostrophe the lists write |
 | BAND-20 | In Italian typeahead, a vowel and an apostrophe also match that vowel with an accent: `perche'` matches `perché` |
 | BAND-21 | In French typeahead, `oe` and `ae` also match `œ` and `æ`. So does the first letter of a pair that ends the query |
+| BAND-22 | Latin's list ends at rank 12,000, where B2 ends |
+| BAND-23 | In Latin, typeahead and a word lookup ignore length marks. They read `æ`, `œ` and `j` as `ae`, `oe` and `i`. A typed `u` also matches `v`, and a typed `v` matches only itself |
 
 ## FILTER — what the artifacts hold
 
@@ -161,6 +163,10 @@ re-runs the build.
 | FILTER-13 | The lemma list lacks some inflected forms. Such a form merges into the lemma that Wiktionary files it under, where Wiktionary names exactly one. A form that Wiktionary also files as a lemma keeps its own entry |
 | FILTER-14 | Wiktionary filing a surname as an ordinary word does not save it from the name filter. A country or a continent is never dropped as a name. Nor is a place that Wiktionary never files as a person |
 | FILTER-15 | A spelling the spell checker refuses holds no entry when the checker accepts it with a pair swapped. The pairs are German `ss` and `ß`, and French `oe` and `œ`. Its frequency sits under the accepted spelling. In German, that spelling must be written at least as often, or not at all |
+| FILTER-16 | In Latin, a form counts for the word it belongs to. Where the corpus files it under the wrong word, the build corrects it. `solet` counts for `soleo`, not `solo` |
+| FILTER-17 | Latin's list holds only words that the English Wiktionary defines. It writes them without length marks, ligatures or `j` |
+| FILTER-18 | Latin's list holds places but no personal names. A word that shares its spelling with a name counts only its lowercase uses, if it is mostly capitalized |
+| FILTER-19 | In Latin, a place gets no use that the corpus writes mostly in lowercase, or in two letters. `niger` is black before it is the river |
 
 ## FORM — looking a word up by an inflected form
 
@@ -175,7 +181,7 @@ The build merges every inflection onto its lemma, so a form is not an entry of i
 | FORM-4 | `/api/word` resolves a form only after an exact lookup misses, and names the form it was asked for |
 | FORM-5 | A redirected answer says which word it is showing and which form was asked for |
 | FORM-6 | That sentence is announced when it appears, politely, from a region that was already there |
-| FORM-7 | When a word is not an entry as typed, the stand-ins of `BAND-18`, `BAND-20` and `BAND-21` may stand for their letters. When that and a form both reach a word, the more frequent word answers |
+| FORM-7 | When a word is not an entry as typed, the stand-ins of `BAND-18`, `BAND-20`, `BAND-21` and `BAND-23` may stand for their letters. When that and a form both reach a word, the more frequent word answers |
 | FORM-8 | An answer that is the typed word with its stand-ins replaced says so, and names the typed word and each replaced letter |
 
 ## HEAD — response headers
@@ -213,7 +219,8 @@ The build merges every inflection onto its lemma, so a form is not an entry of i
 ## CREDIT — what the page attributes
 
 The credits sit in the Sources line beneath the browser, and follow the source language.
-Wiktionary's translations follow the pair.
+Wiktionary's translations follow the pair. In `CREDIT-1` to `CREDIT-6`, "every language" leaves out
+Latin, which has sources of its own.
 
 | ID | Rule |
 | --- | --- |
@@ -223,16 +230,17 @@ Wiktionary's translations follow the pair.
 | CREDIT-4 | Every language credits the lemmatization list under its license, since every language's ranking is lemma-merged |
 | CREDIT-5 | Where the word card can show Wiktionary's translations, the credits name both editions they come from. For a pair with English they say that the editions stand in where Google has nothing. Into Latin they say the same of the source edition alone, and credit LatinISE under its license. Elsewhere they name neither for translations |
 | CREDIT-6 | Every language credits wordfreq, because every language's ranking uses it. The credit names wordfreq's license. It names the authors of SUBTLEX and says that SUBTLEX is freely available. It links Google Books Ngram |
+| CREDIT-7 | Latin credits LatinISE for its frequencies. It credits the English Wiktionary and Wiktextract for its words and definitions. It names the license of both sources, and says that long definitions are shortened. It credits no source that it does not use |
 
 ## ETYM — the etymology link
 
 The page links the looked-up word to where it comes from. Each language links to a
-dictionary written in that language.
+dictionary written in that language. Latin links to one written in English.
 
 | ID | Rule |
 | --- | --- |
-| ETYM-1 | In every source language, the page links the looked-up word to its etymology in a dictionary of that language |
-| ETYM-2 | English links to Etymonline. German links to the DWDS entry, at its etymology. French links to the CNRTL's etymology. Spanish links to the RAE's dictionary. Italian links to the Nuovo De Mauro. Portuguese links to Priberam |
+| ETYM-1 | In every source language, the page links the looked-up word to its etymology in a dictionary |
+| ETYM-2 | English links to Etymonline. German links to the DWDS entry, at its etymology. French links to the CNRTL's etymology. Spanish links to the RAE's dictionary. Italian links to the Nuovo De Mauro. Portuguese links to Priberam. Latin links to the Latin section of the English Wiktionary's page |
 | ETYM-3 | The word is spelt the way its dictionary looks it up: lowercase for the RAE's, and lowercase without diacritics for the Nuovo De Mauro |
 | ETYM-4 | The link is for the word the word card shows, in the dictionary of the language that word was found in. While a failed lookup's error shows, there is no link |
 
@@ -251,8 +259,10 @@ only when Google's has nothing.
 | WIKT-3 | Wiktionary's line is left out when every term on it is already on Google's |
 | WIKT-4 | Wiktionary's line holds at most four terms, each one word or two. Terms both editions give come first, then the more frequent in the target language. Into Latin, the terms keep the order of the edition's table. Italian's tables are alphabetical, so there the more frequent Latin term comes first |
 | WIKT-5 | Wiktionary's translations are served from committed data, with no call out, so they show when Google fails |
-| WIKT-6 | For a pair of English and Spanish, German, French, Italian or Portuguese, the card shows Wiktionary's line only if Google's line has nothing. This holds in either direction, and for any of the six languages into Latin. The card asks for Wiktionary's line only then |
+| WIKT-6 | For a pair of English and Spanish, German, French, Italian or Portuguese, the card shows Wiktionary's line only if Google's line has nothing. This holds in either direction, and for any other language into Latin. The card asks for Wiktionary's line only then |
 | WIKT-7 | Wiktionary's line into Latin holds only terms that occur at least 10 times in the LatinISE corpus. It writes them without length marks |
+| WIKT-8 | For a Latin word, the card shows the English Wiktionary's definitions, in English, whatever the target. It asks for no translation. It ends with a link to the word's entry. For a target other than English, it also links to Google's page. A swap into English lands on the first definition's leading word. A swap into another language empties the field |
+| WIKT-9 | Every word in Latin's list has a definition. The card shows at most three lines for a word, one per dictionary entry |
 
 ## FIG — the defining figure
 
@@ -290,7 +300,7 @@ Google as well.
 
 ## LANG — the language pickers
 
-The source picker offers the six indexed languages. The target picker offers a list of
+The source picker offers the indexed languages. The target picker offers a list of
 common languages, plus the browser's language and the current pick. Each option shows the
 language's code, and its name in that language.
 

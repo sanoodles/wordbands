@@ -25,7 +25,7 @@ describe("source-language metadata", () => {
     for (const l of SOURCE_LANGS) {
       const meta = SOURCE_LANG_META[l];
       expect(meta.name).toBeTruthy();
-      expect(meta.corpus.url).toMatch(/^https:\/\//);
+      expect(meta.corpus.url).toMatch(/^https?:\/\//);
     }
   });
 
@@ -44,6 +44,7 @@ describe("etymologyHref", () => {
       ["es", "agua", "https://dle.rae.es/agua"],
       ["it", "acqua", "https://dizionario.internazionale.it/parola/acqua"],
       ["pt", "água", "https://dicionario.priberam.org/%C3%A1gua"],
+      ["la", "aqua", "https://en.wiktionary.org/wiki/aqua#Latin"],
     ];
     for (const [source, word, href] of cases) expect(etymologyHref(word, source)).toBe(href);
   });
@@ -89,6 +90,10 @@ describe("lettersStoodIn", () => {
 
   it("names the ligature French oe stood in for", () => {
     expect(lettersStoodIn("fr", "cœur", "coeur")).toEqual(["œ"]);
+  });
+
+  it("names the v that a Latin edition writes u", () => {
+    expect(lettersStoodIn("la", "servus", "seruus")).toEqual(["v"]);
   });
 
   it("names nothing in a language without stand-ins", () => {

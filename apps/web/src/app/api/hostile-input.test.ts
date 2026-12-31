@@ -57,6 +57,10 @@ const POSITIONS: { name: string; call: (bad: string) => Promise<Response> }[] = 
     call: (b) => wordGET(req("/api/word/x"), { params: promise({ word: b }) }),
   },
   {
+    name: "/api/word/[word] in Latin, which normalizes it and reads definitions",
+    call: (b) => wordGET(req("/api/word/x?source=la"), { params: promise({ word: b }) }),
+  },
+  {
     name: "/api/word ?source",
     call: (b) => wordGET(req(`/api/word/x?source=${q(b)}`), { params: promise({ word: REAL }) }),
   },

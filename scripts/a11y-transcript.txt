@@ -1,7 +1,7 @@
 THE DOCUMENT — before anything is touched
 ------------------------------------------------------------------------
   title        "wordbands: Wasser"
-  description  "Which words to learn first — every word's frequency rank and CEFR level, in English, Spanish, French, German, Portuguese and Italian."
+  description  "Which words to learn first — every word's frequency rank and CEFR level, in English, Spanish, French, German, Portuguese, Italian and Latin."
   lang         "en"
 
 THE OUTLINE — landmarks and headings, in the order they are met

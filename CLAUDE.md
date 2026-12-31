@@ -71,12 +71,13 @@ our own API params — and in that order. `lang`, `sl` and `tl` name neither.
 | --- | --- | --- |
 | What it is | The language being studied | What a word is translated into |
 | Drives | The bands, the word cloud, the suggestions | The word card only |
-| Type | `SourceLang`, one of the six indexed | `TargetLang`, any code Google takes |
+| Type | `SourceLang`, one of the indexed languages | `TargetLang`, any code Google takes |
 | Seeded from | The client's country | The browser language |
 | Stored under | `wordbands:source` | `wordbands:target` |
 | URL and API param | `source` | `target` |
 
-`isSourceLang` asks whether a language is one of the six, whichever role it is in. The
+`isSourceLang` asks whether a language is indexed, whichever role it is in. In this file "the six"
+means the indexed languages without Latin, which [Latin as a source](#latin-as-a-source) covers. The
 target passes it only when we index it too, which is what CEFR levels on a translation
 and the swap button need.
 
@@ -106,10 +107,12 @@ ours. `source`/`target` map onto them at that one call.
 | `src/app/fondue.css` | Generated: Fondue's stylesheet cut to the components the app imports. `pnpm --filter @wordbands/web build:fondue-css` writes it |
 | `vercel.json` | The build commands |
 | `scripts/build-bands.ts` | Artifact build, the `LANGS` table |
+| `scripts/build-latin.ts` | Latin's word list, forms and definitions |
 | `scripts/build-wiktionary.ts` | Wiktionary translation build, the `LANGS` list |
 | `data/wordbands.<code>.json` | Committed artifact, one per language |
 | `data/forms.<code>.json` | Committed artifact: inflected form -> the indexed word it belongs to |
 | `data/defining.<code>.json` | Committed artifact: one defining level per ranked word, emitted by the defining-vocabulary repo |
+| `data/definitions.la.json` | Committed artifact: each Latin word's English definitions |
 | `data/wiktionary.<source>-<target>.json` | Committed artifact: Wiktionary's translations of each source word, and the page titles that differ from it |
 | `node_modules/next/dist/docs/` | Next.js's own guides for the installed version, which is newer than a model's training data. Read the relevant one before using a Next API. `agentRules: false` in `next.config.mjs` stops `next dev` writing this advice into `apps/web/` as its own AGENTS.md and CLAUDE.md. It does not stop the upgrade reminders of `experimental.agentUpgrade`, which `next dev` also writes to `apps/web/AGENTS.md`. Delete that file, and never commit it |
 
@@ -156,7 +159,7 @@ The client's country seeds the source. The browser seeds the target.
 | Read the country | Vercel sets `x-vercel-ip-country`. The rewrite of `/` writes it into the path, and `page.tsx` passes it to `Workspace` as a prop | |
 | Pick the source | `sourceLang` maps the country to one of the six, en/es/fr/de/pt/it | DE → study German |
 | Multilingual country | `CH`, `BE`, `CA` and `LU` list several. The browser locale picks; the first listed is the fallback | CH + fr browser → French |
-| Unlisted country | English. `Exclude<SourceLang, "en">` on the table enforces that English has no entries | JP + ja browser → en → ja |
+| Unlisted country | English. `Exclude<SourceLang, "en" | "la">` on the table enforces that English and Latin have no entries | JP + ja browser → en → ja |
 | Pick the target | The browser language | ES + en browser → es → en |
 | Same-language clash | `targetLang` returns English instead, or Spanish when English is the source | ES + es browser → es → en; US + en browser → en → es |
 | Explicit pick | Never overridden. The clash rule applies only to the derived value | A deeplink or stored pick is used as given |
@@ -200,7 +203,8 @@ from two frequency sources, subtitles and wordfreq, plus the band definitions.
 | `<base>.{dic,aff}` | all | `LibreOffice/dictionaries` | Hunspell spell checkers. Named by `spellDict`, one base per file, listed below |
 | `wordfreq-<code>.msgpack.gz` | all | wordfreq 3.1.1, the `large_<code>.msgpack.gz` files in its PyPI wheel's `wordfreq/data/`, renamed | The ranking's other half, beside the subtitles above. One `pip download wordfreq==3.1.1 --no-deps` fetches all six. Its data is CC BY-SA 4.0 |
 | `wiktextract-<code>.jsonl.gz` | es de fr it pt en | kaikki.org, Wiktextract's extract of that language's own Wiktionary | Read by `build:wiktionary` and `build:lexicon`. The same files the defining-vocabulary repo downloads, so a symlink to them serves. About 2GB for the six. That repo's README records which kaikki dump each one is |
-| `latinise-6.txt` | Latin, as a target | LatinISE version 6, `latin14.txt` at http://hdl.handle.net/11372/LRT-6140, renamed | Read by `build:wiktionary`. 227MB, CC BY-SA 4.0. Version 4 was licensed non-commercial, so do not take that one |
+| `wiktextract-la.jsonl.gz` | la | `kaikki.org-dictionary-Latin.jsonl.gz`, from https://kaikki.org/dictionary/Latin/ | Read by `build:latin`. The Latin entries of the English Wiktionary |
+| `latinise-6.txt` | la, and Latin as a target | LatinISE version 6, `latin14.txt` at http://hdl.handle.net/11372/LRT-6140, renamed | Read by `build:latin` and `build:wiktionary`. 227MB, CC BY-SA 4.0. Version 4 was licensed non-commercial, so do not take that one |
 | `lexicon.<code>.json` | all | Written by `build:lexicon` from the extract above | Wiktionary's lemma headwords, names, abbreviations, places and inflections, for `build:bands`. Rebuild it when an extract is replaced |
 
 Take `_full.txt` because the cut belongs in code, where it is version-controlled, not in
@@ -249,6 +253,7 @@ too.
 | `pnpm --filter @wordbands/web build:lexicon [code]` | Read each language's Wiktionary extract into `lexicon.<code>.json`. Run it before `build:bands`, and again when an extract is replaced. Seconds for Spanish, and several minutes for French and English |
 | `pnpm --filter @wordbands/web build:bands` | Rebuild every language |
 | `pnpm --filter @wordbands/web build:bands <code>` | Rebuild one |
+| `pnpm --filter @wordbands/web build:latin` | Rebuild Latin. About half a minute |
 | `pnpm --filter @wordbands/web build:wiktionary` | Rebuild Wiktionary's translations, all 36 directions. It takes about four minutes, at a few GB |
 
 To add a language: drop its inputs in `data/`, its wordfreq list and Wiktionary extract
@@ -262,6 +267,29 @@ it, and add the registry import in `bands.ts`.
 left out on purpose, and where the CEFR bands come from. Read it before changing a filter, a
 band threshold or `build-bands.ts`. It also records what was measured and rejected, such as
 lowering `minCount`.
+
+## Latin as a source
+
+`BAND-22`, `BAND-23`, `FILTER-16` to `FILTER-19`, `CREDIT-7`, `WIKT-8` and `WIKT-9` are the rules.
+`build-latin.ts` is separate from `build-bands.ts`, because Latin has no subtitles, wordfreq list,
+lemma list or Leipzig file.
+
+| Detail | Why |
+| --- | --- |
+| The list ends at 12,000 | Below that, the corpus's lemma errors outnumber the rare words. The bands past B2 would also claim a precision the counts lack |
+| LatinISE gives the counts, and Wiktionary the words | LatinISE's lemmas are guessed by a program. The build keeps one only where Wiktionary agrees that the form can belong to it |
+| `lemmaOf` holds the corrections (`FILTER-16`) | LatinISE files `vero` under `verus` and `sedis` under `sedum`, a plant. Each correction names its example. Read the first 300 words after a change there |
+| Definitions, not Google | `docs/translation.md` holds the sample. The definitions are in English for every reader |
+| No defining view | The levels need a dictionary that explains Latin in Latin. `hasDefining` is the test, and `DefiningLang` the type |
+| No country opens on it | Nobody speaks it daily, so `sourceLang` cannot return it |
+| `asListed` takes the language | `jam`, `vīta` and `cælum` are how textbooks print words that the list holds as `iam`, `vita` and `caelum` |
+| `u` is a stand-in for `v` | Many editions print `uideo`. It goes through the same table as German's `ue` for `ü` |
+
+| Known cost | Detail |
+| --- | --- |
+| The list mixes periods | LatinISE runs from antiquity to modern times and holds much Christian Latin, so `deus` ranks high |
+| A participle or a plural folds into its base word | `maiores` opens `maior`. Wiktionary's choice of headword decides, so `epistula` opens `epistola` |
+| A form of two words opens one of them | The corpus's more frequent reading wins |
 
 ## Defining levels
 
@@ -397,7 +425,7 @@ our egress IP, so an abuser's flood lands on real lookups.
 | Gate | Rule | Where the bound comes from |
 | --- | --- | --- |
 | `isSingleWord` | `GATE-1`, `GATE-2` | The longest word in the six artifacts has about 30 characters, and none holds whitespace. Hyphens and apostrophes are ordinary vocabulary, as in `arc-en-ciel` and `quelqu'un`, and French alone has about 3,000 hyphenated headwords. So only whitespace splits a word |
-| `isSourceLang` | `GATE-3` | It is the language being studied, so it always is |
+| `isSourceLang`, and not Latin | `GATE-3` | It is the language being studied, so it always is. The card shows definitions for Latin and asks for no translation |
 | `isLangCode` | `GATE-4` | The target is any language Google takes, not one of the six, so shape is all there is to check. It still separates `ja` and `haw` from a string to hand upstream |
 
 Every refusal answers 400, not the 404 the other routes use for an unknown language: those
@@ -606,7 +634,7 @@ refuses our server".
 
 ### Into Latin
 
-`GATE-10`, `WIKT-6` and `WIKT-7` are the rules. Latin is a target only. `docs/translation.md` holds
+`GATE-10`, `WIKT-6` and `WIKT-7` are the rules. `docs/translation.md` holds
 what Google's two answers were measured at.
 
 | Detail | Why |
@@ -756,8 +784,8 @@ contrast also marks the browser as the page's own surface.
 
 ## Credits
 
-`CREDIT-1` to `CREDIT-6` are the rules. `CorpusCredit` in `Workspace.tsx` renders every
-credit. The footer holds only the feedback link.
+`CREDIT-1` to `CREDIT-7` are the rules. `CorpusCredit` in `Workspace.tsx` renders the
+credits, and `LatinCredit` renders Latin's. The footer holds only the feedback link.
 
 | Detail | Why |
 | --- | --- |

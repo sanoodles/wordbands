@@ -8,7 +8,7 @@ export function baseLang(tag: string | null | undefined): string {
   return (tag ?? "en").split("-")[0]?.toLowerCase() || "en";
 }
 
-// The longest word in any of the six artifacts is 28 characters
+// The longest word in any of the artifacts is 28 characters
 // ("antidisestablishmentarianism"), so this leaves better than double the headroom for a
 // compound none of the corpora happen to carry.
 const MAX_WORD = 64;
@@ -25,7 +25,7 @@ export function isSingleWord(word: string): boolean {
 
 /**
  * Whether a tag is shaped like the base language code `baseLang` yields — "es", "haw".
- * The target is any language Google takes, not one of the six, so shape is all there is
+ * The target is any language Google takes, not one of the indexed ones, so shape is all there is
  * to check; it is still what separates a language code from a string to hand upstream.
  * @spec GATE-4
  */

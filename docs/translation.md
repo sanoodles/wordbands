@@ -70,6 +70,21 @@ flowchart TD
 | `WIKTIONARY_LANGS` | [`languages.ts`](../apps/web/src/lib/languages.ts) | In the browser | It lists es, de, fr, it and pt. | `hasWiktionary` makes the browser ask for Wiktionary's line between two of them, beside Google's. `hasWiktionaryFallback` makes it ask between English and one of them, and into Latin, but only when Google's line is empty. |
 | The firewall rule | Vercel's dashboard | At Vercel's edge, before the server | It allows 100 requests a minute from one address. | It decides when a request never reaches the server. |
 
+## From Latin
+
+The card never asks for a translation of a Latin word. It shows the English Wiktionary's
+definitions, which arrive with the word from `/api/word`. A sample of 24 common Latin words, sent
+to Google on 2026-12-31, shows why:
+
+| Word | Meaning | Google's leading term |
+| --- | --- | --- |
+| `saepe` | often | fence |
+| `puer` | boy | servant |
+| `quaero` | to seek | miss |
+| `mos` | custom | customer, in the plain translation |
+
+Any other target goes through these English words, so the error would reach it too.
+
 ## Into Latin
 
 The plain translation is never used for Latin. The card shows Google's dictionary. If

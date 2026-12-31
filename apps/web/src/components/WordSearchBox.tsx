@@ -13,7 +13,7 @@ import {
 } from "react";
 import { LoadingCircle, TextInput } from "@frontify/fondue/components";
 import { SEARCH_FIELD } from "@/components/panel";
-import { asListed } from "@/lib/languages";
+import { asListed, type SourceLang } from "@/lib/languages";
 
 // A typeahead <li role="option">, painted with Fondue tokens (per the ARIA combobox
 // pattern the options carry the click handlers directly, not a nested control).
@@ -75,7 +75,7 @@ export default function WordSearchBox({
   onValueChange: (value: string) => void;
   onSubmit: (word: string) => void;
   /** Source language whose vocabulary to suggest from. */
-  source: string;
+  source: SourceLang;
   /** Id of the element naming the field — its section heading, rather than a second copy. */
   labelledBy: string;
   describedBy?: string;
@@ -244,8 +244,8 @@ export default function WordSearchBox({
         // no button to press, and no failed lookup to report, since the suggestion
         // is the proof it exists (an exact match leads the list, see getSuggestions).
         // The dropdown stays up: it is also the way from "water" to "waterfall".
-        // @spec BAND-19
-        if (words[0] && words[0].toLowerCase() === asListed(term).toLowerCase()) onSubmit(words[0]);
+        // @spec BAND-19, BAND-23
+        if (words[0] && words[0].toLowerCase() === asListed(term, source).toLowerCase()) onSubmit(words[0]);
       } catch {
         /* a failed suggest fetch just leaves the dropdown as-is */
       } finally {

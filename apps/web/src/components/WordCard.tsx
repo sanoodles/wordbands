@@ -9,13 +9,15 @@ import { NEW_TAB_HELP } from "@/components/NewTabHelp";
 import { PANEL, PANEL_LANG, PILL, SECTION_HEADING } from "@/components/panel";
 import {
   englishName,
+  hasDefinitions,
   hasWiktionary,
   hasWiktionaryFallback,
+  latinEntryHref,
   wiktionaryHref,
   type SourceLang,
   type TargetLang,
 } from "@/lib/languages";
-import type { WordLevel } from "@/lib/types";
+import type { Definition, WordLevel } from "@/lib/types";
 import { baseLang, type SenseGroup } from "@/lib/translate";
 
 // Offered in the picker; the reader's browser language and current pick are merged in.
@@ -330,11 +332,37 @@ function Terms({
   );
 }
 
+/**
+ * A dictionary's English definitions, a line per entry of the word. The part of speech leads
+ * its line only where there is more than one, as on Google's lines.
+ * @spec WIKT-8
+ */
+function Definitions({ lines, trailing }: { lines: Definition[]; trailing: ReactNode }) {
+  return (
+    <ul lang="en" className="tw-flex tw-flex-col tw-gap-1.5">
+      {lines.map(({ pos, text }, i) => (
+        <li key={text} className="tw-body-large tw-text-primary" style={GLOSS_TYPE}>
+          {lines.length > 1 && (
+            <span className="tw-mr-2 tw-body-medium text-muted-aaa">{pos}</span>
+          )}
+          {text}
+          {i === lines.length - 1 && trailing}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The word a swap into English lands on: "to seek, look for" -> "seek". */
+const leadingWord = (definition: string) =>
+  definition.split(/[,;:(]/)[0]!.trim().replace(/^(to|an?|the) /i, "");
+
 /** The looked-up word and its translation. */
 export default function WordCard({
   word: given,
   level,
   forms,
+  definitions,
   source,
   target,
   onTargetChange,
@@ -354,6 +382,8 @@ export default function WordCard({
    * its settled height on first paint and the page below it never jumps. Null with no word.
    */
   forms: string[] | null;
+  /** The word's meanings in English, in a language that shows them in place of translations. */
+  definitions?: Definition[] | undefined;
   /** Source language the word is in. */
   source: SourceLang;
   /** Target language, owned by the workspace so it can ride in the URL. */
@@ -369,8 +399,9 @@ export default function WordCard({
 }) {
   const empty = given === null;
   const word = given ?? "";
+  const defined = hasDefinitions(source);
   // No point translating a word into its own language.
-  const translate = target !== source;
+  const translate = target !== source && !defined;
   const pending = forms === null;
   // A case-homograph translates each casing separately; everything else is one line.
   const casings = forms ?? [word];
@@ -424,6 +455,12 @@ export default function WordCard({
   useEffect(() => {
     if (settled && heroTerm) onGloss?.(heroTerm);
   }, [settled, heroTerm, onGloss]);
+  // The definitions are English, so they name a word to land on only there. Anywhere else the
+  // empty term clears the one an earlier word left.
+  const definedTerm = target === "en" ? leadingWord(definitions?.[0]?.text ?? "") : "";
+  useEffect(() => {
+    if (defined && !pending) onGloss?.(definedTerm);
+  }, [defined, pending, definedTerm, onGloss]);
 
   // A picked term's own button is removed by the re-render its pick causes, so focus
   // falls to <body> (WCAG 2.4.3). Take it to the card, which is named for the word —
@@ -518,8 +555,31 @@ export default function WordCard({
               with no word, so the first word's translation is announced too. */}
           <div aria-live="polite">
             {/* Nothing to translate, but Google's page still has the word's pronunciation. */}
-            {!empty && !translate && <span style={STATUS_TYPE}>{googleLink}</span>}
-            {!empty && translate && !settled && (
+            {!empty && !translate && !defined && <span style={STATUS_TYPE}>{googleLink}</span>}
+            {!empty && defined && !pending && (
+              <div className="tw-flex tw-flex-col tw-gap-1.5">
+                <Definitions
+                  lines={definitions ?? []}
+                  trailing={
+                    <SourceLink
+                      href={latinEntryHref(word)}
+                      hrefLang="en"
+                      name={`Wiktionary entry for ${word}`}
+                      describedBy={NEW_TAB_HELP}
+                    >
+                      Wiktionary
+                    </SourceLink>
+                  }
+                />
+                {target !== "en" && target !== source && (
+                  <span className="tw-body-medium text-muted-aaa" style={STATUS_TYPE}>
+                    in {englishName(target)}
+                    {googleLink}
+                  </span>
+                )}
+              </div>
+            )}
+            {!empty && (defined ? pending : translate && !settled) && (
               // Reserves the translation's line box, so the card doesn't resize when it lands.
               // The wrapper is already the live region, so don't nest another.
               <Loading
