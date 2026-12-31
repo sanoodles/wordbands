@@ -41,14 +41,16 @@ other customers.
 | Keep what was fetched | A script saves as it goes and resumes, so stopping costs a wait, not the work |
 | Probes count too | A measurement that calls our own routes calls Google through them, so it keeps the same pace |
 
-Measured on 2026-10-16: four calls at a time with no pause, about 45 a second, were refused
-after about 5,000 calls, and this machine stayed refused for more than half an hour. The
-same afternoon, one call every 0.6 seconds was refused after 1,456 calls. From that evening
-to the next morning, one call every ten seconds made 5,000 calls, and Google refused none.
+What Google took from one machine sets the pace:
 
-GitHub's runners fare worse. On 2026-10-19 and 2026-10-20, Google answered one call from each
-of two runners and refused the next with a 429, ten seconds later. So a fetch from Google
-cannot run on them.
+| Pace | Result |
+| --- | --- |
+| About 45 calls a second | Refused after about 5,000 calls, and for more than half an hour after |
+| One call every 0.6 seconds | Refused after about 1,500 calls |
+| One call every ten seconds | None of 5,000 calls refused |
+
+Google refuses GitHub's runners after one call, even at ten seconds a call. So a fetch from
+Google cannot run on them.
 
 **Nor may it block the development loop or take the site down.** A fetch runs on its own,
 and its result arrives as data someone commits.
@@ -109,7 +111,7 @@ ours. `source`/`target` map onto them at that one call.
 | `data/forms.<code>.json` | Committed artifact: inflected form -> the indexed word it belongs to |
 | `data/defining.<code>.json` | Committed artifact: one defining level per ranked word, emitted by the defining-vocabulary repo |
 | `data/wiktionary.<source>-<target>.json` | Committed artifact: Wiktionary's translations of each source word, and the page titles that differ from it |
-| `node_modules/next/dist/docs/` | Next.js's own guides for the installed version, which is newer than a model's training data. Read the relevant one before using a Next API. `agentRules: false` in `next.config.mjs` stops `next dev` writing this advice into `apps/web/` as its own AGENTS.md and CLAUDE.md |
+| `node_modules/next/dist/docs/` | Next.js's own guides for the installed version, which is newer than a model's training data. Read the relevant one before using a Next API. `agentRules: false` in `next.config.mjs` stops `next dev` writing this advice into `apps/web/` as its own AGENTS.md and CLAUDE.md. It does not stop the upgrade reminders of `experimental.agentUpgrade`, which `next dev` also writes to `apps/web/AGENTS.md`. Delete that file, and never commit it |
 
 Paths are relative to `apps/web/`.
 
@@ -203,13 +205,11 @@ from two frequency sources, subtitles and wordfreq, plus the band definitions.
 Take `_full.txt` because the cut belongs in code, where it is version-controlled, not in
 whichever file someone happened to download.
 
-The casing input is the one whose provenance was never written down, and it is the one that
-needs it most: the files are gitignored while the casings they produced are committed, so a
-rebuild from a different Leipzig corpus moves display casing and the name filter with
-nothing in the repo to compare against. All six on disk are 1M-sentence files, and the years
-their sentences talk about put German at 2022 and the other five at 2023 — so
-`deu_news_2022_1M` and five 2023 siblings, which is inferred and not a record. Write the
-download name here when next replacing one.
+Nobody recorded which Leipzig corpus each casing file came from. The files are gitignored,
+while the casings they produced are committed. So a rebuild from another corpus moves display
+casing and the name filter, with nothing in the repo to compare against. All six files hold 1M
+sentences. The years those sentences mention suggest `deu_news_2022_1M` and five 2023 siblings.
+Write the download name here when next replacing one.
 
 Which dictionary each language takes, and from which directory of that repo:
 
@@ -228,24 +228,20 @@ past a gate that would otherwise drop one country's spellings wholesale: `pt_PT`
 refuses `objectivo`, `pt_BR` alone refuses `direcção`, and `en_US` alone refuses `honour`,
 `favourite`, `realise` and `licence`.
 
-Spanish is the one where a second dictionary was measured and **rejected**. The RLA set has
-a file per country, and adding `es_MX`, `es_AR` and `es_CO` to `es_ES` rescues 218 words of
-which about ten are Spanish: the voseo forms `tenés`, `sabés`, `querés` and `mirá`, plus
-`papi`, `sandwich` and `banana`. The rest is what those files carry that the European one
-does not — `john`, `lincoln`, `arizona`, `alaska`, `praga`, `facebook`, `google`, `twitter`,
-`apple` — and the accentless misspellings `tio`, `dificil`, `corazon` and `dejame`. Spain's
-list alone is the stricter judge, and here strictness is the point.
+Spanish takes one dictionary on purpose. Adding `es_MX`, `es_AR` and `es_CO` to `es_ES` was
+measured and **rejected**. It rescues 218 words, and about ten of them are Spanish, such as
+`tenés` and `papi`. The rest are names, such as `lincoln` and `facebook`, and misspellings, such
+as `corazon` and `dificil`.
 
-These are the one input with a **binary** behind them: `spellDict` shells out to
-`hunspell`, so no language will build without it on `PATH`. Nothing else does, and nothing
-outside `build:bands` does — CI and Vercel read the committed artifact and never run the
-build. They are also the one input under the GPL, which the others are not — and whether
-the committed artifact is a derived work of a GPL dictionary is an open question nobody
-has answered. The licence is named here; the question is not settled here.
+`spellDict` shells out to `hunspell`, so no language builds without it on `PATH`. Only
+`build:bands` needs it. CI and Vercel read the committed artifact and never run the build.
+
+These dictionaries are the one input under the GPL (GNU General Public License). Whether the
+committed artifact is a derived work of them is an open question.
 
 wordfreq's data is under CC BY-SA 4.0. Its terms ask for three credits, and `CREDIT-6`
 holds them. Whether the committed ranking must then be share-alike is an open question
-too. It is not settled here either.
+too.
 
 | Command | Does |
 | --- | --- |
@@ -276,7 +272,7 @@ defining-vocabulary repo builds them from each language's own Wiktionary and wri
 | --- | --- |
 | A level count per language (`BAND-15`) | The count is how far the peel goes, and a dictionary whose definitions use more words peels further. Links per word run from about 11 in German to about 26 in English, and the counts run from 5 to 20 with them. One count for every language would mean merging or splitting levels, and then a level stops being one round of the peel |
 | `DEFINING_LEVEL_COUNT` holds the count for the client | The glossary names the bottom level and has no data to read it from. `bands` reads the count off the artifact instead, and `bands.test.ts` proves the two agree |
-| One base-36 digit per level | The artifact keeps one character per word, so D10 to D14 are `a` to `e`, and a language under ten levels reads as plain digits. `definingLevel` decodes it |
+| One base-36 digit per level | The artifact keeps one character per word, so D10 to D20 are `a` to `k`, and a language under ten levels reads as plain digits. `definingLevel` decodes it |
 | A word whose own entry defines nothing still has a level (`BAND-17`) | A level counts the definitions that use a word, not the word's own definition. The Spanish Wiktionary leaves `proliferar` and `introducir` empty. The German and French editions file `anderen` and `aux` only as forms of another word. Such a word adds no link to the graph. So no other word's level moves |
 | The six languages | From 80% to nearly all of each list has a level. Spanish's D2 holds about ten words, the smallest tab of any language, and `BAND-15` keeps it rather than merging it into D1 |
 | German's D5 | It holds about 60% of the words with a level, against 40% to 55% at the bottom elsewhere, because German definitions link the fewest words |
@@ -306,7 +302,7 @@ To add a language: emit its levels in the defining-vocabulary repo, add it to
 | The query is composed first | A pasted decomposed `có` would otherwise carry its accent as a letter of its own |
 | A typed `’` is read as `'` (`BAND-19`) | Phones type the curly apostrophe, and the lists write the straight one, as the build's `norm` does. `asListed` in `languages.ts` does both this and the composing, for the server and for the search box's own comparison |
 | Enter does not fold | `/api/word` looks up the spelling as typed, so `cordon` answers 404 |
-| The 404 offers the folded spelling back | "Did you mean cordón?", as a button in the error (3.3.3). The suggest index is what answers it, so the offer is whatever the typeahead was already showing — the rule above stands, and the miss is no longer a dead end |
+| The 404 offers the folded spelling back | "Did you mean cordón?", as a button in the error (3.3.3). The suggest index is what answers it, so the offer is whatever the typeahead was already showing |
 
 | Known cost | Detail |
 | --- | --- |
@@ -412,8 +408,8 @@ call it guards.
 
 ### The rate limit in front of it
 
-The gate is the second line of defence. The first is a Vercel firewall rule, which lives
-in the dashboard and nowhere in this repo — nothing here would tell you it exists.
+The gate is the second line of defence. The first is a Vercel firewall rule, which lives only in the
+dashboard.
 
 | Setting | Value |
 | --- | --- |
@@ -443,10 +439,9 @@ minute to test the limit, and none of its requests reaches Google.
 
 ### When Google refuses our server
 
-`GATE-8` is the rule. Google refuses Vercel's egress in spells. On 2026-10-09 every
-`/api/translate` call answered a fast 502 from about 15:00 to 15:20 UTC, and again from
-17:56, while the same calls from a local machine succeeded. What Google answers decides
-what can be done about it, so the route says it.
+`GATE-8` is the rule. Google refuses Vercel's egress in spells of twenty minutes or more, while
+the same calls from a local machine succeed. What Google answers decides what can be done about
+it, so the route says it.
 
 | Where | Reads |
 | --- | --- |
@@ -474,16 +469,9 @@ refusal is per IP rather than per word.
 Every lookup is cached by Next's fetch cache, with `revalidate` at 180 days. That number
 is only how long an entry counts as fresh.
 
-Measured on production on 2026-10-14 and 2026-10-16:
-
-| Read after it was stored | Still cached |
-| --- | --- |
-| 10–17 min | 30 of 32 |
-| 40–55 min | 8 of 28 |
-| About 40 hours | 0 of 52 |
-| 1–32 days | 0 of 256 |
-
-So the cache spares a repeat lookup within hours, and not for longer.
+Measured on production in October 2026: nearly every entry was still there after 15 minutes,
+under a third after 50 minutes, and none after 40 hours. So the cache spares a repeat lookup
+within the hour, and rarely for longer.
 
 **Nothing may rely on it.** Vercel promises no retention: its docs call the cache ephemeral,
 and say another project's writes can evict our entries. A hit saves a Google call, and that
@@ -558,7 +546,6 @@ Measured on 2026-10-09:
 | Can it filter Google's list instead? | No. Dropping a term whose German entry lists other Spanish words removed 13 wrong terms and 14 right ones. It kept every error whose German word has no Spanish table, so `alta` showed only "high" |
 | Can an edition's entries for the other language's words serve? | No. The German edition defines 2,765 Spanish words in German: 32% of A1, 9% of B1 |
 | So | Show both, each named. The target is the reader's own language, so the reader can judge its words, and a second list beside the first makes a stray sense visible |
-| Do the other 18 directions hold up? | Spot-checked on eight everyday words each, the leading term was right in every one. The odd terms trail, where frequency puts them: `haus` → gars, type in de→fr, `notte` → Nyx in it→fr |
 
 A direction between two of the five covers from about 70% to over 95% of A1. The French
 edition is the richest and the Italian and Portuguese ones the thinnest, so it↔pt and es↔it
@@ -612,8 +599,7 @@ refuses our server".
 | Detail | Why |
 | --- | --- |
 | Asked for only once Google's line is empty | Google's refusals answer fast, so the line costs one request to committed data after them, and nothing on a lookup that works |
-| Built like the other twenty | Measured on 2026-10-14: a direction covers 91% to 99% of A1. The leading term is one both editions give for 81% to 95% of covered A1 words |
-| Spot-checked on 120 random A1 and B1 words | The leading term was wrong once, `third` → trois, and weaker than the best choice about seven times, as in `gritar` → call |
+| Built like the other twenty | A direction covers over 90% of A1. On 120 random A1 and B1 words, the leading term was wrong once, and weaker than the best choice about seven times |
 | `useWiktionary` keys its answer to the word | The hook keeps its last answer while switched off, and a pair with English switches it on within one word. Unkeyed, the previous word's line would show for a frame, inside the live region |
 | The credits say when they apply (`CREDIT-5`) | "and where it has none, from the translation tables of…". The sentence states the condition, so it needs nothing from the card |
 
@@ -738,14 +724,15 @@ side borders and radius, so it runs edge to edge while the heading above it keep
 gutter. **The negative margin is the phone gutter**, in another file — change one and
 change the other, or the panel hangs off the screen.
 
-It is the only block that gets this because it is the only one that can use the width.
-Chip padding buys nothing, because a row is bounded by whole chips and shaving 8px off
-each one rarely fits another. An 8px gutter was rejected on how it looks, not on the
-number: the view toggle and the section heading then sit against the screen edge.
+Only the band browser gets this, because only it can use the width. Two alternatives were rejected:
 
-The hero panels are left inset on purpose. They hold a row or two each and gain nothing
-from the width, and the contrast — cards inset, the browser full width — is what marks the
-browser as the page's own surface rather than a third card.
+| Instead | Why not |
+| --- | --- |
+| Less padding on the chips | A row is bounded by whole chips, and 8px off each one rarely fits another |
+| An 8px gutter | The view toggle and the section heading then sit against the screen edge |
+
+The hero panels stay inset. They hold a row or two each and gain nothing from the width. The
+contrast also marks the browser as the page's own surface.
 
 ## Credits
 
@@ -825,15 +812,15 @@ the input.
 
 ### The transcript
 
-`scripts/a11y-transcript.txt` is the deployed page written down as what a screen reader
-would say: the outline, the tab order, the two composite widgets under their arrow keys,
-how the translation reads against how it copies, and what a lookup that redirects says it
-did. That last one is a second scenario (`FORM_SCENARIO`, `?word=jede`) rather than a
-section of the first, because a redirect is a different page state — `?word=Wasser` is a
-direct hit and never renders the line at all. It also reaches its base word through the
-chase past a dropped lemma, so the part likeliest to break quietly is the part transcribed.
-A third, `PAIR_SCENARIO` (`?source=es&word=siesta&target=de`), reads the card with two
-sources' lines. Its Google line is stubbed per word; Wiktionary's comes from committed data.
+`scripts/a11y-transcript.txt` is the deployed page written down as what a screen reader would say:
+the outline, the tab order, the two composite widgets under their arrow keys, and how the
+translation reads against how it copies. It reads three scenarios:
+
+| Scenario | Reads |
+| --- | --- |
+| The first, `?word=Wasser` | The page on a direct hit |
+| `FORM_SCENARIO`, `?word=jede` | The redirect line, which a direct hit never renders. It reaches its base word through the chase past a dropped lemma, the part likeliest to break quietly |
+| `PAIR_SCENARIO`, `?source=es&word=siesta&target=de` | The card with two sources' lines. Google's line is stubbed per word, and Wiktionary's comes from committed data |
 
 | Command | Does |
 | --- | --- |
@@ -867,14 +854,13 @@ It **asserts nothing**, which is the point. The three layers divide like this:
 | Next's dev-tools overlay is skipped in the tab walk | `next dev` serves it as a focusable custom element (`nextjs-portal`) that production never has. Without skipping it a local run differs from the deployed page by one stop, which is the whole local workflow gone. Skipped rather than stopped on, and it does not consume a stop number |
 | The desktop shape is asserted before transcribing | Below 700px the band tabs are a dropdown. A window that came up the wrong size would otherwise arrive as a pile of unexplained differences rather than as the environment being wrong |
 
-Its honest limit is that it catches **change, not badness**. The first read is what finds a
-problem; after that it only guards. An intended change makes it fail, and the fix is to
-re-run with `--update` and let the diff be reviewed — that reading is the whole check.
+It catches **change, not badness**. An intended change makes it fail too. Then run it with
+`--update`, and review the diff. That reading is the whole check.
 
 ### Where Fondue has to be corrected
 
-All are internals. The first four are matched by structure, because the CSS module's
-class is a build hash; the last has a literal class to name.
+All are internals. Most are matched by structure, because the CSS module's class is a build hash.
+`.fondue-theme-provider` is a literal class, so it can be named.
 
 | Component | What it does | What we do |
 | --- | --- | --- |
@@ -883,13 +869,13 @@ class is a build hash; the last has a literal class to name.
 | `TextInput.Root` | Draws its border at half alpha, 1.77:1 on the light panel | Solid `--color-neutral-60` in `globals.css`, 3.61:1 light and 5.23:1 dark from one value |
 | `TextInput.Root` | Writes `aria-invalid` from its own `status` **after** spreading our props, so ours is silently overridden and the field reads `false` beside its error | `status="error"`, which is the only way in. It brings a warning icon, left grey rather than red by the border override above |
 | `Select` options | Marks the option under the keyboard by fill alone, 1.14:1 in light | Outline it in `globals.css`. **`data-highlighted` is on every option**, downshift-style, so the selector needs `="true"` or the whole menu is outlined |
-| `Select` options | Calls the row's click handler on `touchstart`, so a finger that lands to scroll the menu picks the row under it (`SELECT-1`) | Spread `PICK_ON_CLICK` from `components/select.ts` onto every `Select.Item`. It sets downshift's `preventDownshiftDefault` on that event, and a tap still picks through its own click. It runs first because Radix's `Slot` calls the child's handler before the slot's. Fondue finds its items by element type, so a wrapper around `Select.Item` is no way in. Fondue's source calls its handler a workaround for a click that touch devices do not fire. Chromium fires it, and so does an iPhone, checked by hand on 2026-10-30. A report of a tap that picks nothing starts here |
+| `Select` options | Calls the row's click handler on `touchstart`, so a finger that lands to scroll the menu picks the row under it (`SELECT-1`) | Spread `PICK_ON_CLICK` from `components/select.ts` onto every `Select.Item`. It sets downshift's `preventDownshiftDefault` on that event, and a tap still picks through its own click. It runs first because Radix's `Slot` calls the child's handler before the slot's. Fondue finds its items by element type, so a wrapper around `Select.Item` is no way in. Fondue's source calls its handler a workaround for a click that touch devices do not fire. Chromium fires it, and so does an iPhone, checked by hand. A report of a tap that picks nothing starts here |
 | `Select` options | Closes the menu under the finger, so a second touch lands on what the menu covered (`SELECT-2`). At 390px the German row of the source select sits over the etymology link, and the word chips lie under other menus | `PICK_ON_CLICK` also drops clicks outside the menu for `QUIET_MS` after a finger lifts off a row. It is armed on `touchend` and not on the pick, so it holds wherever the menu closes before the click. It exempts the row's own `ul` rather than `[role="option"]`, because the word chips are options too. A drag arms it as well, so a tap on the trigger straight after a drag does nothing. In Chromium a single tap reached the link at no hold from 5 to 500 ms, and a second touch reached it 80 ms later |
 | `SegmentedControl.Root` | Ships its segments at 34px, under 2.5.5's 44 | `min-height: 46px` on the group, never on a segment. The group is a grid whose row the segments **and the selected-state indicator** share, so sizing a segment leaves the indicator behind at 34 and the control stops reading as one piece. 46 rather than 44 because the group's own 1px border sits outside the row |
 | `fondue-icons` | Declares no `sideEffects: false`, so Fondue's imports from its barrel keep all of its 400 or so icons in the page's JS, about 400KB raw | `optimizePackageImports` in `next.config.mjs` |
 | Its stylesheet | Ships one file for every component, about 400KB raw, and that file blocks the first paint | `src/app/fondue.css`, cut to about 100KB by walking Fondue's own imports from each component the app imports. A selector goes only if it names a class none of those modules holds, so a state a component reaches later keeps its rule. `fondue-css.test.ts` fails on a Fondue upgrade or a new import, and `build:fondue-css` is the fix. A Dependabot bump of Fondue needs that run too |
 | `Tooltip.Trigger` | Puts Radix's trigger on its child. While the tooltip is open, Radix adds the tooltip to the child's description, beside any description the child sets. The tooltip only repeats the name | The trigger is a `span` around `CefrBadge` and around `SwapButton`, so Radix's description lands on an element nobody focuses. Focus and hover bubble up to it, so the tooltip still opens |
-| `ThemeProvider` | Sets `--color-focus-default` on its own element, so the same token set on `<html>` reaches nothing inside it | Set it on `.fondue-theme-provider` as well — a literal class in Fondue's markup beside the hashed theme one, so this is the one correction here matched by name |
+| `ThemeProvider` | Sets `--color-focus-default` on its own element, so the same token set on `<html>` reaches nothing inside it | Set it on `.fondue-theme-provider` as well |
 
 The Tailwind preset replaces the outline scales with a single `DEFAULT` — 4px wide, 2px
 offset — so `tw-outline-2` and `-tw-outline-offset-2` generate nothing and the width
@@ -914,10 +900,9 @@ on — a panel, the page, a chip fill.
 ### The focus ring
 
 `--cue-line` draws it, and `--color-focus-default` is redefined to that so Fondue's own
-rings take it too. The blue those shipped with read 3.01:1 on a white panel and 2.83:1 on
-the light page, under the 3:1 of 1.4.11 and 2.4.13; the grey clears 3:1 on every surface
-of its own theme, because it is the same theme-split line the selected tab and the
-highlighted option are drawn in.
+rings take it too. Fondue's own blue reads under the 3:1 of 1.4.11 and 2.4.13 on the light page.
+The grey clears 3:1 on every surface of its own theme. It is the line that the selected tab and
+the highlighted option are drawn in.
 
 | Detail | Why |
 | --- | --- |
@@ -928,9 +913,8 @@ highlighted option are drawn in.
 
 ### Target size
 
-Every control the page owns is at least 44px, which is WCAG 2.5.5 (Enhanced, AAA). The
-word chips are where that costs something and the cost was taken: 40 to 44px is about one
-row fewer per screen, on the one control the page has hundreds of.
+Every control the page owns is at least 44px, which is WCAG 2.5.5 (Enhanced, AAA). On the word
+chips that costs about one row per screen, and the cost is accepted.
 
 | Control | Where its 44 comes from |
 | --- | --- |
@@ -1035,7 +1019,7 @@ WCAG 1.4.13 asks that it be dismissible and hoverable, and it is neither by defa
 | No tooltip inside it | Radix portals a tooltip to `<body>`, which sits under the top layer and outside the fullscreen element, so it would never show. The buttons' own text names them, and shows from 900px |
 | A pick stays full screen | The word is looked up behind it and marked in it. Leaving on every pick would throw the zoom away mid-search |
 | Safari's trackpad pinch | Safari sends `gesturechange`, not a ctrl+wheel. A pinch on glass sends both, so the gesture handler stands down while a pointer is down |
-| A wheel with ctrl held zooms at `PINCH`, not at `WHEEL` (`FIG-10`) | It is a trackpad pinch. Chromium sends a pinch as wheels with ctrl held, and their deltaY sums to −100 ln(scale), as measured in headless Brave on 2026-10-17. At `PINCH` the figure then zooms by the fingers' own factor, as it does for Safari's gesture and for a pinch on glass. A mouse wheel turned with ctrl held is read at `PINCH` too, so it zooms faster than without ctrl |
+| A wheel with ctrl held zooms at `PINCH`, not at `WHEEL` (`FIG-10`) | It is a trackpad pinch. Chromium sends a pinch as wheels with ctrl held, and their deltaY sums to −100 ln(scale), as measured in headless Brave. At `PINCH` the figure then zooms by the fingers' own factor, as it does for Safari's gesture and for a pinch on glass. A mouse wheel turned with ctrl held is read at `PINCH` too, so it zooms faster than without ctrl |
 | `MAX_ZOOM` is 1,024 (`FIG-8`) | The first doubling at which the densest row fits its words 10mm apart on a phone. At 512, English and French cannot. English's bottom level holds about 21,000 words, and its closest pair would stand 7.1mm apart. French's would stand 9.0mm apart. A desktop never needs this much, and the extra costs it nothing |
 | 10mm is room for a large or a shaking fingertip | It is the closest pair that has to be pickable, not the typical one. A view of the densest row at full zoom holds two or three points, and a reader who needs less stops zooming sooner |
 | A word keeps its hashed offset unless that lands within 10mm of a word already in its row | The hashed offsets alone put about 200 to 1,000 pairs per language within 0.05px of each other on a phone at 1×, and only a zoom over 10,000× would pull the closest pair 10mm apart. The rule moves about 5–10% of the words, and about a sixth in English, whose 20 rows are the thinnest. Nearly all of the moves are in the bottom two rows, so the picture is still the one the hash draws |
@@ -1099,8 +1083,7 @@ a handler is a second pass. `ROUTE-7` is the rule.
 | No test sees any of it | `hostile-input.test.ts` and `routes.test.ts` call handlers directly with params already decoded, which is the right thing to test — `routes.test.ts`'s `%` param 500s under a second decode and 404s without one. Both guard the handler; neither guards what sits above it |
 
 So settle a decode question against the deployed URL, never against `next start`.
-`pnpm decode:check` is what does that: it probes the Vercel column and exits 1 on any row
-that moved, naming it.
+`pnpm decode:check` probes the Vercel column, and exits 1 naming any row that moved.
 
 | Detail | Why |
 | --- | --- |
@@ -1155,7 +1138,6 @@ chunks. The browser asks for the manifest and the icon on every visit, and each 
 request. A day bounds how long a changed icon takes to show. `next-config.test.ts` fails if
 any other path gains a `Cache-Control`.
 
-
 ### The page at the CDN
 
 `HEAD-8` and `HEAD-9` are the rules. `docs/page-load.md` holds the budget, the order the page
@@ -1166,9 +1148,9 @@ any function runs, and that path is `app/home/[theme]/[country]/page.tsx`.
 
 | Detail | Why |
 | --- | --- |
-| The theme and the country are in the path, not in `Vary` | Vercel keeps nothing with `Vary: Cookie`. For the country, Next sends a `Vary` of its own, and a function's header beats a config's. Had it beaten ours, one country's page would reach every country with no error |
-| The key is the path after the rewrite | Checked on a preview on 2026-10-31: a `light` visitor took a MISS of their own straight after a `dark` visitor's HIT |
-| `Vercel-CDN-Cache-Control` beats the `private` Next sends | Checked on the same preview: MISS, then HIT. The browser still receives `private, no-store` |
+| The theme and the country are in the path, not in `Vary` | Vercel keeps nothing with `Vary: Cookie`. For the country, Next sends a `Vary` of its own, and a function's header beats a config's. So a `Vary` set in the config is lost, and one country's page would reach every country with no error |
+| The key is the path after the rewrite | So a `light` visitor and a `dark` visitor get separate entries |
+| `Vercel-CDN-Cache-Control` beats the `private` Next sends | So the CDN keeps the page, and the browser still receives `private, no-store` |
 | The query is part of the key | `generateMetadata` reads `?word=`, so a link names its word. Each URL is a miss once per deploy |
 | The root layout sits under `[theme]`, so there is no `app/layout.tsx` | The layout needs the theme for `<html>`. So `/foo` gets Next's built-in 404, outside our layout |
 | The two cookie names are written again in `next.config.mjs` | A config cannot import TypeScript. `next-config.test.ts` runs the rules against the names in `lib/theme.ts`, so a rename fails it |
@@ -1182,6 +1164,7 @@ any function runs, and that path is `app/home/[theme]/[country]/page.tsx`.
 | The field is two different inputs | The Workspace replaces the server's `<input>` with its own, so a finger that tapped it first can lose the keyboard on a phone. The text stays. This has not been tried on an iPhone |
 | The stylesheets are in every HTML | `inlineCss` adds about 20KB to each answer, and React keeps a second copy in the RSC payload, which brotli absorbs. A repeat visit pays for that, and a first visit saves a round trip |
 | `inlineCss` is experimental | It is one line in `next.config.mjs`, and removing it costs nothing but the round trip |
+
 ## Verifying a build while the web dev server is running
 
 `next dev` and `next build` both default to `apps/web/.next`. Building into it while a dev
@@ -1194,15 +1177,13 @@ start returning 500s.
 | `pnpm --filter @wordbands/web build:check` | Yes — builds into `.next-build` |
 | `pnpm build`, `next build` | No — stop the dev server first |
 
-`.githooks/pre-push` runs the typecheck and the suite before a push, which is why it runs
-neither of the bottom row: a hook that built would corrupt whatever dev server is up. It
-needs `git config core.hooksPath .githooks` once per clone, and `--no-verify` skips it.
+`.githooks/pre-push` runs `pnpm spec:check`, `pnpm ignores:check`, the lint, the typecheck and the
+suite before a push. It does not build, because a build would corrupt a running dev server.
+It needs `git config core.hooksPath .githooks` once per clone, and `--no-verify` skips it.
 
-Because both of those make the hook opt-in, `pr.yml` also runs on pushes to `main`. That
-reports after the deploy rather than before it, which is the weaker half of the trade —
-branch protection's required `check` only reports from a `pull_request` event, so a direct
-push is bypassed with a warning and would otherwise get no run at all. On a PR it still
-reports before the merge, which is where it is worth the most.
+The hook is opt-in, so `pr.yml` also runs on pushes to `main`. There it reports after the deploy,
+and on a PR it reports before the merge. A direct push to `main` bypasses branch protection with a
+warning, because the required `check` has not run on that commit yet.
 
 Two test files are nets rather than cases, and are worth extending rather than working
 around:
@@ -1219,11 +1200,15 @@ points at a directory only that command builds. The `.next/dev/` form, the one i
 
 ## Confirming a deploy carried a change
 
-**Do not grep the deployed JS chunks.** Turbopack's paths defeat the obvious pattern, and
-a poller built on it runs its full timeout and then reports a false negative. Ask the app
-instead: `/api/word/<word>?source=<code>` for what the artifacts hold,
-`/api/bands/cefr?source=<code>` for the band counts, `pnpm a11y:check` for the markup and
-`pnpm decode:check` for the edge.
+**Do not grep the deployed JS chunks.** Turbopack's paths defeat the obvious pattern, so the
+search reports a false negative. Ask the app instead:
+
+| To check | Ask |
+| --- | --- |
+| What the artifacts hold | `/api/word/<word>?source=<code>` |
+| The band counts | `/api/bands/cefr?source=<code>` |
+| The markup | `pnpm a11y:check` |
+| The edge | `pnpm decode:check` |
 
 `pnpm probe <url | path> [step …]` reads anything else on the page in one command, in a
 few seconds. It opens the page in a headless browser and runs its steps in the order given:
@@ -1262,15 +1247,13 @@ load-bearing.
 
 Some majors are ignored, because a peer range in a package we do not control forbids them.
 
-An ignore is a decision to stop hearing about something, and nothing pulls on it — so each
-entry states its reason as a `# blocked-by:` line, and `pnpm ignores:check` reads that
-claim out of the file and compares it against `pnpm-lock.yaml`. It fails when a blocker
-stops peering the way the entry says, which is the moment the major may be takeable. It
+Nothing else would say when an ignore can go. So each entry states its reason as a
+`# blocked-by:` line, and `pnpm ignores:check` compares that claim with `pnpm-lock.yaml`. It fails
+when a blocker stops peering the way the entry says, which is when the major may be takeable. It
 runs in `pr.yml` and the pre-push hook.
 
-Reading the installed lockfile is the whole scope on purpose: an upstream release we have
-not taken cannot unblock anything, so this fires on the commit that upgrades the blocker
-and needs no schedule of its own.
+It reads only the installed lockfile, on purpose. An upstream release we have not taken cannot
+unblock anything, so the check needs no schedule of its own.
 
 Some peer ranges are accepted rather than matched, under `peerDependencyRules` in
 `pnpm-workspace.yaml`:
@@ -1281,10 +1264,8 @@ Some peer ranges are accepted rather than matched, under `peerDependencyRules` i
 | React 19 for `fondue-charts`, `fondue-rte`, `react-datepicker`, `react-onclickoutside` and `react-popper` | `^18`, or ranges that end at 18 | Nothing we import loads them. They belong to fondue's main entry and its rich-text editor |
 | slate 0.102 for `slate-hyperscript` | `>=0.114.3` | Both belong to fondue's rich-text editor, which nothing we import loads |
 
-Accepting a range is the same kind of decision as an ignore, so it carries the same kind of
-claim: a `# accepted-over:` line above the entry, which `pnpm ignores:check` also compares
-against the lockfile. It fails when a package's own range changes, which is the moment to
-see whether the acceptance can go.
+Each accepted range carries a `# accepted-over:` line, which `pnpm ignores:check` also compares with
+the lockfile. It fails when a package's own range changes. Then see whether the acceptance can go.
 
 Some versions are forced past the range a package declares, under `overrides` in
 `pnpm-workspace.yaml`. Each one clears a Dependabot alert that no release of the consumer
@@ -1321,9 +1302,8 @@ and GitHub emails a failed scheduled run to whoever last edited its cron.
 
 ## Vendored skills
 
-`.claude/skills/` holds the skills below, and none of them is ours. They come from two
-upstreams, and nothing in the repo pulls on them, so nothing would notice them rotting.
-`scripts/sync-skills.mjs` refreshes both, and its `SOURCES` names them.
+`.claude/skills/` holds the skills below. They come from two upstreams, and nothing else here would
+notice them going stale. `scripts/sync-skills.mjs` refreshes both, and its `SOURCES` names them.
 
 | Skills | Upstream |
 | --- | --- |
