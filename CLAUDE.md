@@ -205,7 +205,7 @@ from two frequency sources, subtitles and wordfreq, plus the band definitions.
 | `wiktextract-<code>.jsonl.gz` | es de fr it pt en | kaikki.org, Wiktextract's extract of that language's own Wiktionary | Read by `build:wiktionary` and `build:lexicon`. The same files the defining-vocabulary repo downloads, so a symlink to them serves. About 2GB for the six. That repo's README records which kaikki dump each one is |
 | `wiktextract-la.jsonl.gz` | la | `kaikki.org-dictionary-Latin.jsonl.gz`, from https://kaikki.org/dictionary/Latin/ | Read by `build:latin`. The Latin entries of the English Wiktionary |
 | `latinise-6.txt` | la, and Latin as a target | LatinISE version 6, `latin14.txt` at http://hdl.handle.net/11372/LRT-6140, renamed | Read by `build:latin` and `build:wiktionary`. 227MB, CC BY-SA 4.0. Version 4 was licensed non-commercial, so do not take that one |
-| `lexicon.<code>.json` | all | Written by `build:lexicon` from the extract above | Wiktionary's lemma headwords, names, abbreviations, places and inflections, for `build:bands`. Rebuild it when an extract is replaced |
+| `lexicon.<code>.json` | all | Written by `build:lexicon` from the extract above | Wiktionary's lemma headwords, names, abbreviations, places, inflections and invariable words, for `build:bands`. Rebuild it when an extract is replaced |
 
 Take `_full.txt` because the cut belongs in code, where it is version-controlled, not in
 whichever file someone happened to download.
@@ -303,11 +303,11 @@ defining-vocabulary repo builds them from each language's own Wiktionary and wri
 | `DEFINING_LEVEL_COUNT` holds the count for the client | The glossary names the bottom level and has no data to read it from. `bands` reads the count off the artifact instead, and `bands.test.ts` proves the two agree |
 | One base-36 digit per level | The artifact keeps one character per word, so D10 to D20 are `a` to `k`, and a language under ten levels reads as plain digits. `definingLevel` decodes it |
 | A word whose own entry defines nothing still has a level (`BAND-17`) | A level counts the definitions that use a word, not the word's own definition. The Spanish Wiktionary leaves `proliferar` and `introducir` empty. The German and French editions file `anderen` and `aux` only as forms of another word. Such a word adds no link to the graph. So no other word's level moves |
-| The six languages | From 80% to nearly all of each list has a level. Spanish's D2 holds about ten words, the smallest tab of any language, and `BAND-15` keeps it rather than merging it into D1 |
+| The six languages | From 80% to nearly all of each list has a level. Spanish's D2 holds about twenty words, the smallest tab of any language, and `BAND-15` keeps it rather than merging it into D1 |
 | German's D5 | It holds about 60% of the words with a level, against 40% to 55% at the bottom elsewhere, because German definitions link the fewest words |
 | German's no-level tab | Over half of its 6,000 or so words are forms that the merge keeps as entries. The German Wiktionary files them only as forms of another word. No definition uses them. One is `gerettet`, which michmech headwords on its own. A form michmech does not list, such as `komm` or `musst`, merges into its verb instead (`FILTER-13`). Portuguese, Italian and Spanish have hundreds of such words. A1 to B2 holds about 400 to 900 words with no level in German, Italian and Spanish. The fix belongs to the merge, not the peel |
 | English's 20 rows | On a 320×568 phone the row labels clear each other by 3.7px. Full screen on a phone held sideways, 740×340, they clear by 0.7px and touch, until one zoom step gives 9.7px. French clears by 4.7px there. Accepted: the labels never overlap, and only that one view crowds them |
-| D1 carries the merge's lumping | `para`, `como` and `una` are not entries, because the merge sums them into `parar`, `comer` and `unir`, so those three sit in Spanish D1 in their place. Portuguese D1 has `parar`, `comer` and `pelar` the same way, French D1 has `Dan` for `dans`, and German D1's `ich` takes the uses of `du`, `sie`, `er`, `es`, `wir` and `ihr`. A lemma can also take its whole level from a lumped word (`BAND-17`): `antiguar` sits at D4 on the uses of `antiguo`. The fix belongs to the merge, not the peel |
+| D1 carries the merge's lumping | German D1's `ich` takes the uses of `du`, `sie`, `er`, `es`, `wir` and `ihr`. The fix belongs to the merge, not the peel |
 | The artifact is positional | It holds one level per word of `ranked`, in order. A rebuild of `wordbands.<code>.json` needs the levels emitted again, and `artifacts.test.ts` fails on the digest until they are |
 | Each language names its own example | The figure's caption names an A1 word at the bottom level from `DEFINING_EXAMPLE`. `bands.test.ts` checks that the claim holds. French takes `demain`, as English takes the same word, because `bonjour` sits at D12, `salut` at D10, and `allô` is A2. English takes `tomorrow`, because `hello` sits at D17 and `bye` at D18 |
 | `caecum` has the level of `cæcum` | The dictionary writes only the ligature. `FILTER-15` sums `coeur` into `cœur`, but leaves `ae` alone, since French writes `supernovae`. So the list holds both `caecum` and `cæcum`, and the emitter gives `caecum` its twin's level |
@@ -379,13 +379,15 @@ The merge folds every inflection onto its lemma, so a form is not an entry.
 | Keyed on what the corpus writes | The lemma lists carry productive morphology nobody types (`abinha`, `aes`), which doubles the map for nothing |
 | The card says it redirected | The field is rewritten to the word that was found, so the typed word would otherwise just vanish |
 
-**It resolves with the merge's own `lemmaOf`** — own-entry, first-wins, stem repairs — so a
-form lands on the entry its own frequency was summed into. A rank-based tiebreak for
+**It resolves with the merge's own `lemmaOf`** — own-entry, the choice of lemma, stem repairs — so a
+form lands on the entry its own frequency was summed into. A tiebreak on merged rank for
 ambiguous forms was measured and is **worse**, which is worth knowing because it sounds
 obviously better: the merge sums every conjugation onto a verb, so verbs outrank the nouns
 they collide with, and preferring the higher rank then trusts an inflation the merge itself
 caused. It sends `traiciones` to `traicionar`, `opéras` to `opérer`, `rafles` to `rafler`
 and `scapole` to `scapolo` — about two words lost for every one fixed.
+`FILTER-20` compares the frequency of each lemma's own spelling instead, before the merge.
+`docs/build-filters.md` holds what it was measured at.
 
 The **chase** is the one thing on top of `lemmaOf`. Where the gates dropped the lemma
 itself, the form follows to whichever of that entry's forms survived, because pointing at
@@ -394,8 +396,8 @@ per language depend on it, and it is what makes `jede` answer `jeder` rather tha
 `FILTER-8` removed. `FORM-2` asserts the whole map against the index, not a sample.
 
 **Known wart, inherited from the lemma lists.** Where michmech lumps distinct words under
-one lemma, the redirect reports that lumping as a confident answer: es `para` answers
-`parar`, de `sie` and `du` answer `ich`, fr `je` and `vous` answer `il`. `FORM-5`'s line is
+one lemma, the redirect reports that lumping as a confident answer: es `usted` answers
+`tú`, de `sie` and `du` answer `ich`, fr `je` answers `il`. `FORM-5`'s line is
 what keeps it legible as a redirect rather than as the answer.
 
 ## Translating a word

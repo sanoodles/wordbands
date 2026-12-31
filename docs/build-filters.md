@@ -11,12 +11,13 @@ its commands.
 
 | Filter | Knob | Rule | Effect |
 | --- | --- | --- | --- |
-| Two sources | `WRITTEN`, `FLOOR_PM` | `FILTER-11` | A word ranks by the mean of its frequency per million in the subtitles and in wordfreq. C2 holds 16,422 (it) to 25,000 words. See "Written text" below |
+| Two sources | `WRITTEN`, `FLOOR_PM` | `FILTER-11` | A word ranks by the mean of its frequency per million in the subtitles and in wordfreq. C2 holds from about 16,000 (it) to 25,000 words. See "Written text" below |
 | Frequency floor | `minCount`, `FLOOR_PM` | A blended word under 0.01 per million is dropped, where wordfreq's lists end. A word ranked by the subtitles alone also needs 10 raw occurrences there | Below 10 the OpenSubtitles tail is mostly hapax noise. Stated in occurrences, not rank, so it means the same in every language. English has no such floor, since its column is per-million. **Lowering it alone is measured and rejected** — see below |
 | Proper nouns, abbreviations, hyphens | `WEB_TOKENS` | `FILTER-11` | Rank by the subtitles alone. A word is a proper noun or an abbreviation where Wiktionary files it as one. Outside German, a word is also a proper noun where it is capitalized in 90% of its uses, or where the spell checker takes it only capitalized |
 | Wiktionary's inflections | `FORM_MAX_RATIO` | `FILTER-13` | Merge a form the lemma list lacks into its one Wiktionary lemma: German `komm` into `kommen`, Spanish `quédate` into `quedarse` |
 | Clitics | `clitics`, `mesoEndings`, `cliticExceptions` | Strip pronouns hyphenated onto verbs and merge the frequency back into the verb | About a quarter of the pt list and a tenth of fr. A verb rises by the frequency of its clitic forms, as pt `lembrar` and fr `excuser` do |
 | Own-entry | — | `FILTER-3` | The lists are lemma-sorted, so plain first-wins hands a shared form to the alphabetically-first claimant. That deletes common words (it `governo` into `governare`, fr `tu` into `il`; over 100 of the top 1,000 per language) and floats the absorber into the beginner bands |
+| Choice of lemma | `lemmaByUse` | `FILTER-20`, `FILTER-21` | es, fr, pt and it only. A form of several words counts for the one written most, and an invariable word keeps its own entry. See "Which word a form belongs to" below |
 | Dictionary gate | `dictGate` | Past rank 25,000, keep a word only if the lemma list vouches for it, or Wiktionary and the spell checker both do (`FILTER-12`) | Drops about 80 junk words per real one in the subtitle tail. Every language has it, English included |
 | List end | `LIST_END` | `BAND-16` | Every list ends at rank 50,000, where C2 ends. German's compounds would otherwise run past 190,000 |
 | Spell gate | `spellDict` | `FILTER-9` | About 1,000 to 7,000 a language. The other half of the same list — see below |
@@ -258,6 +259,40 @@ gazetteer's four-way test spared. What differs is the third kind and the cost:
 | Measured and rejected | Why |
 | --- | --- |
 | Asking about the all-caps spelling too | It would keep `tv`, `gps`, `dvd` and the real acronyms `EEUU`, `OTAN`, `VIH`, `IVA` — and with them French's `ok` and `ca`, and German's pre-1996 `ungewiß`, `bewußt`, `anschluß`, `rußland`, because uppercase `ß` is `SS`. It would change German's list for junk it does not have |
+
+## Which word a form belongs to
+
+michmech's list has two faults that `FILTER-3` does not reach. It files a form under several
+words, in alphabetical order, so Italian `detto` went to `dettare` before `dire`. It also
+lacks many invariable words, and files them only as a form of something else: Spanish `para`
+under `parar`, French `dans` under `dan`, Spanish `cinco` under `cincar`. Both faults put rare
+verbs in A1. `FILTER-20` answers the first and `FILTER-21` the second.
+
+Scored on 2026-12-31 against the Universal Dependencies treebanks, on the 5,000 most frequent
+forms of the subtitles. Pronouns, determiners and auxiliaries are left out, because the
+treebanks lemmatize them by conventions of their own. The figures are the share of uses filed
+under the treebank's lemma:
+
+| | es | fr | pt | it |
+| --- | --- | --- | --- | --- |
+| First lemma wins | 91.6% | 91.1% | 90.8% | 93.5% |
+| Both rules and the exceptions | 95.7% | 95.7% | 96.6% | 96.6% |
+
+| Load-bearing detail | Why |
+| --- | --- |
+| The frequency compared is that of the lemma's own spelling, before any merge | A merged rank counts the forms in question. That tiebreak was measured and is worse: it sends `traiciones` to `traicionar` |
+| Wiktionary's invariable words come from `build:lexicon` | Only a sense that defines the word counts, not one that says "form of" |
+| `exceptions` holds the forms both rules get wrong | Italian `fa` is also "ago", and Spanish `he` is also an adverb, but nearly every use is the verb. It also holds common words that neither source files rightly, such as French `cela`, which the list puts under `celer`. Read the moved words by hand after a change here: the scores did not show French `nous` going to `le` |
+
+| Measured and rejected | Why |
+| --- | --- |
+| `FILTER-20` in German | It fixed 2 common forms and broke 22, since the list heads `kleine` and `neue` beside `klein` and `neu` |
+| `FILTER-21` in English | It fixed 5 and broke 28. Wiktionary files `came` as a preposition and `days` as an adverb |
+
+| Known cost | Detail |
+| --- | --- |
+| Pronouns still merge | es `usted` counts for `tú`, and fr `je` for `il`. French `nous` and `vous` are exceptions, because `FILTER-20` would send them to `le` |
+| Some participles hold their own entry | Italian `finita` counts for `finito`, which the list heads beside `finire` |
 
 ## Truncated lemma stems
 

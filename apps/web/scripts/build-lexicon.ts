@@ -19,6 +19,8 @@ const LANGS = ["en", "es", "fr", "de", "pt", "it"];
 const SKIP_POS = new Set(["name", "abbrev", "symbol", "character", "suffix", "prefix", "affix", "infix",
   "interfix", "circumfix", "phrase", "proverb", "punct", "romanization", "unknown"]);
 const ABBREV_TAGS = new Set(["abbreviation", "acronym", "initialism"]);
+// Parts of speech whose words have no inflections to merge.
+const INVARIABLE_POS = new Set(["prep", "conj", "adv", "num"]);
 const NOT_LEMMA_TAGS = new Set(["form-of", "alt-of", "misspelling", ...ABBREV_TAGS]);
 
 export interface Lexicon {
@@ -32,6 +34,8 @@ export interface Lexicon {
   forms: [string, string][];
   /** Lowercase names filed as a place and never as a person, or as a country or continent at all. */
   places: string[];
+  /** Lowercase prepositions, conjunctions, adverbs and numerals, but for those filed as a form. */
+  invariable: string[];
 }
 
 // How each edition marks a place or a person among its names. The editions differ:
@@ -63,6 +67,7 @@ async function extract(lang: string): Promise<Lexicon> {
   const named = new Set<string>(), other = new Set<string>();
   const abbrev = new Set<string>(), plain = new Set<string>();
   const forms = new Map<string, [string, string]>();
+  const invariable = new Set<string>();
   const place = new Set<string>(), person = new Set<string>(), country = new Set<string>();
   for await (const line of jsonLines(data(`wiktextract-${lang}.jsonl.gz`))) {
     const e = JSON.parse(line) as Entry;
@@ -87,6 +92,7 @@ async function extract(lang: string): Promise<Lexicon> {
     for (const s of senses) {
       if (!(s.form_of?.length || s.alt_of?.length || (s.tags ?? []).some((t) => NOT_LEMMA_TAGS.has(t)))) {
         (lemmaSpelt.get(lw) ?? lemmaSpelt.set(lw, new Set()).get(lw)!).add(w);
+        if (INVARIABLE_POS.has(e.pos ?? "")) invariable.add(lw);
       }
       for (const f of s.form_of ?? []) {
         const lemma = f.word?.trim();
@@ -107,6 +113,7 @@ async function extract(lang: string): Promise<Lexicon> {
     abbrev: [...abbrev].filter((w) => !plain.has(w) && !headSet.has(w)).sort(),
     forms: [...forms.values()].filter(([lemma]) => !names.has(lemma.toLowerCase())),
     places: [...place].filter((w) => country.has(w) || !person.has(w)).sort(),
+    invariable: [...invariable].filter((w) => headSet.has(w)).sort(),
   };
 }
 

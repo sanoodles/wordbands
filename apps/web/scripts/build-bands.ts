@@ -297,6 +297,7 @@ interface Lexicon {
   abbrev: string[];
   forms: [string, string][];
   places: string[];
+  invariable: string[];
 }
 
 // Pieces of web addresses that written text carries and no one learns.
@@ -316,6 +317,13 @@ interface LangConfig {
   singleLetterOk: Set<string>;
   /** Multi-letter subtitle/contraction remnants this corpus lists as standalone "words". */
   fragments: Set<string>;
+  /**
+   * Choose between the lemmas a form is filed under by how often each lemma is written, and
+   * let an invariable word keep its own entry (`FILTER-20`, `FILTER-21`). `exceptions` takes
+   * a form both get wrong to its word, or to itself. Absent = the lemma list's first lemma
+   * wins, which measured better for German and English.
+   */
+  lemmaByUse?: { exceptions: Map<string, string> };
   /** Sample words for the build report (word -> rank spot-check). */
   spotChecks: string[];
   /**
@@ -390,6 +398,10 @@ interface LangConfig {
   };
 }
 
+/** `form>lemma` pairs, for `lemmaByUse`. */
+const pairsOf = (s: string) =>
+  new Map(s.trim().split(/\s+/).map((p) => p.split(">") as [string, string]));
+
 const LANGS: Record<string, LangConfig> = {
   en: {
     code: "en",
@@ -411,6 +423,17 @@ const LANGS: Record<string, LangConfig> = {
     code: "es",
     freq: { file: "freq-es.txt", format: "list", wordCol: 0, freqCol: 1, minCount: MIN_COUNT },
     lemmaFile: "lemma-es.txt",
+    lemmaByUse: {
+      exceptions: pairsOf(`
+        un>uno esto>este he>haber des>dar sé>saber ven>venir ande>andar cabe>caber
+        volando>volar sentado>sentar forzado>forzar temblando>temblar mamando>mamar tiritando>tiritar
+        medido>medir abundo>abundar aposta>apostar zafo>zafar ganas>gana estados>estado compras>compra
+        entradas>entrada llamadas>llamada heridas>herida gafas>gafas
+        metas>meta apuestas>apuesta molesta>molestar crea>crear
+        una>uno unas>uno vete>ir adecuado>adecuado apropiado>apropiado divertido>divertido
+        privada>privado james>james charles>charles pete>pete bruce>bruce parís>parís roma>roma
+      `),
+    },
     dictGate: DICT_GATE,
     spellDict: "es_ES",
     singleLetterOk: new Set(["a", "y", "o", "e", "u"]),
@@ -427,6 +450,17 @@ const LANGS: Record<string, LangConfig> = {
     code: "fr",
     freq: { file: "freq-fr.txt", format: "list", wordCol: 0, freqCol: 1, minCount: MIN_COUNT },
     lemmaFile: "lemma-fr.txt",
+    lemmaByUse: {
+      exceptions: pairsOf(`
+        vous>vous nous>nous soit>être pu>pouvoir pus>pouvoir sus>savoir faite>faire faites>faire
+        dites>dire forte>fort belles>beau différentes>différent certaines>certain
+        coordonnées>coordonnée regonfle>regonfler joignant>joindre gavé>gaver
+        tue>tuer vis>vivre avions>avion sortes>sorte voies>voie
+        couches>couche pensées>pensée données>donnée
+        cela>cela discours>discours concours>concours
+        secours>secours tapis>tapis chut>chut chine>chine
+      `),
+    },
     dictGate: DICT_GATE,
     spellDict: "fr",
     // Not `ae` for `æ`: French writes `supernovae` and `personae`, though its checker takes
@@ -484,6 +518,21 @@ const LANGS: Record<string, LangConfig> = {
     code: "pt",
     freq: { file: "freq-pt.txt", format: "list", wordCol: 0, freqCol: 1, minCount: MIN_COUNT },
     lemmaFile: "lemma-pt.txt",
+    lemmaByUse: {
+      exceptions: pairsOf(`
+        quer>querer duas>dois dous>dois dês>dar devera>dever nego>negar acelerando>acelerar
+        duzentas>duzentos trezentas>trezentos quatrocentas>quatrocentos quinhentas>quinhentos
+        seiscentas>seiscentos setecentas>setecentos oitocentas>oitocentos novecentas>novecentos
+        mundos>mundo mentes>mente pacas>paca precisa>precisar temo>temer ama>amar amas>amar
+        dados>dado estados>estado compras>compra peças>peça vendas>venda ouvidos>ouvido pares>par
+        feridas>ferida apostas>aposta meias>meia
+        precisas>precisar metas>meta china>china coordenadas>coordenada
+        cinco>cinco trinta>trinta nós>nós
+        pelo>pelo pela>pelo pelos>pelo pelas>pelo desse>desse dessa>desse desses>desse dessas>desse
+        deste>deste desta>deste destes>deste destas>deste disto>disto
+        paris>paris charles>charles pete>pete adam>adam rose>rose
+      `),
+    },
     dictGate: DICT_GATE,
     spellDict: ["pt_PT", "pt_BR"],
     singleLetterOk: new Set(["a", "o", "e", "é", "à", "á"]),
@@ -512,6 +561,21 @@ const LANGS: Record<string, LangConfig> = {
     code: "it",
     freq: { file: "freq-it.txt", format: "list", wordCol: 0, freqCol: 1, minCount: MIN_COUNT },
     lemmaFile: "lemma-it.txt",
+    lemmaByUse: {
+      exceptions: pairsOf(`
+        dei>del degli>del dello>del delle>della dai>dal dagli>dal dallo>dal dalle>dalla
+        ai>al agli>al allo>al alle>alla nei>nel negli>nel nello>nel nelle>nella
+        sui>sul sugli>sul sullo>sul sulle>sulla coi>col sia>essere fa>fare vuoi>volere cogli>cogliere
+        allargando>allargare giusta>giusto faziosi>fazioso faziose>fazioso superbe>superbo vie>via
+        san>san salve>salve manca>mancare manchi>mancare usa>usare ferma>fermare fermi>fermare
+        date>dare prese>prendere fidi>fidare morti>morto minima>minimo parenti>parente
+        contanti>contante abitanti>abitante
+        saluti>saluto partite>partita promesse>promessa ferite>ferita
+        sentite>sentire sali>salire onde>onda uccise>uccidere
+        visto>vedere visti>vedere viste>vedere sette>sette bei>bello coloro>coloro
+        farci>fare triste>triste tristi>triste rosa>rosa rose>rosa alan>alan
+      `),
+    },
     dictGate: DICT_GATE,
     spellDict: "it_IT",
     singleLetterOk: new Set(["a", "e", "è", "i", "o"]),
@@ -1086,13 +1150,21 @@ function buildLang(cfg: LangConfig) {
   // Forms filed under more than one lemma.
   const shared = new Set<string>();
   const isHeadword = new Set<string>();
+  const byUse = cfg.lemmaByUse;
   const formsOf = new Map<string, string[]>();
   for (const [lemma, form] of pairs) {
     const l = clean(lemma), f = clean(form);
     if (!l || !f) continue;
     isHeadword.add(l);
-    if (!form2lemma.has(f)) form2lemma.set(f, l);
-    else if (form2lemma.get(f) !== l) shared.add(f);
+    const rival = form2lemma.get(f);
+    if (rival === undefined) form2lemma.set(f, l);
+    else if (rival !== l) {
+      shared.add(f);
+      // The lemma's own spelling, before any merge: a merged rank would count the very
+      // forms in question.
+      // @spec FILTER-20
+      if (byUse && pmOf(l) > pmOf(rival)) form2lemma.set(f, l);
+    }
     const forms = formsOf.get(l);
     if (forms) forms.push(f);
     else formsOf.set(l, [f]);
@@ -1124,11 +1196,14 @@ function buildLang(cfg: LangConfig) {
     ? respellings(isHeadword, cfg.respell, cfg.spellDict, (w) => (subs.get(w) ?? 0) + (written.get(w) ?? 0))
     : new Map<string, string>();
 
+  // @spec FILTER-21
+  const keepsOwn = new Set(byUse ? lex.invariable : []);
+
   // @spec FILTER-3, FILTER-8
   // A word heading its own entry keeps it — else first-wins silently swallows it. Where
   // the headword is a bare stem, the entry moves to the form the corpus writes.
   const lemmaOf = (w: string) => {
-    const l = isHeadword.has(w) ? w : form2lemma.get(w) ?? w;
+    const l = byUse?.exceptions.get(w) ?? (isHeadword.has(w) || keepsOwn.has(w) ? w : form2lemma.get(w) ?? w);
     return repairs.get(l) ?? headRespelt.get(l) ?? l;
   };
 

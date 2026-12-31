@@ -167,6 +167,8 @@ re-runs the build.
 | FILTER-17 | Latin's list holds only words that the English Wiktionary defines. It writes them without length marks, ligatures or `j` |
 | FILTER-18 | Latin's list holds places but no personal names. A word that shares its spelling with a name counts only its lowercase uses, if it is mostly capitalized |
 | FILTER-19 | In Latin, a place gets no use that the corpus writes mostly in lowercase, or in two letters. `niger` is black before it is the river |
+| FILTER-20 | In Spanish, French, Portuguese and Italian, the lemma list can file a form under several words. The form then counts for the word whose own spelling is written most. Italian `detto` counts for `dire`, not `dettare` |
+| FILTER-21 | In those four languages, a preposition, a conjunction, an adverb or a numeral keeps its own entry. Wiktionary decides which words those are. The build names the exceptions, such as French `soit`, which counts for `être` |
 
 ## FORM — looking a word up by an inflected form
 

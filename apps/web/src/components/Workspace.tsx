@@ -886,8 +886,8 @@ export default function Workspace({
           {/* @spec FORM-5, FORM-6, FORM-8
               The field is rewritten to the word that was found, so without this the
               typed word would simply vanish. It also keeps a wrong redirect legible as
-              a redirect: the lemma lists lump some pronouns, so es "para" answers
-              "parar", and that is worth showing rather than presenting as the answer.
+              a redirect: the lemma lists lump some pronouns, so es "usted" answers
+              "tú", and that is worth showing rather than presenting as the answer.
 
               Always rendered, empty or not. A live region inserted in the same commit as
               its text is announced by some screen readers and not others, so the region

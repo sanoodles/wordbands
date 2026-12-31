@@ -74,6 +74,44 @@ describe("own-entry", () => {
   });
 });
 
+// The lemma list is alphabetical, so its first lemma for a shared form is often a rare verb.
+describe("which word a form belongs to", () => {
+  // @spec FILTER-20
+  it("files a form under the lemma that is written most", async () => {
+    for (const [lang, form, lemma] of [
+      ["it", "detto", "dire"], ["it", "dico", "dire"], ["it", "devi", "dovere"],
+      ["es", "haciendo", "hacer"], ["es", "siento", "sentir"],
+      ["pt", "pode", "poder"], ["fr", "ouvre", "ouvrir"],
+    ] as const) expect(await resolveForm(lang, form), `${lang} ${form}`).toBe(lemma);
+  });
+
+  // @spec FILTER-21
+  it("gives an invariable word its own entry", () => {
+    for (const [lang, ...words] of [
+      ["es", "para", "como", "entre", "cinco"], ["fr", "dans", "mais", "plus", "sous", "cela"],
+      ["pt", "para", "como", "antes"], ["it", "ancora", "più", "prima", "durante"],
+    ] as const) for (const w of words) expect(getWord(lang, w)?.cefr.key, `${lang} ${w}`).toBe("A1");
+  });
+
+  // Each is also filed as an invariable word, or under a more frequent lemma.
+  // @spec FILTER-20, FILTER-21
+  it("keeps the exceptions with the word nearly every use means", async () => {
+    for (const [lang, form, lemma] of [
+      ["fr", "soit", "être"], ["it", "fa", "fare"], ["it", "delle", "della"], ["pt", "quer", "querer"],
+      ["es", "he", "haber"], ["es", "sé", "saber"], ["it", "visto", "vedere"], ["it", "saluti", "saluto"],
+      ["fr", "tue", "tuer"],
+    ] as const) expect(await resolveForm(lang, form), `${lang} ${form}`).toBe(lemma);
+    for (const w of ["nous", "vous"]) expect(held("fr", w), w).toBe(true);
+  });
+
+  it("keeps rare verbs that shared a common word's spelling out of A1", () => {
+    for (const [lang, ...words] of [
+      ["es", "hacendar", "vengar", "arribar"], ["it", "dettare", "ancorare", "deviare"],
+      ["pt", "podar", "filhar", "segar"], ["fr", "ouvrer"],
+    ] as const) for (const w of words) expect(getWord(lang, w)?.cefr.key, `${lang} ${w}`).not.toBe("A1");
+  });
+});
+
 // A word is dropped as a name only when the gazetteer, the lemma list, mid-sentence
 // casing and the determiner test all agree. These are what the last two tests spare.
 // @spec FILTER-5
