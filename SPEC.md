@@ -297,6 +297,7 @@ language's code, and its name in that language.
 | LANG-1 | Each language picker lists its languages in alphabetical order of their codes |
 | LANG-2 | A switch of source language keeps the word the user typed in the search box, and looks it up in the new language. Where the new language lacks it, the box still holds it and the lookup's error says so |
 | LANG-3 | In two cases the box is emptied instead, and nothing is looked up. One is that the user did not type the word. The other is that the language just left found the word and the new language lacks it |
+| LANG-4 | The target picker offers Latin, under the name "Latina" |
 
 ## SELECT — the menus of the selects
 

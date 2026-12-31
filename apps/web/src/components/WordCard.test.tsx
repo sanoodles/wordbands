@@ -55,6 +55,13 @@ afterEach(() => {
 });
 
 describe("WordCard language selector", () => {
+  // @spec LANG-4
+  it("offers Latin under its own name", async () => {
+    render(<Host word="water" source="en" target="es" />);
+    await userEvent.click(selector());
+    expect(await screen.findByRole("option", { name: "Latina" })).toBeTruthy();
+  });
+
   // Before any word, the card is only its frame, so the target can be picked first.
   it.each([
     ["into another language", "es"],

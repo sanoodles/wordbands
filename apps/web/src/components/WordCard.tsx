@@ -21,7 +21,7 @@ import { baseLang, type SenseGroup } from "@/lib/translate";
 // Offered in the picker; the reader's browser language and current pick are merged in.
 const COMMON_LANGS = [
   "ar", "de", "en", "es", "fr", "hi", "id", "it", "ja",
-  "ko", "nl", "pl", "pt", "ru", "tr", "uk", "vi", "zh",
+  "ko", "la", "nl", "pl", "pt", "ru", "tr", "uk", "vi", "zh",
 ];
 
 function browserLang() {
@@ -30,6 +30,8 @@ function browserLang() {
 
 // Each language named in its own tongue (endonym), so any reader recognizes theirs.
 function endonym(code: string) {
+  // Intl has no Latin names, so it would answer in the browser's language. @spec LANG-4
+  if (code === "la") return "Latina";
   try {
     return new Intl.DisplayNames([code], { type: "language" }).of(code) ?? code;
   } catch {
