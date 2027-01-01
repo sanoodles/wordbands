@@ -78,8 +78,8 @@ describe("DefiningScatter", () => {
     const fig = await screen.findByRole("figure");
     // Whatever else folds away, a reader must not be left thinking height is difficulty.
     const summary = fig.querySelector("summary")!;
-    expect(summary.textContent).toContain("Commonest words at the left, defining level up");
-    expect(summary.textContent).toContain("not a difficulty scale");
+    expect(summary.textContent).toContain("Common words are on the left, and D1 is at the top.");
+    expect(summary.textContent).toContain("not a scale of difficulty");
     expect(fig.textContent).toContain("D1 at the top");
   });
 

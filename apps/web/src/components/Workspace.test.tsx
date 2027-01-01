@@ -518,7 +518,7 @@ describe("Workspace", () => {
     render(<Workspace />);
     await screen.findByRole("region", { name: /meaning of water/i });
     expect(screen.getByRole("combobox", { name: /source language/i })).toHaveAccessibleDescription(
-      /search box takes focus/i,
+      /search box then takes focus/i,
     );
     // The target pick moves nothing, so it says nothing.
     expect(screen.getByRole("combobox", { name: /target language/i })).toHaveAccessibleDescription(
@@ -769,7 +769,7 @@ describe("Workspace", () => {
     expect(credits).toHaveTextContent("Both sources are under the CC BY-SA 4.0 license");
     // Its license asks that changes be stated.
     expect(credits).toHaveTextContent("with long definitions shortened");
-    expect(credits).toHaveTextContent("an English-derived heuristic reused for Latin");
+    expect(credits).toHaveTextContent("The boundaries were measured for English and reused for Latin.");
     // Its list ends where the calibration does.
     for (const other of [/extrapolated/, /subtitles/, /wordfreq/, /lemmatization list/, /Leipzig/, /Defining levels/, /Google/])
       expect(credits).not.toHaveTextContent(other);

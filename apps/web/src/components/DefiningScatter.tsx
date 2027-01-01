@@ -1561,18 +1561,18 @@ export default function DefiningScatter({
             {/* 13px of padding on an 18px line is 44, the target of 2.5.5 — set as padding
                 rather than a height so it stays centred and a wrapped line still grows. */}
             <summary className="tw-cursor-pointer tw-py-[13px] marker:tw-text-current">
-              Commonest words at the left, defining level up — not a difficulty scale
+              Common words are on the left, and D1 is at the top. This is not a scale of difficulty.
             </summary>
             {levelled.toLocaleString()} words. D1 at the top is the core the dictionary defines
             everything else with; D{points.levelCount} at the bottom is never used to define a
-            word outside D{points.levelCount}. That makes D1 a defining vocabulary in the Longman sense — one the
-            dictionary&rsquo;s usage reveals, rather than one an editor fixes in advance. The
+            word outside D{points.levelCount}. Longman&rsquo;s editors chose their defining
+            vocabulary. D1 is worked out from how the dictionary uses words. The
             numbers across the bottom are ranks, not counts: 6k is the 6,000th commonest word, so
             the further right a point sits, the rarer it is. The vertical lines divide the CEFR
             bands, named in the row beneath — A1 the first thousand words,{" "}
             {rare ? "Rare the words past C2" : "C2 the rarest"}.{" "}
             <span lang={source}>{example}</span> is A1 vocabulary sitting at
-            D{points.levelCount}, which is what &ldquo;not a difficulty scale&rdquo; means.{" "}
+            D{points.levelCount}, which is what &ldquo;not a scale of difficulty&rdquo; means.{" "}
             Pick a point to look it up.
           </details>
         </figcaption>

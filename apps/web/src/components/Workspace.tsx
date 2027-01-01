@@ -220,8 +220,8 @@ function ViewToggle({
             </SegmentedControl.Item>
           </Tooltip.Trigger>
           <Tooltip.Content>
-            Rank by how often the word appears in{" "}
-            {source === "la" ? "Latin texts of every period" : "film and TV subtitles"}
+            How often the word appears in{" "}
+            {source === "la" ? "Latin texts of every period" : "subtitles, books, news and web pages"}
           </Tooltip.Content>
         </Tooltip.Root>
         {/* @spec BAND-11 */}
@@ -322,7 +322,8 @@ function CefrCredit({ source }: { source: SourceLang }) {
       </a>{" "}
       ({CEFRJ_TITLE}) wordlist up to B2
       {source === "la" ? null : " and extrapolated above it"}
-      {source !== "en" ? <> — an English-derived heuristic reused for {englishName(source)}</> : null}.{" "}
+      .{" "}
+      {source === "en" ? null : <>The boundaries were measured for English and reused for {englishName(source)}. </>}
     </>
   );
 }
@@ -374,13 +375,12 @@ function CorpusCredit({ source, target }: { source: SourceLang; target: TargetLa
       <a className={CORPUS_LINK} href={WORDFREQ_URL}>
         wordfreq
       </a>{" "}
-      (Speer, 2022; its data is under the {CC_BY_SA_TITLE} 4.0 license), which blends
-      Wikipedia, news, web text, books from{" "}
+      (Speer, 2022). wordfreq blends Wikipedia, news, web text, subtitles and books from{" "}
       <a className={CORPUS_LINK} href={NGRAM_URL}>
         Google Books Ngram
-      </a>{" "}
-      and subtitles, among them the freely available SUBTLEX lists of Brysbaert et al.
-      Inflections are merged onto their base form via a{" "}
+      </a>
+      . Its subtitles include the freely available SUBTLEX lists of Brysbaert et al. Its data is
+      under the {CC_BY_SA_TITLE} 4.0 license. Inflections are merged onto their base form via a{" "}
       {/* @spec CREDIT-4 */}
       <a className={CORPUS_LINK} href={LEMMA_URL}>
         lemmatization list
@@ -775,8 +775,8 @@ export default function Workspace({
               {/* aria-hidden, like the search help below: read once as the select's
                   description, rather than again as loose text in the section. */}
               <p id="lang-help" className="visually-hidden" aria-hidden="true">
-                Choosing a language looks up the word you typed in it, or else empties the
-                search box. The search box takes focus.
+                Choosing a language either looks up your typed word in that language or empties
+                the search box. The search box then takes focus.
               </p>
             </section>
 
