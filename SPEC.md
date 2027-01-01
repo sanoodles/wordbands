@@ -150,7 +150,7 @@ re-runs the build.
 | --- | --- |
 | FILTER-1 | No clitic surface form survives in Portuguese or French |
 | FILTER-2 | Hyphenated vocabulary survives, because clitic segments are matched whole |
-| FILTER-3 | A surface word that heads its own lemma entry keeps it rather than merging into another |
+| FILTER-3 | A surface word that heads its own lemma entry keeps it rather than merging into another. `FILTER-22` and `FILTER-23` name what differs |
 | FILTER-4 | However deep a list runs, its deepest word still falls in a band. A list offers the tail band if it runs past rank 50,000, and only then |
 | FILTER-5 | A personal name that is also an ordinary word of the language survives |
 | FILTER-6 | Display casing is measured mid-sentence, not ruled: German nouns and proper nouns are capitalized, weekdays and months are not |
@@ -168,7 +168,9 @@ re-runs the build.
 | FILTER-18 | Latin's list holds places but no personal names. A word that shares its spelling with a name counts only its lowercase uses, if it is mostly capitalized |
 | FILTER-19 | In Latin, a place gets no use that the corpus writes mostly in lowercase, or in two letters. `niger` is black before it is the river |
 | FILTER-20 | In Spanish, French, Portuguese and Italian, the lemma list can file a form under several words. The form then counts for the word whose own spelling is written most. Italian `detto` counts for `dire`, not `dettare` |
-| FILTER-21 | In those four languages, a preposition, a conjunction, an adverb or a numeral keeps its own entry. Wiktionary decides which words those are. The build names the exceptions, such as French `soit`, which counts for `être` |
+| FILTER-21 | In those four languages, a preposition, a conjunction, an adverb or a numeral keeps its own entry. Wiktionary decides which words those are |
+| FILTER-22 | The build names the words that the other rules file wrongly. Each goes to the word nearly every use means. French `soit` counts for `être`, and German `wegen` is not a form of `Weg` |
+| FILTER-23 | In German, the lemma list heads some words that Wiktionary files only as forms. Such a word merges into its base word, so `gesagt` counts for `sagen`. It keeps its entry if Wiktionary names two base words of similar frequency, or if it is also a name |
 
 ## FORM — looking a word up by an inflected form
 

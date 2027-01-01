@@ -94,14 +94,22 @@ describe("which word a form belongs to", () => {
   });
 
   // Each is also filed as an invariable word, or under a more frequent lemma.
-  // @spec FILTER-20, FILTER-21
+  // @spec FILTER-22
   it("keeps the exceptions with the word nearly every use means", async () => {
     for (const [lang, form, lemma] of [
       ["fr", "soit", "être"], ["it", "fa", "fare"], ["it", "delle", "della"], ["pt", "quer", "querer"],
       ["es", "he", "haber"], ["es", "sé", "saber"], ["it", "visto", "vedere"], ["it", "saluti", "saluto"],
-      ["fr", "tue", "tuer"],
+      ["fr", "tue", "tuer"], ["es", "suele", "soler"], ["pt", "correta", "correto"],
+      ["it", "migliori", "migliore"], ["de", "dachte", "denken"], ["de", "gedachten", "denken"],
+      ["de", "gehört", "gehören"],
     ] as const) expect(await resolveForm(lang, form), `${lang} ${form}`).toBe(lemma);
-    for (const w of ["nous", "vous"]) expect(held("fr", w), w).toBe(true);
+    for (const [lang, ...words] of [
+      ["fr", "nous", "vous", "fils", "cours", "sens"], ["de", "wegen", "trotz", "Nähe", "falls"],
+      ["en", "media", "data", "clothes", "thanks"], ["es", "gracias", "vacaciones"],
+      ["pt", "ato", "correto", "equipe"], ["it", "incinta", "sci", "ipotesi"],
+    ] as const) for (const w of words) expect(held(lang, w), `${lang} ${w}`).toBe(true);
+    // Their declined forms would otherwise hold an entry under each.
+    for (const w of ["gedacht", "gebracht"]) expect(held("de", w), w).toBe(false);
   });
 
   it("keeps rare verbs that shared a common word's spelling out of A1", () => {
@@ -109,6 +117,39 @@ describe("which word a form belongs to", () => {
       ["es", "hacendar", "vengar", "arribar"], ["it", "dettare", "ancorare", "deviare"],
       ["pt", "podar", "filhar", "segar"], ["fr", "ouvrer"],
     ] as const) for (const w of words) expect(getWord(lang, w)?.cefr.key, `${lang} ${w}`).not.toBe("A1");
+  });
+});
+
+// German's lemma list heads many inflected forms, which would each hold an entry of their own.
+// @spec FILTER-23
+describe("German forms that the lemma list heads", () => {
+  it("merges one into the word Wiktionary files it under", async () => {
+    for (const [form, lemma] of [
+      ["gesagt", "sagen"], ["gerettet", "retten"], ["kleinere", "klein"],
+      // Through the participle, past the noun Dummer, and past the rare verb triefen.
+      ["versuchte", "versuchen"], ["dumme", "dumm"], ["hübsche", "hübsch"], ["getroffen", "treffen"],
+    ] as const) {
+      expect(held("de", form), form).toBe(false);
+      expect(await resolveForm("de", form), form).toBe(lemma);
+    }
+  });
+
+  // The sources write only `mangelnde` and its like, so the headword came from its forms.
+  it("redirects a headword that the sources never write", async () => {
+    expect(await resolveForm("de", "mangelnd")).toBe("mangeln");
+  });
+
+  it("keeps a word that Wiktionary heads too", () => {
+    for (const w of ["interessiert", "verletzt", "Haus"]) expect(held("de", w), w).toBe(true);
+  });
+
+  // Wiktionary files Tim under the verb timen, and innere under Inneres, which the list lacks.
+  it("keeps a name, a word far more common than its base, and a form without one clear base", () => {
+    for (const w of ["Bayern", "Tim", "besuchte", "andere", "innere"]) expect(held("de", w), w).toBe(true);
+  });
+
+  it("keeps a word whose only base the spell checker refuses", () => {
+    expect(held("de", "letzt")).toBe(true);
   });
 });
 
@@ -659,7 +700,6 @@ describe("spellings of another orthography", () => {
   it("moves a spelling into one nobody writes", () => {
     expect(held("de", "ostpreußisch")).toBe(true);
     expect(held("de", "ostpreussisch")).toBe(false);
-    expect(getWord("de", "geschweißt")!.rank).toBeLessThan(38000);
     // Austrian `dreigeschoßige` goes the other way, into `dreigeschossige`.
     expect(getWord("de", "dreigeschossig")!.rank).toBeLessThan(46000);
   });

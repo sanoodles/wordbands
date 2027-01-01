@@ -120,6 +120,9 @@ const ELISION_MIN_STARTS = 50;
 // as that lemma plus an ending, is a different word that happens to be spelt like that
 // form: `atores` (actors) under the verb `atorar`, `áfrica` under `áfrico`.
 const FORM_MAX_RATIO = 10;
+// How many times as often as its rivals a word must be written for a form to merge into it:
+// `getroffen` is filed under `treffen` and the rare `triefen`.
+const FOLD_MIN_RATIO = 10;
 const ROMAN = /^m{0,4}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/;
 
 const norm = (w: string) => w.normalize("NFC").replaceAll("’", "'").toLowerCase();
@@ -319,11 +322,17 @@ interface LangConfig {
   fragments: Set<string>;
   /**
    * Choose between the lemmas a form is filed under by how often each lemma is written, and
-   * let an invariable word keep its own entry (`FILTER-20`, `FILTER-21`). `exceptions` takes
-   * a form both get wrong to its word, or to itself. Absent = the lemma list's first lemma
-   * wins, which measured better for German and English.
+   * let an invariable word keep its own entry (`FILTER-20`, `FILTER-21`). Absent = the lemma
+   * list's first lemma wins, which measured better for German and English.
    */
-  lemmaByUse?: { exceptions: Map<string, string> };
+  lemmaByUse?: boolean;
+  /** Forms the rules file under the wrong word, each to its word or to itself (`FILTER-22`). */
+  exceptions?: Map<string, string>;
+  /**
+   * Merge a headword of the lemma list that Wiktionary files only as a form (`FILTER-23`).
+   * German's list heads `gesagt` and `kleine` beside `sagen` and `klein`.
+   */
+  foldForms?: boolean;
   /** Sample words for the build report (word -> rank spot-check). */
   spotChecks: string[];
   /**
@@ -398,7 +407,7 @@ interface LangConfig {
   };
 }
 
-/** `form>lemma` pairs, for `lemmaByUse`. */
+/** `form>lemma` pairs, for `exceptions`. */
 const pairsOf = (s: string) =>
   new Map(s.trim().split(/\s+/).map((p) => p.split(">") as [string, string]));
 
@@ -407,6 +416,13 @@ const LANGS: Record<string, LangConfig> = {
     code: "en",
     freq: { file: "subtlex.csv", format: "csv", wordCol: "Word", freqCol: "SUBTLWF", perMillion: true },
     lemmaFile: "lemma-en.txt",
+    exceptions: pairsOf(`
+      as>as more>more most>most least>least yeah>yeah hi>hi nope>nope thanks>thanks
+      willing>willing data>data media>media politics>politics physics>physics
+      clothes>clothes clothing>clothing pants>pants trousers>trousers pajamas>pajamas
+      panties>panties scissors>scissors goods>goods headquarters>headquarters
+      barracks>barracks corps>corps mars>mars
+    `),
     dictGate: DICT_GATE,
     spellDict: ["en_US", "en_GB"],
     singleLetterOk: new Set(["a", "i"]),
@@ -423,17 +439,20 @@ const LANGS: Record<string, LangConfig> = {
     code: "es",
     freq: { file: "freq-es.txt", format: "list", wordCol: 0, freqCol: 1, minCount: MIN_COUNT },
     lemmaFile: "lemma-es.txt",
-    lemmaByUse: {
-      exceptions: pairsOf(`
-        un>uno esto>este he>haber des>dar sé>saber ven>venir ande>andar cabe>caber
-        volando>volar sentado>sentar forzado>forzar temblando>temblar mamando>mamar tiritando>tiritar
-        medido>medir abundo>abundar aposta>apostar zafo>zafar ganas>gana estados>estado compras>compra
-        entradas>entrada llamadas>llamada heridas>herida gafas>gafas
-        metas>meta apuestas>apuesta molesta>molestar crea>crear
-        una>uno unas>uno vete>ir adecuado>adecuado apropiado>apropiado divertido>divertido
-        privada>privado james>james charles>charles pete>pete bruce>bruce parís>parís roma>roma
-      `),
-    },
+    lemmaByUse: true,
+    exceptions: pairsOf(`
+      un>uno esto>este he>haber des>dar sé>saber ven>venir ande>andar cabe>caber
+      volando>volar sentado>sentar forzado>forzar temblando>temblar mamando>mamar tiritando>tiritar
+      medido>medir abundo>abundar aposta>apostar zafo>zafar ganas>gana estados>estado compras>compra
+      entradas>entrada llamadas>llamada heridas>herida gafas>gafas
+      metas>meta apuestas>apuesta molesta>molestar crea>crear
+      una>uno unas>uno vete>ir adecuado>adecuado apropiado>apropiado divertido>divertido
+      privada>privado james>james charles>charles pete>pete bruce>bruce parís>parís roma>roma
+      gracias>gracias vacaciones>vacaciones celos>celos modales>modales afueras>afueras
+      cosquillas>cosquillas señorita>señorita doña>doña computadora>computadora fruta>fruta
+      cruce>cruce suele>soler suelen>soler verse>ver afecta>afectar hechos>hecho vueltas>vuelta
+      salidas>salida subidas>subida jugadas>jugada vistas>vista
+    `),
     dictGate: DICT_GATE,
     spellDict: "es_ES",
     singleLetterOk: new Set(["a", "y", "o", "e", "u"]),
@@ -450,17 +469,20 @@ const LANGS: Record<string, LangConfig> = {
     code: "fr",
     freq: { file: "freq-fr.txt", format: "list", wordCol: 0, freqCol: 1, minCount: MIN_COUNT },
     lemmaFile: "lemma-fr.txt",
-    lemmaByUse: {
-      exceptions: pairsOf(`
-        vous>vous nous>nous soit>être pu>pouvoir pus>pouvoir sus>savoir faite>faire faites>faire
-        dites>dire forte>fort belles>beau différentes>différent certaines>certain
-        coordonnées>coordonnée regonfle>regonfler joignant>joindre gavé>gaver
-        tue>tuer vis>vivre avions>avion sortes>sorte voies>voie
-        couches>couche pensées>pensée données>donnée
-        cela>cela discours>discours concours>concours
-        secours>secours tapis>tapis chut>chut chine>chine
-      `),
-    },
+    lemmaByUse: true,
+    exceptions: pairsOf(`
+      vous>vous nous>nous soit>être pu>pouvoir pus>pouvoir sus>savoir faite>faire faites>faire
+      dites>dire forte>fort belles>beau différentes>différent certaines>certain
+      coordonnées>coordonnée regonfle>regonfler joignant>joindre gavé>gaver
+      tue>tuer vis>vivre avions>avion sortes>sorte voies>voie
+      couches>couche pensées>pensée données>donnée
+      cela>cela discours>discours concours>concours
+      secours>secours tapis>tapis chut>chut chine>chine
+      fils>fils sens>sens cours>cours bois>bois bus>bus fonds>fonds parcours>parcours
+      recours>recours compromis>compromis remords>remords mépris>mépris environs>environs
+      épouse>épouse hélas>hélas missions>mission revenus>revenu vins>vin entrées>entrée
+      reprises>reprise revues>revue vues>vue communes>commune boite>boîte fonde>fonder
+    `),
     dictGate: DICT_GATE,
     spellDict: "fr",
     // Not `ae` for `æ`: French writes `supernovae` and `personae`, though its checker takes
@@ -490,6 +512,33 @@ const LANGS: Record<string, LangConfig> = {
     code: "de",
     freq: { file: "freq-de.txt", format: "list", wordCol: 0, freqCol: 1, minCount: MIN_COUNT },
     lemmaFile: "lemma-de.txt",
+    foldForms: true,
+    exceptions: pairsOf(`
+      wegen>wegen trotz>trotz falls>falls offenbar>offenbar einst>einst äußerst>äußerst
+      mittels>mittels anstelle>anstelle mitten>mitten anfangs>anfangs rechts>rechts
+      namens>namens weiter>weiter schade>schade nähe>nähe weile>weile klappe>klappe
+      dauer>dauer presse>presse stärke>stärke eile>eile wärme>wärme kürze>kürze
+      zugriff>zugriff aufstieg>aufstieg anstand>anstand nachfrage>nachfrage butter>butter
+      sahne>sahne schweiß>schweiß scheiße>scheiße jeans>jeans gelangen>gelangen
+      platten>platte betriebe>betrieb siebten>siebt
+      vorsitzender>vorsitzender vorsitzende>vorsitzender vorsitzenden>vorsitzender
+      vorsitzendem>vorsitzender überlebende>überlebender überlebenden>überlebender
+      überlebender>überlebender angehört>angehören
+      gefangener>gefangener gefangene>gefangener gefangenen>gefangener gefangenem>gefangener
+      vorgesetzter>vorgesetzter vorgesetzte>vorgesetzter vorgesetzten>vorgesetzter
+      vorgesetztem>vorgesetzter verbündeter>verbündeter verbündete>verbündeter
+      verbündeten>verbündeter verbündetem>verbündeter angeklagter>angeklagter
+      angeklagte>angeklagter angeklagten>angeklagter
+      geschworener>geschworener geschworene>geschworener geschworenen>geschworener
+      beauftragter>beauftragter beauftragte>beauftragter
+      beauftragten>beauftragter schalte>schalten
+      dachte>denken dachten>denken dachtest>denken dachtet>denken dacht>denken gedacht>denken
+      gehört>gehören gehörte>gehören gefällt>gefallen gebracht>bringen angekommen>ankommen
+      gefahren>fahren gebeten>bitten verbracht>verbringen verbrachte>verbringen
+      angeboten>anbieten verpasst>verpassen vermisst>vermissen passierte>passieren
+      schicke>schicken zieh>ziehen heiße>heißen gleiche>gleich wahre>wahr nette>nett
+      blaue>blau dunkle>dunkel
+    `),
     dictGate: DICT_GATE,
     spellDict: "de_DE_frami",
     respell: { pairs: [["ss", "ß"]], rarer: true },
@@ -518,21 +567,26 @@ const LANGS: Record<string, LangConfig> = {
     code: "pt",
     freq: { file: "freq-pt.txt", format: "list", wordCol: 0, freqCol: 1, minCount: MIN_COUNT },
     lemmaFile: "lemma-pt.txt",
-    lemmaByUse: {
-      exceptions: pairsOf(`
-        quer>querer duas>dois dous>dois dês>dar devera>dever nego>negar acelerando>acelerar
-        duzentas>duzentos trezentas>trezentos quatrocentas>quatrocentos quinhentas>quinhentos
-        seiscentas>seiscentos setecentas>setecentos oitocentas>oitocentos novecentas>novecentos
-        mundos>mundo mentes>mente pacas>paca precisa>precisar temo>temer ama>amar amas>amar
-        dados>dado estados>estado compras>compra peças>peça vendas>venda ouvidos>ouvido pares>par
-        feridas>ferida apostas>aposta meias>meia
-        precisas>precisar metas>meta china>china coordenadas>coordenada
-        cinco>cinco trinta>trinta nós>nós
-        pelo>pelo pela>pelo pelos>pelo pelas>pelo desse>desse dessa>desse desses>desse dessas>desse
-        deste>deste desta>deste destes>deste destas>deste disto>disto
-        paris>paris charles>charles pete>pete adam>adam rose>rose
-      `),
-    },
+    lemmaByUse: true,
+    exceptions: pairsOf(`
+      quer>querer duas>dois dous>dois dês>dar devera>dever nego>negar acelerando>acelerar
+      duzentas>duzentos trezentas>trezentos quatrocentas>quatrocentos quinhentas>quinhentos
+      seiscentas>seiscentos setecentas>setecentos oitocentas>oitocentos novecentas>novecentos
+      mundos>mundo mentes>mente pacas>paca precisa>precisar temo>temer ama>amar amas>amar
+      dados>dado estados>estado compras>compra peças>peça vendas>venda ouvidos>ouvido pares>par
+      feridas>ferida apostas>aposta meias>meia
+      precisas>precisar metas>meta china>china coordenadas>coordenada
+      cinco>cinco trinta>trinta nós>nós
+      pelo>pelo pela>pelo pelos>pelo pelas>pelo desse>desse dessa>desse desses>desse dessas>desse
+      deste>deste desta>deste destes>deste destas>deste disto>disto
+      paris>paris charles>charles pete>pete adam>adam rose>rose
+      ato>ato atos>ato correto>correto correta>correto corretos>correto corretas>correto
+      equipe>equipe equipes>equipe graças>graças parabéns>parabéns férias>férias óculos>óculos
+      controle>controle controles>controle ira>ira cabine>cabine quarenta>quarenta vaca>vaca
+      vacas>vaca transplante>transplante reles>reles vice>vice sozinho>sozinho sozinha>sozinho
+      sozinhos>sozinho sozinhas>sozinho partidos>partido termos>termo vias>via postos>posto
+      milhares>milhar entradas>entrada completa>completo bilhões>bilhão
+    `),
     dictGate: DICT_GATE,
     spellDict: ["pt_PT", "pt_BR"],
     singleLetterOk: new Set(["a", "o", "e", "é", "à", "á"]),
@@ -561,21 +615,25 @@ const LANGS: Record<string, LangConfig> = {
     code: "it",
     freq: { file: "freq-it.txt", format: "list", wordCol: 0, freqCol: 1, minCount: MIN_COUNT },
     lemmaFile: "lemma-it.txt",
-    lemmaByUse: {
-      exceptions: pairsOf(`
-        dei>del degli>del dello>del delle>della dai>dal dagli>dal dallo>dal dalle>dalla
-        ai>al agli>al allo>al alle>alla nei>nel negli>nel nello>nel nelle>nella
-        sui>sul sugli>sul sullo>sul sulle>sulla coi>col sia>essere fa>fare vuoi>volere cogli>cogliere
-        allargando>allargare giusta>giusto faziosi>fazioso faziose>fazioso superbe>superbo vie>via
-        san>san salve>salve manca>mancare manchi>mancare usa>usare ferma>fermare fermi>fermare
-        date>dare prese>prendere fidi>fidare morti>morto minima>minimo parenti>parente
-        contanti>contante abitanti>abitante
-        saluti>saluto partite>partita promesse>promessa ferite>ferita
-        sentite>sentire sali>salire onde>onda uccise>uccidere
-        visto>vedere visti>vedere viste>vedere sette>sette bei>bello coloro>coloro
-        farci>fare triste>triste tristi>triste rosa>rosa rose>rosa alan>alan
-      `),
-    },
+    lemmaByUse: true,
+    exceptions: pairsOf(`
+      dei>del degli>del dello>del delle>della dai>dal dagli>dal dallo>dal dalle>dalla
+      ai>al agli>al allo>al alle>alla nei>nel negli>nel nello>nel nelle>nella
+      sui>sul sugli>sul sullo>sul sulle>sulla coi>col sia>essere fa>fare vuoi>volere cogli>cogliere
+      allargando>allargare giusta>giusto faziosi>fazioso faziose>fazioso superbe>superbo vie>via
+      san>san salve>salve manca>mancare manchi>mancare usa>usare ferma>fermare fermi>fermare
+      date>dare prese>prendere fidi>fidare morti>morto minima>minimo parenti>parente
+      contanti>contante abitanti>abitante
+      saluti>saluto partite>partita promesse>promessa ferite>ferita
+      sentite>sentire sali>salire onde>onda uccise>uccidere
+      visto>vedere visti>vedere viste>vedere sette>sette bei>bello coloro>coloro
+      farci>fare triste>triste tristi>triste rosa>rosa rose>rosa alan>alan
+      incinta>incinta incinte>incinta sci>sci ipotesi>ipotesi tesi>tesi serie>serie venti>venti
+      spasso>spasso orlo>orlo galla>galla accidenti>accidenti occhiali>occhiali
+      migliore>migliore migliori>migliore maggiori>maggiore seguenti>seguente
+      partecipanti>partecipante manifestanti>manifestante emergenti>emergente piante>pianta
+      alimenti>alimento entrate>entrata passi>passo
+    `),
     dictGate: DICT_GATE,
     spellDict: "it_IT",
     singleLetterOk: new Set(["a", "e", "è", "i", "o"]),
@@ -1170,6 +1228,36 @@ function buildLang(cfg: LangConfig) {
     else formsOf.set(l, [f]);
   }
 
+  // A headword that Wiktionary files only as a form -> the word it is a form of. A
+  // participle's own forms lead on to the verb: `versuchte` is filed under `versucht` too.
+  // @spec FILTER-23
+  const folds = new Map<string, string>();
+  if (cfg.foldForms && cfg.spellDict) {
+    const basesOf = (w: string, seen = new Set<string>()): Set<string> => {
+      const by = lemmasOf.get(w);
+      if (wiktHeads.has(w) || !by || seen.has(w)) return new Set([w]);
+      seen.add(w);
+      return new Set([...by.keys()].flatMap((l) => [...basesOf(l, seen)]));
+    };
+    // `Bayern` is also the plural of `Bayer`.
+    const names = new Set([...lex.names, ...lex.places]);
+    for (const w of own) {
+      if (wiktHeads.has(w) || names.has(w) || !lemmasOf.has(w)) continue;
+      const all = basesOf(w);
+      // `falsche` is filed under `falsch` and under the noun `Falscher`, which is the same word.
+      const [base, rival] = [...all]
+        .filter((b) => !["e", "er", "es"].some((end) => b.endsWith(end) && all.has(b.slice(0, -end.length))))
+        .sort((a, b) => pmOf(b) - pmOf(a));
+      if (base === undefined || base === w || !isHeadword.has(base)) continue;
+      if (rival !== undefined && pmOf(base) < FOLD_MIN_RATIO * pmOf(rival)) continue;
+      if (!w.startsWith(base) && pmOf(w) > FORM_MAX_RATIO * Math.max(pmOf(base), FLOOR_PM)) continue;
+      folds.set(w, base);
+    }
+    // `letzt` is filed under `letzen` alone, a verb the spell checker does not know.
+    const refused = spellRejects([...new Set(folds.values())], cfg.spellDict);
+    for (const [w, base] of folds) if (refused.has(base)) folds.delete(w);
+  }
+
   // Where a lone form's entry goes, or null. The form takes it, unless the headword is the
   // lemma Wiktionary files the form under, with its accents lost: the lemma list files pt
   // `juniores` under `junior` alone, and Wiktionary under `júnior`.
@@ -1199,12 +1287,15 @@ function buildLang(cfg: LangConfig) {
   // @spec FILTER-21
   const keepsOwn = new Set(byUse ? lex.invariable : []);
 
-  // @spec FILTER-3, FILTER-8
+  // @spec FILTER-3, FILTER-8, FILTER-22
   // A word heading its own entry keeps it — else first-wins silently swallows it. Where
   // the headword is a bare stem, the entry moves to the form the corpus writes.
   const lemmaOf = (w: string) => {
-    const l = byUse?.exceptions.get(w) ?? (isHeadword.has(w) || keepsOwn.has(w) ? w : form2lemma.get(w) ?? w);
-    return repairs.get(l) ?? headRespelt.get(l) ?? l;
+    const filed = isHeadword.has(w) || keepsOwn.has(w) ? w : form2lemma.get(w) ?? w;
+    const l = cfg.exceptions?.get(w) ?? folds.get(filed) ?? filed;
+    const moved = repairs.get(l) ?? headRespelt.get(l) ?? l;
+    // The forms of an exception follow it: `gedachten` is filed under `gedacht`.
+    return cfg.exceptions?.get(moved) ?? moved;
   };
 
   // The verb a clitic form belongs to, or null when we can't name it — in which case
@@ -1237,6 +1328,9 @@ function buildLang(cfg: LangConfig) {
       base = s;
       declitMerged++;
     }
+    // `mangelnd` once had an entry through `mangelnde`, so it needs a redirect, written or not.
+    const filed = form2lemma.get(base);
+    if (filed !== undefined && !isHeadword.has(base) && folds.has(filed)) attested.add(filed);
     const L = lemmaOf(base);
     freq.set(L, (freq.get(L) ?? 0) + wf);
   }
@@ -1361,6 +1455,10 @@ function buildLang(cfg: LangConfig) {
       "e.g.", top.map(([a, b]) => `${a}→${b}`).join(" "));
     const heads = [...headRespelt].sort((a, b) => (rankOf.get(a[1]) ?? Infinity) - (rankOf.get(b[1]) ?? Infinity)).slice(0, 8);
     console.log(`  respelt headwords: ${headRespelt.size.toLocaleString()}`, "e.g.", heads.map(([a, b]) => `${a}→${b}`).join(" "));
+  }
+  if (folds.size) {
+    const sample = [...folds].filter(([, b]) => rankOf.has(b)).slice(0, 6);
+    console.log(`  folded headwords: ${folds.size.toLocaleString()}`, "e.g.", sample.map(([w, b]) => `${w}→${b}`).join(" "));
   }
   if (repairs.size) {
     const sample = [...repairs].filter(([h]) => rankOf.has(repairs.get(h)!)).slice(0, 6);

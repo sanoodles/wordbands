@@ -401,10 +401,10 @@ describe("the defining view", () => {
     const none = (lang: Parameters<typeof getBandSummary>[0]) =>
       getBandSummary(lang, "defining").find((b) => b.key === "none")?.count;
     expect(none("pt")).toBe(9067);
-    expect(none("it")).toBe(6029);
+    expect(none("it")).toBe(6027);
     expect(none("fr")).toBe(900);
-    expect(none("es")).toBe(8802);
-    expect(none("de")).toBe(6321);
+    expect(none("es")).toBe(8799);
+    expect(none("de")).toBe(4474);
     expect(none("en")).toBe(1130);
   });
 
@@ -423,7 +423,7 @@ describe("the defining view", () => {
     expect(getBand("fr", "defining", "D14")!.words).toHaveLength(23774);
     expect(getBand("fr", "defining", "D15")).toBeNull();
     expect(getBand("pt", "defining", "D8")).toBeNull();
-    expect(getBand("en", "defining", "D20")!.words).toHaveLength(21150);
+    expect(getBand("en", "defining", "D20")!.words).toHaveLength(21131);
     expect(getBand("en", "defining", "D21")).toBeNull();
   });
 
@@ -457,9 +457,9 @@ describe("the defining view", () => {
     expect(getWord("es", "agua")?.defining?.key).toBe("D4");
     expect(getWord("es", "ser")?.defining?.key).toBe("D1");
     expect(getWord("es", "déjame")?.defining?.key).toBe("none");
-    expect(getWord("de", "Wasser")?.defining?.key).toBe("D2");
+    expect(getWord("de", "Wasser")?.defining?.key).toBe("D1");
     expect(getWord("de", "sein")?.defining?.key).toBe("D1");
-    expect(getWord("de", "gerettet")?.defining?.key).toBe("none");
+    expect(getWord("de", "Sicherheitssystem")?.defining?.key).toBe("none");
     expect(getWord("en", "dog")?.defining?.key).toBe("D3");
     expect(getWord("en", "be")?.defining?.key).toBe("D1");
     expect(getWord("en", "anymore")?.defining?.key).toBe("none");
@@ -513,12 +513,12 @@ describe("the defining view", () => {
     }
     const levelled = (lang: DefiningLang) =>
       [...getDefiningPoints(lang).levels].filter((c) => c !== "-");
-    expect(getDefiningPoints("pt").words).toHaveLength(44155);
-    expect(levelled("pt")).toHaveLength(35088);
-    expect(getDefiningPoints("it").words).toHaveLength(41311);
-    expect(levelled("it")).toHaveLength(35282);
-    expect(getDefiningPoints("fr").words).toHaveLength(48513);
-    expect(levelled("fr")).toHaveLength(47613);
+    expect(getDefiningPoints("pt").words).toHaveLength(44166);
+    expect(levelled("pt")).toHaveLength(35099);
+    expect(getDefiningPoints("it").words).toHaveLength(41321);
+    expect(levelled("it")).toHaveLength(35294);
+    expect(getDefiningPoints("fr").words).toHaveLength(48527);
+    expect(levelled("fr")).toHaveLength(47627);
     expect(getDefiningPoints("en").words).toHaveLength(50000);
     expect(levelled("en")).toHaveLength(48870);
   });
@@ -528,14 +528,14 @@ describe("the defining view", () => {
     expect(d1.words).toHaveLength(71);
     expect(d1.words.slice(0, 4)).toEqual(["o", "de", "a", "que"]);
     const d1It = getBand("it", "defining", "D1")!;
-    expect(d1It.words).toHaveLength(491);
+    expect(d1It.words).toHaveLength(495);
     expect(d1It.words.slice(0, 4)).toEqual(["essere", "di", "e", "il"]);
     const d1Fr = getBand("fr", "defining", "D1")!;
-    expect(d1Fr.words).toHaveLength(82);
+    expect(d1Fr.words).toHaveLength(81);
     expect(d1Fr.words.slice(0, 4)).toEqual(["le", "être", "de", "il"]);
     const d1En = getBand("en", "defining", "D1")!;
-    expect(d1En.words).toHaveLength(906);
-    expect(d1En.words.slice(0, 4)).toEqual(["the", "I", "be", "a"]);
+    expect(d1En.words).toHaveLength(920);
+    expect(d1En.words.slice(0, 4)).toEqual(["the", "I", "be", "to"]);
   });
 });
 

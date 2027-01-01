@@ -18,6 +18,8 @@ its commands.
 | Clitics | `clitics`, `mesoEndings`, `cliticExceptions` | Strip pronouns hyphenated onto verbs and merge the frequency back into the verb | About a quarter of the pt list and a tenth of fr. A verb rises by the frequency of its clitic forms, as pt `lembrar` and fr `excuser` do |
 | Own-entry | — | `FILTER-3` | The lists are lemma-sorted, so plain first-wins hands a shared form to the alphabetically-first claimant. That deletes common words (it `governo` into `governare`, fr `tu` into `il`; over 100 of the top 1,000 per language) and floats the absorber into the beginner bands |
 | Choice of lemma | `lemmaByUse` | `FILTER-20`, `FILTER-21` | es, fr, pt and it only. A form of several words counts for the one written most, and an invariable word keeps its own entry. See "Which word a form belongs to" below |
+| Exceptions | `exceptions` | `FILTER-22` | Every language. A named word goes to the word nearly every use means, or keeps its own entry. See "Which word a form belongs to" below |
+| Headed forms | `foldForms`, `FOLD_MIN_RATIO`, `FORM_MAX_RATIO` | `FILTER-23` | German only. A form that the lemma list heads merges into its base word. See "German forms that the list heads" below |
 | Dictionary gate | `dictGate` | Past rank 25,000, keep a word only if the lemma list vouches for it, or Wiktionary and the spell checker both do (`FILTER-12`) | Drops about 80 junk words per real one in the subtitle tail. Every language has it, English included |
 | List end | `LIST_END` | `BAND-16` | Every list ends at rank 50,000, where C2 ends. German's compounds would otherwise run past 190,000 |
 | Spell gate | `spellDict` | `FILTER-9` | About 1,000 to 7,000 a language. The other half of the same list — see below |
@@ -282,7 +284,9 @@ under the treebank's lemma:
 | --- | --- |
 | The frequency compared is that of the lemma's own spelling, before any merge | A merged rank counts the forms in question. That tiebreak was measured and is worse: it sends `traiciones` to `traicionar` |
 | Wiktionary's invariable words come from `build:lexicon` | Only a sense that defines the word counts, not one that says "form of" |
-| `exceptions` holds the forms both rules get wrong | Italian `fa` is also "ago", and Spanish `he` is also an adverb, but nearly every use is the verb. It also holds common words that neither source files rightly, such as French `cela`, which the list puts under `celer`. Read the moved words by hand after a change here: the scores did not show French `nous` going to `le` |
+| `exceptions` holds the forms the rules get wrong (`FILTER-22`) | Italian `fa` is also "ago", and Spanish `he` is also an adverb, but nearly every use is the verb. It also holds common words that neither source files rightly, such as French `cela`, which the list puts under `celer`. Read the moved words by hand after a change here: the scores did not show French `nous` going to `le` |
+| German and English have exceptions too | Neither takes the two rules, so the first lemma wins there. It sends `wegen` to `Weg`, `trotz` to `trotzen` and `media` to `medium` |
+| How the exceptions were found | Each is a common word that Wiktionary heads and the lemma list does not, and that is written more often than the word it merged into. They were then chosen by hand |
 
 | Measured and rejected | Why |
 | --- | --- |
@@ -292,7 +296,38 @@ under the treebank's lemma:
 | Known cost | Detail |
 | --- | --- |
 | Pronouns still merge | es `usted` counts for `tú`, and fr `je` for `il`. French `nous` and `vous` are exceptions, because `FILTER-20` would send them to `le` |
+| Feminine nouns still merge | es `señora` counts for `señor`, and fr `amie` for `ami`. That is how the lemma lists file them |
+| English adjectives in `-ing` and `-ed` still merge | `interesting` counts for `interest` |
 | Some participles hold their own entry | Italian `finita` counts for `finito`, which the list heads beside `finire` |
+
+### German forms that the list heads
+
+michmech heads `gesagt`, `kleinere` and `versuchte` beside `sagen`, `klein` and `versuchen`. By
+`FILTER-3` alone, about 7,000 inflected forms hold an entry in German's list, which is about one
+word in seven from B1 to C2. `FILTER-23` merges such a form into its base word.
+
+Scored on 2027-01-01 on the same treebank test, with the exceptions counted too:
+
+| German | Without | With |
+| --- | --- | --- |
+| Share of uses filed rightly | 94.4% | 97.0% |
+| Share of the common forms filed rightly | 86.2% | 93.1% |
+
+| Load-bearing detail | Why |
+| --- | --- |
+| Wiktionary must not head the word | `verrückt` and `bekannt` are adjectives of their own. A reader looks them up as such |
+| The base word is followed to its end | `versuchte` is filed under `versucht`, which is itself a form of `versuchen` |
+| A noun made from the adjective is no second base word | `falsche` is filed under `falsch` and under the noun `Falscher` |
+| The base word must be written `FOLD_MIN_RATIO` times as often as the next one | `getroffen` is filed under `treffen` and the rare `triefen`. With a smaller ratio, `verbracht` would go to `verbrechen` |
+| Names and places keep their entry | `Bayern` is also the plural of `Bayer` |
+| A word written `FORM_MAX_RATIO` times as often as its base keeps its entry, unless it starts with the base | `Tim` is filed under the verb `timen` |
+| The spell checker must accept the base word | Wiktionary files `letzt` under `letzen` alone |
+| The forms of an exception follow it | `gedachten` is filed under `gedacht`, which the exceptions send to `denken` |
+
+| Known cost | Detail |
+| --- | --- |
+| A form with two likely base words keeps its entry | `besuchte` is a form of `besuchen` and of `besucht`. The common ones are exceptions |
+| A participle that Wiktionary heads keeps its entry | `gemacht` and `verletzt` |
 
 ## Truncated lemma stems
 
