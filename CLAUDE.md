@@ -2,16 +2,16 @@
 
 pnpm workspace with one app. `apps/web` is the Next.js site and the hosted API.
 It is a vocabulary learning tool. Every word gets a frequency band and a CEFR band, so a
-learner can see where a word sits and browse the vocabulary in order.
+learner can see the level of a word and browse the vocabulary in order.
 
 ## The spec
 
 `SPEC.md` is what this app must do. This file is how to work on it.
 
-| Says | Goes in |
+| The statement | Goes in |
 | --- | --- |
-| "must", "never", "always" — a fact about the running app | `SPEC.md`, under an ID |
-| "how", "why", "watch out" — a command, a rationale, a trap | Here |
+| It is a fact about the running app. It says "must", "never" or "always" | `SPEC.md`, under an ID |
+| It is a command, a reason or a warning for whoever works on the code | Here |
 
 Every rule there carries an ID, and an `@spec` comment names it. `SPEC.md` says how a proof
 and a mark differ.
@@ -22,8 +22,8 @@ and a mark differ.
 | `pnpm spec:list` | Every rule by area, with its proofs and its marks |
 | `pnpm spec:files` | The reverse: a file at a time, the rules it carries |
 
-Where this file needs to talk about a rule it names the ID and says why the rule is what it
-is; the statement itself stays in `SPEC.md`.
+If this file needs to mention a rule, it names the ID and says why the rule is what it is. The
+statement itself stays in `SPEC.md`.
 
 ## Calling a third party
 
@@ -64,8 +64,8 @@ and its result arrives as data someone commits.
 
 ## Source and target
 
-Two languages. They are `source` and `target` everywhere — symbols, URL, storage keys,
-our own API params — and in that order. `lang`, `sl` and `tl` name neither.
+The app works with two languages. They are called `source` and `target` everywhere, and in that order:
+in symbols, the URL, storage keys and our own API params. `lang`, `sl` and `tl` name neither.
 
 | | Source | Target |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ ours. `source`/`target` map onto them at that one call.
 | `src/lib/bands.ts` | Server registry, `getWord`, all word lookups |
 | `src/lib/geo.ts` | Country table, `sourceLang`, `targetLang` |
 | `src/lib/scenario.ts` | URL encode / decode, `pageTitle` |
-| `src/lib/site.ts` | `SITE_URL`, `SITE_NAME`, `SITE_DESCRIPTION` — what names the site to a machine |
+| `src/lib/site.ts` | `SITE_URL`, `SITE_NAME`, `SITE_DESCRIPTION`, which crawlers and link previews read |
 | `src/lib/translate.ts` | Google Translate fetching and parsing, and the relay gate |
 | `next.config.mjs` | Response headers, the CSP, `distDir`, the rewrite of `/` |
 | `src/lib/theme.ts` | The theme cookies, and the path segments the rewrite of `/` names |
@@ -177,9 +177,9 @@ the source language is wrong.
 | Detail | Why |
 | --- | --- |
 | Only a word the user typed is kept | A link, a chip and a swap put words in the field that nobody typed for the new language. Kept, they land on whatever the new list holds under that spelling: `water` is Italian for a toilet, and `agua` redirects to the Portuguese verb `aguar` |
-| A typed word the old language found is kept only where the new one has it | Then the switch was about the language, not the word. `water` typed under English leaves the field empty in Spanish, not on a miss |
+| A typed word the old language found is kept only if the new one has it | Then the switch was about the language, not the word. `water` typed under English leaves the field empty in Spanish, not on a miss |
 | A word that is not kept leaves the field empty | No word of the new language is one the learner asked for. The page opens empty for the same reason (`URL-13`) |
-| A typed word the old language did not find is kept even where the new one lacks it | It was probably typed for the new language, and is misspelt or half-typed. The miss then offers the folded spelling: `madchen` under German offers `Mädchen` |
+| A typed word the old language did not find is kept even if the new one lacks it | It was probably typed for the new language, and is misspelt or half-typed. The miss then offers the folded spelling: `madchen` under German offers `Mädchen` |
 | The spelling is kept, not translated | The typeahead looks a word up once it matches one exactly, so a German `die` typed under English is on the card as the English verb. Translated, it would arrive in German as `sterben` |
 | `typed` is set by the field's own input alone | Every other writer of the field goes through `setQuery`, which clears it. A new way to put a word in the field has to use it too |
 
@@ -198,7 +198,7 @@ from two frequency sources, subtitles and wordfreq, plus the band definitions.
 | `subtlex.csv` | en | SUBTLEX-US | Curated. Its column is per-million, not a raw count |
 | `freq-<code>.txt` | es fr de pt it | hermitdave/FrequencyWords, OpenSubtitles 2018 | Take `<code>_full.txt`, not `<code>_50k.txt` |
 | `lemma-<code>.txt` | all | michmech/lemmatization-lists | Also the dictionary the build's filters consult |
-| `casing-<code>.txt` | all | Leipzig Corpora *sentences* file, from `downloads.wortschatz-leipzig.de` | Named by `casingFile`. **Which corpus each language took is not recorded** — see below |
+| `casing-<code>.txt` | all | Leipzig Corpora *sentences* file, from `downloads.wortschatz-leipzig.de` | Named by `casingFile`. **Nobody recorded which corpus each language took.** See below |
 | `names.txt` | shared | `smashew/NameDatabases` | Personal-name gazetteer, one name a line |
 | `<base>.{dic,aff}` | all | `LibreOffice/dictionaries` | Hunspell spell checkers. Named by `spellDict`, one base per file, listed below |
 | `wordfreq-<code>.msgpack.gz` | all | wordfreq 3.1.1, the `large_<code>.msgpack.gz` files in its PyPI wheel's `wordfreq/data/`, renamed | The ranking's other half, beside the subtitles above. One `pip download wordfreq==3.1.1 --no-deps` fetches all six. Its data is CC BY-SA 4.0 |
@@ -207,8 +207,8 @@ from two frequency sources, subtitles and wordfreq, plus the band definitions.
 | `latinise-6.txt` | la, and Latin as a target | LatinISE version 6, `latin14.txt` at http://hdl.handle.net/11372/LRT-6140, renamed | Read by `build:latin` and `build:wiktionary`. 227MB, CC BY-SA 4.0. Version 4 was licensed non-commercial, so do not take that one |
 | `lexicon.<code>.json` | all | Written by `build:lexicon` from the extract above | Wiktionary's lemma headwords, names, abbreviations, places, inflections and invariable words, for `build:bands`. Rebuild it when an extract is replaced |
 
-Take `_full.txt` because the cut belongs in code, where it is version-controlled, not in
-whichever file someone happened to download.
+Take `_full.txt`, because the build makes its own cut. That cut is then in version control, and does not
+depend on which file someone downloaded.
 
 Nobody recorded which Leipzig corpus each casing file came from. The files are gitignored,
 while the casings they produced are committed. So a rebuild from another corpus moves display
@@ -221,17 +221,16 @@ Which dictionary each language takes, and from which directory of that repo:
 | Language | `spellDict` | Upstream path |
 | --- | --- | --- |
 | en | `["en_US", "en_GB"]` | `en/` |
-| es | `es_ES` | `es/` — the RLA set, one file per country |
-| fr | `fr` | `fr_FR/dictionaries/` — Dicollecte, the *classique* list |
-| de | `de_DE_frami` | `de/` — igerman98 |
+| es | `es_ES` | `es/`. It is the RLA set, which has one file per country |
+| fr | `fr` | `fr_FR/dictionaries/`. It is Dicollecte's *classique* list |
+| de | `de_DE_frami` | `de/`. It is igerman98 |
 | pt | `["pt_PT", "pt_BR"]` | `pt_PT/` and `pt_BR/` |
 | it | `it_IT` | `it_IT/` |
 
-**Two where one orthography is not the whole language.** hunspell takes several
-dictionaries comma-separated and accepts a word any of them holds, which is the only way
-past a gate that would otherwise drop one country's spellings wholesale: `pt_PT` alone
-refuses `objectivo`, `pt_BR` alone refuses `direcção`, and `en_US` alone refuses `honour`,
-`favourite`, `realise` and `licence`.
+**English and Portuguese take two dictionaries, because each has two standard spellings.** hunspell
+accepts a word if any of its dictionaries holds it. With one dictionary, the spell gate would drop the
+spellings of one country. `pt_PT` alone refuses `objectivo`, and `pt_BR` alone refuses `direcção`.
+`en_US` alone refuses `honour`, `favourite`, `realise` and `licence`.
 
 Spanish takes one dictionary on purpose. Adding `es_MX`, `es_AR` and `es_CO` to `es_ES` was
 measured and **rejected**. It rescues 218 words, and about ten of them are Spanish, such as
@@ -256,10 +255,15 @@ too.
 | `pnpm --filter @wordbands/web build:latin` | Rebuild Latin. About half a minute |
 | `pnpm --filter @wordbands/web build:wiktionary` | Rebuild Wiktionary's translations, all 36 directions. It takes about four minutes, at a few GB |
 
-To add a language: drop its inputs in `data/`, its wordfreq list and Wiktionary extract
-included, add it to `LANGS` in `build-lexicon.ts` and run `build:lexicon <code>`, add a
-`LANGS` entry in the build script, add it to `SOURCE_LANG_META` and to `ETYMOLOGY` beside
-it, and add the registry import in `bands.ts`.
+To add a language:
+
+| Step | Do |
+| --- | --- |
+| 1 | Put its inputs in `data/`, with its wordfreq list and its Wiktionary extract |
+| 2 | Add it to `LANGS` in `build-lexicon.ts`, and run `build:lexicon <code>` |
+| 3 | Add an entry to `LANGS` in `build-bands.ts` |
+| 4 | Add it to `SOURCE_LANG_META` and to `ETYMOLOGY` in `languages.ts` |
+| 5 | Import its artifact in `bands.ts` |
 
 ## Build filters
 
@@ -277,7 +281,7 @@ lemma list or Leipzig file.
 | Detail | Why |
 | --- | --- |
 | The list ends at 12,000 | Below that, the corpus's lemma errors outnumber the rare words. The bands past B2 would also claim a precision the counts lack |
-| LatinISE gives the counts, and Wiktionary the words | LatinISE's lemmas are guessed by a program. The build keeps one only where Wiktionary agrees that the form can belong to it |
+| LatinISE gives the counts, and Wiktionary the words | LatinISE's lemmas are guessed by a program. The build keeps one only if Wiktionary agrees that the form can belong to it |
 | `lemmaOf` holds the corrections (`FILTER-16`) | LatinISE files `vero` under `verus` and `sedis` under `sedum`, a plant. Each correction names its example. Read the first 300 words after a change there |
 | Definitions, not Google | `docs/translation.md` holds the sample. The definitions are in English for every reader |
 | No defining view | The levels need a dictionary that explains Latin in Latin. `hasDefining` is the test, and `DefiningLang` the type |
@@ -307,7 +311,7 @@ defining-vocabulary repo builds them from each language's own Wiktionary and wri
 | German's D5 | It holds about 60% of the words with a level, against 40% to 55% at the bottom elsewhere, because German definitions link the fewest words |
 | Forms in the no-level tab | German, Portuguese, Italian and Spanish each have hundreds of entries that Wiktionary files only as forms of another word, such as Spanish `cállate`. No definition uses them. The fix belongs to the merge, not the peel. In German, `FILTER-23` is that fix |
 | English's 20 rows | On a 320×568 phone the row labels clear each other by 3.7px. Full screen on a phone held sideways, 740×340, they clear by 0.7px and touch, until one zoom step gives 9.7px. French clears by 4.7px there. Accepted: the labels never overlap, and only that one view crowds them |
-| D1 carries the merge's lumping | German D1's `ich` takes the uses of `du`, `sie`, `er`, `es`, `wir` and `ihr`. The fix belongs to the merge, not the peel |
+| D1 repeats the merge's mistakes | German D1's `ich` takes the uses of `du`, `sie`, `er`, `es`, `wir` and `ihr`. The fix belongs to the merge, not the peel |
 | The artifact is positional | It holds one level per word of `ranked`, in order. A rebuild of `wordbands.<code>.json` needs the levels emitted again, and `artifacts.test.ts` fails on the digest until they are |
 | Each language names its own example | The figure's caption names an A1 word at the bottom level from `DEFINING_EXAMPLE`. `bands.test.ts` checks that the claim holds. French takes `demain`, as English takes the same word, because `bonjour` sits at D12, `salut` at D10, and `allô` is A2. English takes `tomorrow`, because `hello` sits at D17 and `bye` at D18 |
 | `caecum` has the level of `cæcum` | The dictionary writes only the ligature. `FILTER-15` sums `coeur` into `cœur`, but leaves `ae` alone, since French writes `supernovae`. So the list holds both `caecum` and `cæcum`, and the emitter gives `caecum` its twin's level |
@@ -335,13 +339,13 @@ To add a language: emit its levels in the defining-vocabulary repo, add it to
 
 | Known cost | Detail |
 | --- | --- |
-| The spell gate is what keeps a misspelling out of the list | The fold reaches every entry whose accents come off to the query, so an accentless duplicate would sit beside the real word. pt `nao` lists `não` and its two compounds, not `näo` `nâo` `năo` `náo` `nào` — and it is the gate holding that, not the fold |
+| The spell gate keeps misspellings out of the list, and typeahead does not | Typeahead offers every entry that matches the query once its accents are removed. So a misspelt entry would show beside the real word. Portuguese `nao` offers `não` and its two compounds, and none of `näo` `nâo` `năo` `náo` `nào`, because the gate drops those |
 
 ## Typing a letter's stand-in
 
 `BAND-18`, `BAND-20`, `BAND-21`, `FORM-7` and `FORM-8` are the rules, and `STAND_INS` in
-`languages.ts` is the table. German writes `ae`, `oe`, `ue` and `ss` where no `ä`, `ö`, `ü`
-or `ß` is to hand, and Swiss German always writes `ss`. Italian writes the vowel and an
+`languages.ts` is the table. German writes `ae`, `oe`, `ue` and `ss` if the keyboard has no `ä`, `ö`, `ü`
+or `ß`, and Swiss German always writes `ss`. Italian writes the vowel and an
 apostrophe for a final accented vowel: `perche'`, `citta'`. French writes `oe` and `ae`
 for `œ` and `æ`, which no keyboard has. So these are spellings in use, not missing accents,
 and Enter reaches `Straße`, `für`, `perché` and `cœur`.
@@ -376,29 +380,28 @@ The merge folds every inflection onto its lemma, so a form is not an entry.
 | Consulted only after an exact lookup misses | It is the rare path, and it must never shadow a real entry |
 | Imported dynamically, not statically | The six maps are about 10MB against the artifacts' 3MB, and a static import parses all six at module load on every route. They land in their own chunks |
 | Read through a `Map`, not the parsed object | This is the one lookup keyed straight on caller input, and a plain object answers `__proto__` and `constructor` with inherited members. `hostile-input.test.ts` caught exactly that |
-| Keyed on what the corpus writes | The lemma lists carry productive morphology nobody types (`abinha`, `aes`), which doubles the map for nothing |
+| Holds only forms that the corpus writes | The lemma lists also hold regular forms that nobody types (`abinha`, `aes`). They would double the map for nothing |
 | The card says it redirected | The field is rewritten to the word that was found, so the typed word would otherwise just vanish |
 
-**It resolves with the merge's own `lemmaOf`** — own-entry, the choice of lemma, stem repairs — so a
-form lands on the entry its own frequency was summed into. A tiebreak on merged rank for
-ambiguous forms was measured and is **worse**, which is worth knowing because it sounds
-obviously better: the merge sums every conjugation onto a verb, so verbs outrank the nouns
-they collide with, and preferring the higher rank then trusts an inflation the merge itself
-caused. It sends `traiciones` to `traicionar`, `opéras` to `opérer`, `rafles` to `rafler`
-and `scapole` to `scapolo` — about two words lost for every one fixed.
+**A form resolves through the merge's own `lemmaOf`.** So it leads to the entry that its own frequency
+was added to.
+
+If a form has several possible base words, one could pick the one with the higher merged rank. That was
+measured and is **worse**. The merge adds every conjugation to a verb, so verbs rank above the nouns
+that share a form with them. It sends `traiciones` to `traicionar`, `opéras` to `opérer`, `rafles` to
+`rafler` and `scapole` to `scapolo`. It loses about two words for every one that it fixes.
 `FILTER-20` compares the frequency of each lemma's own spelling instead, before the merge.
 `docs/build-filters.md` holds what it was measured at.
 
-The **chase** is the one thing on top of `lemmaOf`. Where the gates dropped the lemma
-itself, the form follows to whichever of that entry's forms survived, because pointing at
-michmech's headword would name a word no longer in the list. One to a few thousand forms
-per language depend on it, and it is what makes `jede` answer `jeder` rather than the stem
-`FILTER-8` removed. `FORM-2` asserts the whole map against the index, not a sample.
+The redirect map adds one step to `lemmaOf`. If a gate dropped the base word, the form leads to
+whichever other form of that entry is still in the list. Otherwise it would lead to a word that the
+list lacks. One to a few thousand forms per language need this step. It is why `jede` answers `jeder`,
+and not the stem that `FILTER-8` removed. `FORM-2` checks the whole map against the index, not a sample.
 
-**Known wart, inherited from the lemma lists.** Where michmech lumps distinct words under
-one lemma, the redirect reports that lumping as a confident answer: es `usted` answers
-`tú`, de `sie` and `du` answer `ich`, fr `je` answers `il`. `FORM-5`'s line is
-what keeps it legible as a redirect rather than as the answer.
+**Known cost, from the lemma lists.** michmech files some distinct words under one lemma, and the
+redirect then answers with the wrong one. Spanish `usted` answers `tú`, German `sie` and `du` answer
+`ich`, and French `je` answers `il`. `FORM-5`'s line at least tells the reader that the page shows
+another word.
 
 ## Translating a word
 
@@ -418,21 +421,20 @@ step reads. Change it with the code it draws.
 
 ### What the route agrees to relay
 
-`/api/translate/[word]` is the one route that answers by calling someone else. Whatever
-reaches it is forwarded to Google on our quota, so it checks that the request is one the
-card could have made before it makes the call. Without that it is a general-purpose
-translation API for anyone who finds it, and Google rate-limits by calling IP — which is
-our egress IP, so an abuser's flood lands on real lookups.
+`/api/translate/[word]` is the one route that answers by calling someone else. It forwards what it
+receives to Google, on our quota. So before the call, it checks that the word card could have made the
+request. Without that check, anyone could use it as a general translation API. Google limits calls by
+IP address, and all our calls share ours. So a flood of such requests would block real lookups.
 
-| Gate | Rule | Where the bound comes from |
+| Gate | Rule | Reason for the limit |
 | --- | --- | --- |
 | `isSingleWord` | `GATE-1`, `GATE-2` | The longest word in the six artifacts has about 30 characters, and none holds whitespace. Hyphens and apostrophes are ordinary vocabulary, as in `arc-en-ciel` and `quelqu'un`, and French alone has about 3,000 hyphenated headwords. So only whitespace splits a word |
 | `isSourceLang`, and not Latin | `GATE-3` | It is the language being studied, so it always is. The card shows definitions for Latin and asks for no translation |
 | `isLangCode` | `GATE-4` | The target is any language Google takes, not one of the six, so shape is all there is to check. It still separates `ja` and `haw` from a string to hand upstream |
 
-Every refusal answers 400, not the 404 the other routes use for an unknown language: those
-looked and there is no such word list, while these gate what this one will pass on. The
-tests assert that Google is never called — the status is not the point.
+Every refusal answers 400, not the 404 that the other routes use for an unknown language. Those routes
+looked, and have no such word list. This one refuses to forward the request. The tests check above all
+that Google is never called.
 
 Both predicates live in `lib/translate.ts`, next to `gtxUrl`, so the gate sits with the
 call it guards.
@@ -509,7 +511,7 @@ and say another project's writes can evict our entries. A hit saves a Google cal
 is all it may do. No rule, check or design may depend on an entry being there, and why it
 drops one is not worth chasing.
 
-| Load-bearing detail | Why |
+| Detail to keep | Why |
 | --- | --- |
 | A failed lookup is never cached | Next writes to the data cache only on a 200 (`patch-fetch.js`), so a transient Google error 502s and is retried rather than sticking for the TTL. Only a 200 we cannot parse would stick |
 
@@ -534,15 +536,15 @@ Only pairs touching English have a dictionary at all.
 | es→de, de→es | An unscored reverse lookup that routinely omits the primary sense: "agua" gives Gänsewein/Urin/Neigung and no "Wasser"; "libro" gives only "Blättermagen" | `parseSenseGroups` drops it, because a wholly unscored response is not a dictionary |
 | Any other non-English pair | An empty block | Nothing to use |
 
-That leaves those pairs on the plain translation, which is weak for a bare word: it gets
+That leaves those pairs with the plain translation, which is weak for a single word. It gets
 the number wrong (es→de "mujer" → "Frauen"), the case wrong ("feliz" → "Glücklich") or the
 sense wrong ("noche" → "Abend", "casa" → "heim"). So when neither side is English
 (`needsPivot`) the route pivots through English, in the steps `docs/translation.md` draws.
-The fetches run in series, and the plain translation is asked for only where the pivot finds
+The fetches run in series, and the plain translation is asked for only if the pivot finds
 nothing (`GATE-9`). That makes two Google calls for most lookups, and three for a word the
 pivot misses.
 
-| Load-bearing detail | Why |
+| Detail to keep | Why |
 | --- | --- |
 | Follow Google's group order, not the top score across groups | "verde" scores adjective "green" and noun "green" identically, and the noun translates it as a lawn: Grün/Rasen/Wiese |
 | Require `MIN_PIVOT_SCORE` confidence | Google's "amigo" entry tops out at .004 with no "friend" in it, and there the plain translation ("Freund") is the better answer |
@@ -573,14 +575,14 @@ Measured on 2026-10-09:
 
 | Question | Answer |
 | --- | --- |
-| Can Wiktionary replace Google? | No. On 32 random Spanish words into German, A1 to B2, judged on the lists unordered and uncapped, it was better on 4, worse on 6 and equal on 22. It wins where the English word means two things. It loses on short lists and on another entry's table: `moretón` → Prellung alone, `global` → pauschal, `alta` → Entlassung, the noun for a hospital discharge |
+| Can Wiktionary replace Google? | No. On 32 random Spanish words from A1 to B2, into German, it was better on 4, worse on 6 and equal on 22. The lists were judged without an order or a cap. Wiktionary is better if the English word means two things. It is worse on short lists and on another entry's table: `moretón` → Prellung alone, `global` → pauschal, `alta` → Entlassung, the noun for a hospital discharge |
 | Can it filter Google's list instead? | No. Dropping a term whose German entry lists other Spanish words removed 13 wrong terms and 14 right ones. It kept every error whose German word has no Spanish table, so `alta` showed only "high" |
 | Can an edition's entries for the other language's words serve? | No. The German edition defines 2,765 Spanish words in German: 32% of A1, 9% of B1 |
 | So | Show both, each named. The target is the reader's own language, so the reader can judge its words, and a second list beside the first makes a stray sense visible |
 
 A direction between two of the five covers from about 70% to over 95% of A1. The French
 edition is the richest and the Italian and Portuguese ones the thinnest, so it↔pt and es↔it
-are the weakest directions. Where a direction
+are the weakest directions. If a direction
 has no entry for a word, the card shows Google's line.
 
 One route reads the artifacts, one direction at a time, the first time that direction is asked
@@ -593,22 +595,22 @@ How `build-wiktionary.ts` builds one direction:
 | Per-sense tables | Read the tables an entry files under each sense, as well as its own | English keeps most of its tables there: about 600,000 items into the five, against 40,000 on entries. The other five keep none there, so reading both changes none of their 20 directions |
 | The English edition's dialects | Drop an item whose language is a variety (`Bavarian German`, `Louisiana French`) or whose tags call it dialectal, archaic or obsolete (`Alemannic-German`). Regional standards stay: `Brazil`, `Mexico`, `Switzerland` | The edition files them under the standard language, so `not` came out as nicht, net, nit, nüt |
 | Both editions | The source edition's entry lists its translations. The target edition's entries list theirs back, and inverting them finds the target words whose translations include the source word | Either half alone leaves most of a list out. For es↔de the German edition carries most of both directions: about half of the Spanish list by inversion against a quarter from the Spanish edition, and a third of the German list against a seventh |
-| Clean every string | Drop notes in brackets, split variants on `,` `;` `/`, drop a leading article (`ARTICLE`, elisions such as `l'` included, and the `to` before an English verb), drop anything with a digit or past two words | The German edition writes `bolso (Handtasche), bolsa (Einkaufstasche)`, and whole proverbs. A target headword passes the same cleaning, or `landauf, landab` arrives as one term |
+| Clean every string | Drop notes in brackets. Split variants on `,` `;` `/`. Drop a leading article, as `ARTICLE` lists them: elisions such as `l'` count, and so does the `to` before an English verb. Drop a term with a digit or with more than two words | The German edition writes `bolso (Handtasche), bolsa (Einkaufstasche)`, and whole proverbs. A target headword passes the same cleaning, or `landauf, landab` arrives as one term |
 | Order (`WIKT-4`) | Terms both editions give first, then the more frequent in the target list, then table order | Two sets of editors reaching a term separately is the one signal Wiktionary has. Frequency puts `mordsmäßig` and `Blättermagen` last |
 | Cap (`WIKT-4`) | Four terms | Google's line holds four |
-| Titles | The page is the entry the terms came from, under its own casing. Stored only where it differs from the word as the list displays it | `soler` displays as "Soler", the surname, but its translations are on `soler`. |
+| Titles | The page is the entry the terms came from, under its own casing. Stored only if it differs from the word as the list displays it | `soler` displays as "Soler", the surname, but its translations are on `soler`. |
 
-| Load-bearing detail | Why |
+| Detail to keep | Why |
 | --- | --- |
 | A route of its own, `/api/wiktionary` | It reads committed data and calls no one, so its line shows when Google fails (`WIKT-5`). Folded into `/api/translate`, it would go down with Google's 502 |
 | The card waits for both | The lines land in one render, so the card changes height once. A pair with English asks for Wiktionary's line after Google's, and still lands both at once |
-| Hidden where it adds nothing (`WIKT-3`) | `agua` would show `Wasser` twice |
+| Hidden if it adds nothing (`WIKT-3`) | `agua` would show `Wasser` twice |
 | The source's name trails its line | The line is a translation first. Leading names would also start the two lists at different places |
 | The source's name is `select-none` | A copied line stays the translation, as with the badges |
-| A link only where the edition has a page | In es→de about a thousand Spanish words have no page under any casing, and in de→es a few dozen German ones. The name stays, as plain text |
-| Where Google has nothing, its line says why | `couldn’t translate` where the lookup failed, `no translation` where Google answered empty. A failure is usually Google refusing our server for a while, so it must not read as a word with no translation. It names no source, because Google's own page still works for the reader |
-| Its link becomes a pill where nothing on the card translates | **Google Translate**, in full. Google's page is then the only way left to a meaning. So it is louder than the etymology pill under the search field, with full-contrast text and a `line-strong` border. Where Wiktionary's line translates, the link stays its source's quiet name |
-| Where Google's line has nothing, Wiktionary's leads (`WIKT-1`) | The meaning comes first, level with the select, and Google's status follows it. Led by the status, the card would open on "couldn’t translate" above a translation |
+| A link only if the edition has a page | In es→de about a thousand Spanish words have no page under any casing, and in de→es a few dozen German ones. The name stays, as plain text |
+| If Google has nothing, its line says why | It says `couldn’t translate` if the lookup failed, and `no translation` if Google answered empty. A failure is usually Google refusing our server for a while, so it must not read as a word with no translation. It names no source, because Google's own page still works for the reader |
+| Its link becomes a pill if nothing on the card translates | **Google Translate**, in full. Google's page is then the only way left to a meaning. So it is louder than the etymology pill under the search field, with full-contrast text and a `line-strong` border. If Wiktionary's line translates, the link stays its source's quiet name |
+| If Google's line has nothing, Wiktionary's comes first (`WIKT-1`) | The meaning comes first, level with the select, and Google's status follows it. Otherwise the card would open with "couldn’t translate" above a translation |
 
 | Known cost | Detail |
 | --- | --- |
@@ -616,12 +618,16 @@ How `build-wiktionary.ts` builds one direction:
 | A form the merge keeps as an entry has no table | `gesagt` and `dime`. Following Wiktionary's form-of links would take German A1 from 85% to about 95%, but the line would then show `sagen`'s translations under `gesagt` without saying so |
 | A case-homograph gets one line | `essen` and `Essen` share the lowercase key, so the line holds `comer` and `comida` together, beside Google's line per casing |
 
-To add a language: put its extract in `data/`, add it to `LANGS` in `build-wiktionary.ts`
-and to `WIKTIONARY_LANGS` in `languages.ts`, add its directions to `WIKTIONARY` in
-`bands.ts`, English's included, and run `build:wiktionary`. `bands.test.ts` fails when the
-last two disagree.
+To add a language:
 
-### English, where Google has nothing
+| Step | Do |
+| --- | --- |
+| 1 | Put its extract in `data/` |
+| 2 | Add it to `LANGS` in `build-wiktionary.ts` and to `WIKTIONARY_LANGS` in `languages.ts` |
+| 3 | Add its directions to `WIKTIONARY` in `bands.ts`, English's included. `bands.test.ts` fails if this and `WIKTIONARY_LANGS` disagree |
+| 4 | Run `build:wiktionary` |
+
+### English, when Google has nothing
 
 `WIKT-6` is the rule. A pair with English needs no pivot, since Google's dictionary for it is
 direct and scored. Google's line comes back empty or not at all in spells: see "When Google
@@ -671,25 +677,24 @@ quiet `CefrBadge` carrying the band name and rank in its tooltip.
 
 ### Clicking an alternative
 
-A badged term is also a button. Clicking it studies the language that term is written in,
-starting from that word, and the pair turns over with it — so the card then translates
-back into the language just left. It is `SwapButton`'s move, aimed at one alternative
-instead of at the leading one.
+A badged term is also a button. A click on it switches the source language to the language of that term,
+and looks the term up. The target becomes the language just left. `SwapButton` does the same with the
+first term.
 
 | Rule | Why |
 | --- | --- |
-| Only a badged term | The level is that language's own list vouching for the term, so a badged one is a word it has. The rest are phrases and folded-away forms, which would land nowhere |
-| So it needs no probe | `SwapButton` carries over a leading term nothing vouched for, which is why that one asks `/api/word` first and leaves the field empty where the new language lacks the term |
+| Only a badged term | The badge shows that the language's own list holds the term. The rest are phrases and inflected forms, which the list lacks |
+| So it needs no check first | `SwapButton` takes the first term, which the list may lack. So it asks `/api/word` first, and leaves the field empty if the new language lacks the term |
 | `Workspace` withholds the handler rather than the card refusing | Same gate as the button: only the six can be studied. A card given no way to pick renders the terms as it always did |
 | Underlined on hover only | Six standing underlines read as a row of links rather than as what the word means |
-| The button stays | It works where the translation is a phrase, and it is a fixed place to find the move rather than one that depends on what came back |
+| The button stays | It works even if the translation is a phrase, and it is always in the same place |
 
 ### Markup
 
 | Rule | Why |
 | --- | --- |
 | Separators are bare text | Nothing but the badge sits between one term and the next |
-| A badged term is wrapped in a `<span id>`, or in the button where it can be picked | Somewhere for its badge to point at. Only a badged one — the wrapper exists to be pointed at, and a span carries no text either way |
+| A badged term is wrapped in a `<span id>`, or in the button if it can be picked | The badge's description points at it. A term without a badge needs no wrapper |
 | The badge is `select-none` | A copied line is then the translation and nothing else. The margin keeps a space out of it; without this the letters stayed, and "water, aqua" copied as "waterA1, aquaB2" |
 | A term and its badge sit in one `whitespace-nowrap` span | A wrap can never split the two. Leaving out the whitespace is not enough: a pickable term is a button, an atomic inline, which a line may break after |
 | `role="img"` carries the detail as the badge's accessible name | Hidden text would say the same thing but ride along into anything copied out of the translation |
@@ -697,10 +702,10 @@ instead of at the leading one.
 
 ### The badge in the search field
 
-Nothing goes inside an `<input>`, so `WordSearchBox` overlays one: an absolutely-positioned
-run holding an `invisible` copy of the value followed by the badge. Laying the same string
-out in the same font puts the badge where the text ends with nothing measured, and it
-re-flows on its own when Diatype replaces the fallback.
+An `<input>` cannot hold other elements, so `WordSearchBox` lays one over it. That overlay is an
+absolutely-positioned run with an `invisible` copy of the value, followed by the badge. The copy has the
+same font as the field, so the badge sits where the text ends, and nothing is measured. When Diatype
+replaces the fallback font, the badge moves by itself.
 
 | Rule | Why |
 | --- | --- |
@@ -711,15 +716,15 @@ re-flows on its own when Diatype replaces the fallback.
 | Hide it when the word leaves no room | 27-char German at a 250px phone field. `fits` compares the overlay's scroll and client widths, and re-measures on a resize as well as on a new value |
 | Hide with `visibility`, keeping the badge in the DOM | It keeps its slot, so the measurement cannot oscillate with its own answer |
 | Report `fits`, so the level lands somewhere | Hidden here it would show nowhere at all in Frequency and Defining view (1.4.10), so `Workspace` hands it to the card, which prints it beside its heading. Only then, so the level is never in both places |
-| Under forced colours the overlay is not rendered at all | Forced colours fill every box with `Canvas` **at paint time**, so the overlay covers the word it exists to measure — while `getComputedStyle` still reports the transparent fill we asked for, which is what makes it hard to see. Nothing author-side takes it back reliably, so `useForcedColors` drops the overlay and reports `fits` false, and the level leaves by the route the row above already built |
+| Under forced colours the overlay is not rendered at all | Forced colours fill every box with `Canvas` **at paint time**, so the overlay would cover the word. `getComputedStyle` still reports the transparent fill that we asked for, so the cause is hard to see. No style of ours undoes it reliably. So `useForcedColors` drops the overlay and reports `fits` false, and the card then shows the level, as the row above says |
 | The overlay is `pointer-events-none` except the badge | Clicking the badge puts the caret at the end of the word, which is what a click just past the text means |
-| This badge alone is `padded` | 15×14 is under the 24px of 2.5.8, and here no sentence exempts it — the badge on a translation's term is inline in one, and padding it would space the words apart. The right half comes back as margin. The left half is the gap between the word and the badge |
+| This badge alone is `padded` | At 15×14 it is under the 24px of 2.5.8. A badge on a translation's term is inline in a sentence, which 2.5.8 exempts, and padding would space the words apart. This one is not in a sentence. A negative margin takes back the padding on the right. The padding on the left is the gap between the word and the badge |
 
-Three ways of keeping the overlay under forced colours were measured and none is takeable:
+Three ways of keeping the overlay under forced colours were measured, and none is good enough:
 
 | Instead of dropping it | Why not |
 | --- | --- |
-| `background-color: transparent !important` | It works, but only with `!important` — the same declaration without it computes identically and paints nothing back. Too fine a precedence quirk to hang the field on |
+| `background-color: transparent !important` | It works, but only with `!important`. Without it, the computed style is the same and the overlay still covers the word. The field should not depend on something so fragile |
 | `forced-color-adjust: none` | Opts the badge out of the forced palette, which is the one thing the reader asked for |
 | Moving the overlay or the input in z order | Puts the badge behind an input that forced colours then fill opaquely |
 
@@ -744,13 +749,13 @@ all six:
 The misses are mostly what no dictionary headwords: clitic verb forms (`chantajearme`,
 `fraintendetemi`), names (`Lincoln`), and nonce compounds (`riesendeal`).
 
-| Load-bearing detail | Why |
+| Detail to keep | Why |
 | --- | --- |
-| The DWDS entry with `#etymwb-1`, not Pfeifer's own page | Pfeifer's page has 32 of the 60. The DWDS has an entry for 55, and the anchor scrolls to his text where there is one |
+| The DWDS entry with `#etymwb-1`, not Pfeifer's own page | Pfeifer's page has 32 of the 60. The DWDS has an entry for 55, and the anchor scrolls to his text if there is one |
 | German keeps its capital | `essen` and `Essen` are two DWDS entries |
 | The RAE's dictionary gets lowercase | It is case-sensitive: `Dios` has no entry and `dios` does |
 | The Nuovo De Mauro gets no diacritics either | Its URLs drop them: `/parola/caffè` is a 404 and `/parola/caffe` the entry |
-| Under the search field, not on the word card | It is the word's history, not its meaning, so no target changes it. On the card, a translation of two lines pushes it to a third row: es→de `siesta` at 1280px makes the hero row 190px there, against 164px under the field. Where nothing translates, it would also be a second pill beside Google's |
+| Under the search field, not on the word card | It is the word's history, not its meaning, so no target changes it. On the card, a translation of two lines pushes it to a third row: es→de `siesta` at 1280px makes the hero row 190px there, against 164px under the field. If nothing translates, it would also be a second pill beside Google's |
 | It follows the card's word, in the language that word was found in (`ETYM-4`) | The field may hold a word still being typed. During a switch of language the card still shows the old word, and the new language's dictionary may lack it |
 | It goes while a lookup's error shows (`ETYM-4`) | Beside a word the dictionary does not hold, it would read as that word's link |
 | Visible text "Etymology", not the dictionary's name | DWDS, CNRTL and RAE are abbreviations, and each would owe an expansion (3.1.4). |
@@ -765,14 +770,14 @@ The misses are mostly what no dictionary headwords: clitic verb forms (`chantaje
 
 ## Width on a phone
 
-`GUTTER` in `page.tsx` is the page's side padding — 12px on a phone, 24 at 700, 40 at 900
-— and the vertical padding beside it scales on the same breakpoint. 12px is the floor,
-not slack: at zero the panels' rounded border sits on the screen edge.
+`GUTTER` in `page.tsx` is the page's side padding: 12px on a phone, 24 from 700px and 40 from 900px. The
+vertical padding beside it changes at the same widths. Do not go below 12px, because at zero the
+panels' rounded border would sit on the edge of the screen.
 
 The band browser is the one exception. It carries `-tw-mx-3` below 700px and drops its
 side borders and radius, so it runs edge to edge while the heading above it keeps the
-gutter. **The negative margin is the phone gutter**, in another file — change one and
-change the other, or the panel hangs off the screen.
+gutter. **The negative margin has to equal the
+phone gutter**, which is in another file. Change both together, or the panel hangs off the screen.
 
 Only the band browser gets this, because only it can use the width. Two alternatives were rejected:
 
@@ -795,43 +800,44 @@ credits, and `LatinCredit` renders Latin's. The footer holds only the feedback l
 | Wiktionary is credited with its license | The levels are computed from its definitions, and its text is CC BY-SA 4.0. Whether a computed level reuses that text is a legal question. The credit answers it either way |
 | The method's works are cited, not only its data | The method is theirs: the dictionary read as a graph, its peel into k-cores, and the term "defining vocabulary" |
 | The Wiktionary is named after the source language | The pipeline reads each language's own edition: `enwiktionary`, `ptwiktionary`, `itwiktionary`, `frwiktionary`, `eswiktionary` and `dewiktionary`. A language built from another edition needs its credit changed |
-| The credits read at grade 12 and that is fine | WCAG 3.1.5 measures **after removing proper names and titles**, and the credits are mostly those — the citations, the licenses and "Common European Framework of Reference for Languages". Stripped, they read 7.6 and 8.0, inside the criterion's lower-secondary band. `readability.py` prints both columns; read `bare`. No rewrite of ours moves the other one |
+| The credits read at grade 12, and that is fine | WCAG 3.1.5 measures a text **after removing proper names and titles**. The credits are mostly those: the citations, the licenses and "Common European Framework of Reference for Languages". Without them, the credits read at 7.6 and 8.0, which is inside the criterion's lower-secondary band. `readability.py` prints both columns, and `bare` is the one to read |
 | The unusual words are defined under the credits | `Glossary`, a folded list (3.1.3). Folded because it answers a question most readers never ask; under the credits because that is the block the terms come from |
-| Every credit opens in this tab | The whole scenario rides in the query string, so Back restores the word, view and band the reader left. A new tab buys nothing Back does not, and 6 to 12 of them would each owe a warning (3.2.5) |
-| Ogden's *Basic English* is not cited | The spike's README compares against it. Nothing in the method comes from it |
+| Every credit opens in this tab | The whole scenario rides in the query string, so Back restores the word, view and band the reader left. A new tab would add nothing to that, and each of the 6 to 12 links would need a warning (3.2.5) |
+| Ogden's *Basic English* is not cited | The README of the defining-vocabulary repo compares against it. Nothing in the method comes from it |
 | Every language credits the Leipzig Corpora | Every language's `casingFile` is a Leipzig sentences file. Display casing and the name filter both read it, and its downloads are CC BY |
 | wordfreq is credited as its terms ask (`CREDIT-6`) | Every ranking uses it, and its data is under CC BY-SA 4.0. Its terms ask for three things: name the SUBTLEX authors, say that SUBTLEX is freely available, and link Google Books Ngram. The SUBTLEX address in those terms answers 404, so SUBTLEX is named without a link. The license is written out in full, because the page expands its abbreviation only later, in the Wiktionary credit |
-| Wiktionary's translations credit both editions (`CREDIT-5`) | They are Wiktionary's text, shown as written. The source edition and the license are already named with the defining levels, so the source edition is named again without a second link, which would put one credit in the tab order twice. For a pair with English the sentence says they stand in where Google has none |
+| Wiktionary's translations credit both editions (`CREDIT-5`) | They are Wiktionary's text, shown as written. The credit for the defining levels already links the source edition and the license. So this credit names the source edition without a second link, which would be a second tab stop for one source. For a pair with English, the sentence says that the editions are used if Google has nothing |
 
 ## What the page says to a machine
 
-The accessibility tree is the app's other output, and it is not readable off the source —
-Fondue builds part of the markup, and a name is computed rather than written. Settle a
-question about it by dumping the tree from a running browser, the way a decode question is
-settled against the deployed URL.
+The accessibility tree is what a screen reader gets, and the source does not show it. Fondue builds part
+of the markup, and the browser computes each name. To settle a question about the tree, print it from a
+running browser.
 
-Two rules run through the whole page: **one string, one place**, and **a name has to
-survive browse mode** — nothing focused, no tooltip open. That second one is why detail
-lives in a name rather than in a tooltip's `aria-describedby`, which exists only while the
-tooltip is open.
+Two rules hold for the whole page:
+
+| Rule | Detail |
+| --- | --- |
+| **One string, one place** | The same text is not written twice, once to be seen and once to be heard |
+| **A name has to work in browse mode** | There, nothing has focus and no tooltip is open. So a detail goes in the name, and not in a tooltip's `aria-describedby`, which exists only while the tooltip is open |
 
 | Where | Rule |
 | --- | --- |
-| `CefrBadge` | `aria-describedby` is always ours, never Radix's — the name already says what its tooltip says. In the search field the description points at the `invisible` mirror of the value, which Chrome reads because a directly-referenced node counts even when hidden |
+| `CefrBadge` | `aria-describedby` is always ours, never Radix's, because the name already says what its tooltip says. In the search field the description points at the `invisible` copy of the value. Chrome reads it although it is hidden, because the description names that element directly |
 | `SwapButton` | Same trade: disabled, the reason why is in the name, not only in the tooltip |
-| A clickable alternative | Named by the word and nothing else, or the line stops reading as the translation. What clicking it does is a description — announced on focus, not while reading — and one element holds that sentence for every term on the card. The cost is two tab stops per badged term, the word and then its level, since the badge keeps its own focus for its rank |
-| The card's links, and the etymology link | Named by the word they open, behind the visible text so speech input still reaches them (2.5.3): "Google Translate: Wasser in English", "Wiktionary entry for siesta" and "Etymology of Wasser". The first two end the line they name, so reading the line ends with its source. The page's only new-tab links, and that they open one is a **description**, one element for all (`NewTabHelp`, which `Workspace` renders, since the etymology link sits outside the card): what activating one does, announced on focus, while the name stays what it is for |
+| A clickable alternative | Its name is the word and nothing else, so the line still reads as the translation. A description says what a click does. A screen reader announces it on focus and not while reading. One element holds that sentence for every term on the card. Each badged term has two tab stops, the word and its level, because the badge needs focus to show its rank |
+| The card's links, and the etymology link | Each is named by the word it opens, after the visible text, so speech input still reaches it (2.5.3): "Google Translate: Wasser in English", "Wiktionary entry for siesta" and "Etymology of Wasser". The first two end the line they name, so reading the line ends with its source. They are the page's only links that open a new tab. A **description** says so, on focus. One element holds it for all of them: `NewTabHelp`, which `Workspace` renders, because the etymology link is outside the card |
 | Abbreviations in the credits | Expanded in the sentence, never in a `title`. Chrome puts an `<abbr title>` in no name at all, and neither touch nor the keyboard can reach it (3.1.4) |
 | `WordSearchBox` | Named by its section heading (`labelledBy`), not by a second copy of the same string |
-| The figure | No heading, deliberately. It is a `<figure>` with a visible `<figcaption>`, which already names it, and its canvas carries a `role="img"` with a long description — a heading on top would be a second name for one thing |
+| The figure | It has no heading, on purpose. It is a `<figure>` with a visible `<figcaption>`, which already names it. Its canvas has `role="img"` and a long description. A heading would be a second name for the same thing |
 | The figure full screen | A modal `<dialog>` named by its visible heading and described by the hint under the plot, so the way to zoom is read as it opens. Each icon button is named by its own text, visually hidden under 900px |
 | Section headings | Visible, and every one of them is also the name of the section it opens. Nothing is hidden for assistive tech alone, so a heading cannot drift from the name it gives |
-| `WordCard` | Named by its own heading, "Meaning of <word>", or "Meaning" before any word. The word is in the name because the live region beneath it would otherwise announce a translation with no subject, and the heading is visible because it is what starts the card's row level with the panel facing it. The level, where the card carries it, sits beside that heading and not inside it — it belongs to the word, not to the card |
+| `WordCard` | Named by its own heading, "Meaning of <word>", or "Meaning" before any word. The name holds the word, because the live region under it would otherwise announce a translation without saying of what. The heading is visible, because it makes the card's first row level with the panel beside it. If the card shows the level, the level is beside the heading and not inside it, because it belongs to the word |
 | Search help | `aria-hidden`, so it is read once as the field's description. A hidden element still contributes its text when `aria-describedby` names it directly |
 | Redirect line | `role="status"`, and the element is **always** in the DOM, empty or not. A live region inserted in the same commit as its text is announced by some readers and not others. Polite, not an alert: the word was found, and the card beside it is about to be read anyway |
-| The two language selects | The heading above each is its visible label — "Language" and "Meaning of <word>". The card is there before any word, so the target can be picked first. What the trigger shows is the ISO code, which is the value, not the name. The source one also carries `lang-help` as its description, the advice 3.2.2 wants before the pick |
+| The two language selects | The heading above each is its visible label: "Language" and "Meaning of <word>". The card is there before any word, so the target can be picked first. What the trigger shows is the ISO code, which is the value, not the name. The source one also carries `lang-help` as its description, the advice 3.2.2 wants before the pick |
 | Prose | A language is named in English (`englishName`) inside an English sentence. `SOURCE_LANG_META.name` is the endonym, which is the picker's job |
-| `lang` | On the foreign word, never on the box around it (3.1.2). A listbox's own name is English, so `lang` there marks "Words in A1 · Beginner" and "Word suggestions" as German too — it sits on each option instead. `CefrBadge` carries `lang="en"`, because its name is English prose inside a translation's `lang` span |
+| `lang` | On the foreign word, never on the box around it (3.1.2). A listbox's own name is English, so `lang` there marks "Words in A1 · Beginner" and "Word suggestions" as German too. So it is on each option instead. `CefrBadge` carries `lang="en"`, because its name is English prose inside a translation's `lang` span |
 
 ### The lint rule, and what it cannot see
 
@@ -841,7 +847,7 @@ alongside the typecheck.
 
 | Choice | Why |
 | --- | --- |
-| `recommended`, not `strict` | `strict` withdraws the escape hatches this app uses on purpose — among them `<ul role="listbox">` with `<li role="option">`, which is the ARIA combobox pattern as the APG writes it |
+| `recommended`, not `strict` | `strict` forbids some patterns that this app uses on purpose. One is `<ul role="listbox">` with `<li role="option">`, which is how the APG writes the ARIA combobox |
 | `recommended` is listed rule by rule, with its options | oxlint has no preset to inherit them from. The list is `eslint-plugin-jsx-a11y`'s `recommended` set |
 | Two rules added on top | `control-has-associated-label` and `anchor-ambiguous-text`, both off in `recommended` and both on the subject of every control saying something |
 | `control-has-associated-label` empties `ignoreElements` and `ignoreRoles` | oxlint's defaults skip `<input>` and some roles, so an unlabelled input would pass |
@@ -869,7 +875,7 @@ translation reads against how it copies. It reads three scenarios:
 | Scenario | Reads |
 | --- | --- |
 | The first, `?word=Wasser` | The page on a direct hit |
-| `FORM_SCENARIO`, `?word=jede` | The redirect line, which a direct hit never renders. It reaches its base word through the chase past a dropped lemma, the part likeliest to break quietly |
+| `FORM_SCENARIO`, `?word=jede` | The redirect line, which a direct hit never renders. It reaches its base word through the step past a dropped lemma, which could break without anyone noticing |
 | `PAIR_SCENARIO`, `?source=es&word=siesta&target=de` | The card with two sources' lines. Google's line is stubbed per word, and Wiktionary's comes from committed data |
 
 | Command | Does |
@@ -877,30 +883,29 @@ translation reads against how it copies. It reads three scenarios:
 | `pnpm a11y:check [url]` | Transcribe the page and diff it against the file. Exits 1 on any difference |
 | `pnpm a11y:update [url]` | Rewrite the file |
 
-Both take a target, and `pnpm a11y:check http://localhost:3000` against a running `pnpm
-dev` reads the same as production — so a change of ours can be seen before it is pushed.
-Unlike `decode:check`, the two targets are not expected to differ: nothing here is a
-property of the edge. It stays out of the pre-push hook all the same, since it needs a
-browser and a server, and its forty seconds would double the hook's.
+Both commands take a URL. Against a running `pnpm dev`, `pnpm a11y:check http://localhost:3000` should read
+the same as production, so you can check a change before you push it. Unlike with `decode:check`, nothing
+here depends on Vercel's servers. The command is not in the pre-push hook, because it needs a browser and
+a server, and its forty seconds would double the hook's time.
 
-It **asserts nothing**, which is the point. The three layers divide like this:
+It **asserts nothing**. It only reports what changed. These are the three layers of checks:
 
 | Layer | Reads | Catches |
 | --- | --- | --- |
-| `jsx-a11y` | One element, statically | A malformed element — a role missing its required props, an invalid `aria-*` |
+| `jsx-a11y` | One element, statically | A malformed element, such as a role without its required props or an invalid `aria-*` |
 | The suite | One component, in jsdom | A named fact someone thought to assert |
-| The transcript | The whole deployed page | A change in what is heard, including in what nobody thought to assert |
+| The transcript | The whole deployed page | Any change in what a screen reader says, even one that no test covers |
 
 | Detail | Why |
 | --- | --- |
 | It runs against the deployed page | Fondue builds part of the markup and CSS decides what is in the tree at all. jsdom has neither |
 | `/api/translate` is stubbed | Google can reword a translation any afternoon, and the subject here is our markup, not today's dictionary |
-| Each section that presses a key reloads first | Arrowing the cloud queues a lookup that lands 700ms later and opens that word's band — mid-way through the next section, reverting the tab it had just moved |
+| Each section that presses a key reloads first | An arrow key in the cloud starts a lookup 700ms later, and the lookup opens that word's band. Without the reload, that would happen during the next section, and undo the tab that the section had just picked |
 | Every wait is keyed on the page, never on a number of seconds | A tab takes focus in its key handler and its `aria-selected` a render later, and its panel is a fetch after that. Reading straight away catches it selected on some runs and not others |
 | Post-deploy and weekly, not on a PR | It reads a deployed page, and a preview sits behind Deployment Protection, which answers a 302 to a Vercel login |
-| Names and descriptions come from Chrome; **roles and states do not** | A name is computed, and half the markup is Fondue's, so there is no reading it off the source. A role is authored — and Chrome renames them between versions (`img` became `image`), which would make this a transcript of whichever Chrome the runner shipped that week |
+| Names and descriptions come from Chrome; **roles and states do not** | Chrome computes a name, and half the markup is Fondue's, so the source cannot give it. The source does give the role. Chrome renames roles between versions (`img` became `image`), so Chrome's roles would change the transcript with each version |
 | The browser's locale is pinned to `en-US` | The page formats ranks and counts with `toLocaleString()`. Unpinned, the same page reads `rank 18,422` on one machine and `18 422` on another |
-| The tab walk steps back from `#main` before it starts | Blurring the autofocused field leaves Chrome's sequential-focus starting point on it, so a Tab from there lands on what follows the field and the six stops before it go unwalked. `#main` is where a click on empty page space lands, since it covers the whole page, and the skip link is the one focusable the body holds before it — so a single Shift+Tab reaches the top of the page whatever else moves |
+| The tab walk steps back from `#main` before it starts | The page opens with the field focused. Chrome keeps that position even after a blur, so Tab would start after the field and miss the six stops before it. `#main` is where a click on empty space lands, because it covers the whole page. Only the skip link comes before it. So one Shift+Tab from `#main` reaches the top of the page |
 | Next's dev-tools overlay is skipped in the tab walk | `next dev` serves it as a focusable custom element (`nextjs-portal`) that production never has. Without skipping it a local run differs from the deployed page by one stop, which is the whole local workflow gone. Skipped rather than stopped on, and it does not consume a stop number |
 | The desktop shape is asserted before transcribing | Below 700px the band tabs are a dropdown. A window that came up the wrong size would otherwise arrive as a pile of unexplained differences rather than as the environment being wrong |
 
@@ -914,38 +919,37 @@ All are internals. Most are matched by structure, because the CSS module's class
 
 | Component | What it does | What we do |
 | --- | --- | --- |
-| `SegmentedControl.Item` | Stacks an active and an inactive copy of the label to reserve the bold width, hiding neither | Pass `aria-label` — spread through, since it is not on Item's typed surface. Without it the name reads "CEFRCEFR" |
+| `SegmentedControl.Item` | Stacks an active and an inactive copy of the label to reserve the bold width, hiding neither | Pass `aria-label`. Item's types lack it, so it goes in through a spread. Without it the name reads "CEFRCEFR" |
 | `TextInput.Root` | Paints the placeholder into a sibling div and leaves the native one transparent | A layout effect marks that div `aria-hidden`, or its text is read as loose content inside the search landmark |
 | `TextInput.Root` | Draws its border at half alpha, 1.77:1 on the light panel | Solid `--color-neutral-60` in `globals.css`, 3.61:1 light and 5.23:1 dark from one value |
 | `TextInput.Root` | Writes `aria-invalid` from its own `status` **after** spreading our props, so ours is silently overridden and the field reads `false` beside its error | `status="error"`, which is the only way in. It brings a warning icon, left grey rather than red by the border override above |
 | `Select` options | Marks the option under the keyboard by fill alone, 1.14:1 in light | Outline it in `globals.css`. **`data-highlighted` is on every option**, downshift-style, so the selector needs `="true"` or the whole menu is outlined |
 | `Select` options | Calls the row's click handler on `touchstart`, so a finger that lands to scroll the menu picks the row under it (`SELECT-1`) | Spread `PICK_ON_CLICK` from `components/select.ts` onto every `Select.Item`. It sets downshift's `preventDownshiftDefault` on that event, and a tap still picks through its own click. It runs first because Radix's `Slot` calls the child's handler before the slot's. Fondue finds its items by element type, so a wrapper around `Select.Item` is no way in. Fondue's source calls its handler a workaround for a click that touch devices do not fire. Chromium fires it, and so does an iPhone, checked by hand. A report of a tap that picks nothing starts here |
 | `Select` options | Closes the menu under the finger, so a second touch lands on what the menu covered (`SELECT-2`). At 390px the German row of the source select sits over the etymology link, and the word chips lie under other menus | `PICK_ON_CLICK` also drops clicks outside the menu for `QUIET_MS` after a finger lifts off a row. It is armed on `touchend` and not on the pick, so it holds wherever the menu closes before the click. It exempts the row's own `ul` rather than `[role="option"]`, because the word chips are options too. A drag arms it as well, so a tap on the trigger straight after a drag does nothing. In Chromium a single tap reached the link at no hold from 5 to 500 ms, and a second touch reached it 80 ms later |
-| `SegmentedControl.Root` | Ships its segments at 34px, under 2.5.5's 44 | `min-height: 46px` on the group, never on a segment. The group is a grid whose row the segments **and the selected-state indicator** share, so sizing a segment leaves the indicator behind at 34 and the control stops reading as one piece. 46 rather than 44 because the group's own 1px border sits outside the row |
+| `SegmentedControl.Root` | Ships its segments at 34px, under 2.5.5's 44 | `min-height: 46px` on the group, never on a segment. The group is a grid, and the segments share its row with **the indicator of the selected state**. If only a segment grew, the indicator would stay at 34 and no longer match it. 46 rather than 44 because the group's own 1px border sits outside the row |
 | `fondue-icons` | Declares no `sideEffects: false`, so Fondue's imports from its barrel keep all of its 400 or so icons in the page's JS, about 400KB raw | `optimizePackageImports` in `next.config.mjs` |
 | Its stylesheet | Ships one file for every component, about 400KB raw, and that file blocks the first paint | `src/app/fondue.css`, cut to about 100KB by walking Fondue's own imports from each component the app imports. A selector goes only if it names a class none of those modules holds, so a state a component reaches later keeps its rule. `fondue-css.test.ts` fails on a Fondue upgrade or a new import, and `build:fondue-css` is the fix. A Dependabot bump of Fondue needs that run too |
 | `Tooltip.Trigger` | Puts Radix's trigger on its child. While the tooltip is open, Radix adds the tooltip to the child's description, beside any description the child sets. The tooltip only repeats the name | The trigger is a `span` around `CefrBadge` and around `SwapButton`, so Radix's description lands on an element nobody focuses. Focus and hover bubble up to it, so the tooltip still opens |
 | `ThemeProvider` | Sets `--color-focus-default` on its own element, so the same token set on `<html>` reaches nothing inside it | Set it on `.fondue-theme-provider` as well |
 
-The Tailwind preset replaces the outline scales with a single `DEFAULT` — 4px wide, 2px
-offset — so `tw-outline-2` and `-tw-outline-offset-2` generate nothing and the width
-silently lands on 4px. Arbitrary values are the way out:
-`tw-outline-[length:2px] tw-outline-offset-[-2px]`.
+The Tailwind preset replaces the outline scales with a single `DEFAULT`, 4px wide with a 2px offset. So
+`tw-outline-2` and `-tw-outline-offset-2` generate nothing, and the outline is 4px wide without any
+error. Use arbitrary values instead: `tw-outline-[length:2px] tw-outline-offset-[-2px]`.
 
 ### Quiet text
 
-Two tiers under the primary text, and both hold 7:1 (1.4.6) on every surface they land
-on — a panel, the page, a chip fill.
+The page has two quieter text colours under the primary one. Both hold 7:1 (1.4.6) on every surface
+that they are used on: a panel, the page and a chip.
 
 | Detail | Why |
 | --- | --- |
-| Light collapses secondary into muted | Fondue's secondary is 4.97:1 on a chip there. `neutral-80` is the step that clears 7:1 on all four light surfaces at once, so both tiers take it and the page keeps two steps rather than three |
+| Light collapses secondary into muted | Fondue's secondary is 4.97:1 on a chip there. `neutral-80` clears 7:1 on all four light surfaces, so both colours take it. The light page then has two text colours and not three |
 | Dark keeps both | Its secondary is 8.5:1 on a chip and 13:1 on a panel already, so darkening it would flatten the page for nothing |
 | `--color-secondary-default` is redefined, not the classes | Every `tw-text-secondary` in the app and inside Fondue reads it, and nearly all of its uses in that stylesheet are `color`. Set on `.fondue-theme-provider` for the reason the focus ring is |
 | The error colour is a class of ours, not a token override | `--color-error-default` fills and outlines as well as colouring text, so overriding it would move the fills under other text. `.text-error-aaa` is 8.53:1 light and 10.73:1 dark |
 | Nothing is dimmed with opacity | `tw-opacity-90` takes the band count to 5.61:1 under a tab that is itself fine |
 | A picked or highlighted select row takes the row's own colour, not the muted one | No single grey holds 7:1 on all six fills. Dark would need `neutral-25`, which is the text colour itself and stops the code reading as muted at all; light would need `neutral-80`. So the two state rows are coloured per row and the plain ones stay muted |
-| The skip link's two edges are drawn by different things | White text at 7:1 needs a fill too dark to also hold 3:1 against the dark page — **no fill does both jobs**. The fill draws the edge on the light page and the border draws it on the dark one, which is what `p6-skip.mjs`'s `borderVsPage` measures |
+| The skip link's two edges are drawn by different things | White text at 7:1 needs a fill too dark to also hold 3:1 against the dark page, so **no fill does both jobs**. The fill draws the edge on the light page and the border draws it on the dark one, which is what `p6-skip.mjs`'s `borderVsPage` measures |
 
 ### The focus ring
 
@@ -956,7 +960,7 @@ the highlighted option are drawn in.
 
 | Detail | Why |
 | --- | --- |
-| Two lines, the surface inside and the focus colour outside | The shape Fondue already draws. It is what makes the ring visible over a filled control — the fill cannot swallow both lines at once |
+| Two lines, the surface inside and the focus colour outside | The shape Fondue already draws. The ring is visible over a filled control, because the fill cannot hide both lines at once |
 | The token, not the rules | Every ring in Fondue's stylesheet reads `--color-focus-default`, always in an outline or a box-shadow. Overriding rules instead means chasing one component at a time |
 | `#main` silences both | It takes programmatic focus from the skip link, and a ring around the whole page is not what that means |
 | Measured by `p2-focus.mjs` | Its `ringContrast` reads the outline and the box-shadow, and `ringSelfContrast` reads the two lines against each other |
@@ -968,20 +972,20 @@ chips that costs about one row per screen, and the cost is accepted.
 
 | Control | Where its 44 comes from |
 | --- | --- |
-| Word chips | `CHIP_BASE`. Width needs no minimum — `tw-px-4` alone puts the narrowest chip at 46 |
+| Word chips | `CHIP_BASE`. Width needs no minimum, because `tw-px-4` alone puts the narrowest chip at 46 |
 | The search field | `min-height` on Fondue's `TextInput` root, in `globals.css` |
-| The view toggle | `min-height: 46px` on the **group**, in `globals.css` — see the Fondue table |
+| The view toggle | `min-height: 46px` on the **group**, in `globals.css`. See the Fondue table |
 | Select options | `min-height` on `[role="option"]` inside the popper. They are already a centred flex row, so nothing else moves |
 | The figure's caption toggle | 13px of padding on an 18px line. Padding rather than a height, so it stays centred and a wrapped line still grows |
 | The figure's full-screen button, and every button inside full screen | `TOOL` in `DefiningScatter`: 44px tall, and at least 44 wide |
-| The skip link, Previous and Next, the band tabs, the etymology link, Google's link where nothing on the card translates | Already 44 or over |
+| The skip link, Previous and Next, the band tabs, the etymology link, Google's link if nothing on the card translates | Already 44 or over |
 
 What is left under 44 is left on purpose, and the probe still lists it:
 
 | Left at | Why it is not a failure |
 | --- | --- |
 | The native `<input>`, 42 | The frame around it is the target, and that is 44. The 2 is its border, top and bottom |
-| A translation's terms and their badges, 24 and 14 | **Inline** — they sit in a sentence, which 2.5.5 exempts. Padding them would space the words apart |
+| A translation's terms and their badges, 24 and 14 | They are **inline** in a sentence, which 2.5.5 exempts. Padding them would space the words apart |
 | Every credit and the feedback link, 14 | Inline in their own paragraph, same exemption |
 | A translation line's source name, 20 | Inline: it ends the run of terms it names, the same sentence the terms are exempt in |
 | The badge in the search field, 24 | It activates the field it sits in rather than anything of its own. 24 is 2.5.8's floor, which is what it was sized to |
@@ -1000,15 +1004,15 @@ Two ways of reaching 44 that do not:
 | --- | --- |
 | The page opens with the field focused, and empty unless a link names a word (`URL-13`) | Typing a word is what the page is for. A word the page picked would be one nobody asked for |
 | A link's word opens selected | Nobody typed it here, so the first keystroke means a new one |
-| A click into it selects the whole value, on the click that focuses it and on no other | Clicking in asks for a different word far more often than it edits this one, and a second click has to leave the caret where it was put |
+| A click into it selects the whole value, on the click that focuses it and on no other | A click into the field far more often means a new word than an edit of this one. A second click has to leave the caret where the reader put it |
 | Switching the source language refocuses the field, with the caret at the end of a typed word it keeps | A kept word may be half-typed, and a selection would let the next keystroke erase it. On a phone this is the difference between typing and first tapping the field to raise the keyboard |
-| The source select says so first, in a description | A focus move on a setting change is a change of context, which WCAG 3.2.2 allows only where it was advised beforehand. A description is read on focus, before the menu opens; the field is read after the move has already happened. It sits on the source select alone — picking a target moves nothing |
+| The source select says so first, in a description | A focus move on a setting change is a change of context, which WCAG 3.2.2 allows only if the page says so beforehand. A description is read on focus, before the menu opens; the field is read after the move has already happened. Only the source select has it, because picking a target moves no focus |
 | Text typed before the Workspace mounts stays, with the caret at its end (`LOAD-4`) | `WorkspaceClient` hands it over as `typedBefore`, and the field carries on as if it had been there: suggestions come, and a switch of language keeps it. A word a link names is still looked up, so the card fills in behind the text. The effect that does this has to run after the one that cancels suggestions, or that one cancels it |
 | A swap, a clicked alternative and a chip never take the field | Each lands on a word the learner picked, and on a phone a keyboard would come up over the card that just answered |
-| A clicked alternative lands on the card instead, and only where it dropped focus | Its own button is removed by the re-render the pick causes, so focus falls to `<body>`. The card is `tabIndex={-1}` for that one purpose, and it waits for the new word: the name says "Meaning of" whichever word is there, so moving early would announce the one just left |
+| A clicked alternative lands on the card instead, and only if it dropped focus | Its own button is removed by the re-render the pick causes, so focus falls to `<body>`. The card is `tabIndex={-1}` for that one purpose, and it waits for the new word: the name says "Meaning of" whichever word is there, so moving early would announce the one just left |
 | The selection is re-applied after the lookup recases the word | A link's "wasser" comes back "Wasser", which collapses the selection |
 | `Workspace` bumps `refocused`, rather than the box watching `source` for a change | A swap turns the languages over too, and that one must not take the field |
-| Fondue's `Select` anchors Radix's popover instead of triggering it | Closing the menu therefore restores focus nowhere — Radix's `triggerRef` is empty — so the field can take focus as the switch commits, with nothing to race. Settled in a browser: jsdom shows no fight either way |
+| Fondue's `Select` anchors Radix's popover instead of triggering it | Radix's `triggerRef` is therefore empty, and closing the menu moves focus nowhere. So the field can take focus at the switch, and nothing competes for it. Only a browser shows this, and jsdom does not |
 
 ### The band tabs and the word cloud
 
@@ -1016,12 +1020,12 @@ Two ways of reaching 44 that do not:
 | --- | --- |
 | Band tabs | A real tablist: one tab stop, arrow keys and Home/End inside it, `aria-controls` on each tab and `role="tabpanel"` on the words below. Activation follows focus, since the band is fetched or cached by then |
 | Previous and Next | `aria-disabled`, not `disabled`, the same trade `SwapButton` makes. At a band's end the step runs out under the finger already on it, and a `disabled` button loses focus to the body as it turns |
-| Tab name | Spelled out with `aria-label`. The label and the count are separate elements and join with no separator, which read as "A1 · Beginner1,000 words". A band whose visible label is an abbreviation carries a `name` too, so "D1" is called "Defining level 1" (3.1.4) — the defining tabs fit only abbreviated, and the glossary carries the expansion for everyone else |
-| Word cloud | A `listbox` of `option`s, not a group — that is what says the arrow keys are there. The row wrappers are `role="presentation"` so the options stay owned by it |
+| Tab name | Spelled out with `aria-label`. The label and the count are separate elements with no separator, so they would read as "A1 · Beginner1,000 words". A band whose visible label is an abbreviation also carries a `name`, so "D1" is called "Defining level 1" (3.1.4). The defining tabs have room only for the abbreviation, and the glossary explains it for everyone else |
+| Word cloud | A `listbox` of `option`s, not a group, because a listbox tells the reader that the arrow keys work. The row wrappers are `role="presentation"` so the options stay owned by it |
 | `aria-setsize` / `aria-posinset` | Stated, not counted. Only the rows near the viewport are in the DOM, so a chip's place in the band cannot be inferred from it |
-| The chips' widths | Measured on a canvas from a hidden probe chip, never from the DOM, since the rows are packed before they are rendered. A `ResizeObserver` watches the probe as well as the container, so a text-spacing override (1.4.12) or a late font re-measures rather than clipping the last chip of every row |
-| The rows are inset by `RING` | The scroller clips whatever leaves it, so the first row and the first chip of every row lost the top and left of their focus ring (2.4.13). The rows sit 4px in and `packRows` is given 8px less width. `GAP` has to stay at least twice `RING`, or a row's ring no longer fits inside one `stride` — which is what the scroll and the virtualizer window both assume |
-| The "Back to" button and the keyboard | `scrollToRow` stops the cloud's usable bottom above the button while it shows, so a focused chip is never under it (2.4.12). A chip can sit under it while fully in view, so a plain scroll-into-view does not reach this. `JUMP_STRIP` is that footprint — the button's height plus its offset, and it has to move when `JUMP` does. Whether the button shows is asked at the scroll the move is about to make, since stepping past the anchor is the move that summons it |
+| The chips' widths | Measured on a canvas from a hidden probe chip, never from the DOM, since the rows are packed before they are rendered. A `ResizeObserver` watches the probe as well as the container, so a text-spacing override (1.4.12) or a late font makes the page measure again. Otherwise the last chip of every row would be clipped |
+| The rows are inset by `RING` | The scroller clips whatever leaves it. Without the inset, the first row would lose the top of its focus ring, and the first chip of each row the left (2.4.13). The rows sit 4px in and `packRows` is given 8px less width. `GAP` has to stay at least twice `RING`, or a row's ring no longer fits inside one `stride`. The scroll and the virtualizer window both assume that it fits |
+| The "Back to" button and the keyboard | `scrollToRow` stops the cloud's usable bottom above the button while it shows, so a focused chip is never under it (2.4.12). A chip can sit under it while fully in view, so a plain scroll-into-view does not reach this. `JUMP_STRIP` is the space the button takes, which is its height plus its offset. Change it together with `JUMP`. The code asks whether the button shows at the scroll position after the move, because moving past the anchor is what makes the button show |
 | A keyboard lookup waits 700 ms (`CALL-3`) | Each lookup costs at least two function calls and a call to Google. At 700 ms one person arrowing through the cloud can ask for at most 86 translations a minute, under the firewall rule's 100. A learner stepping twice a second asks for nothing until they stop |
 
 ### The figure
@@ -1034,23 +1038,23 @@ Everything else over it is HTML.
 | Every label is HTML over the canvas | Drawn into it they would be images of text, blind to a text-spacing override (1.4.12) and unscalable (1.4.9). They lay out from the same geometry the points do, off the `size` state `paint` sets |
 | Both label rows take `text-muted-aaa` | 9.47:1 light and 7.54:1 dark, so 1.4.6 holds on both. The band name is the heavier of the two by weight rather than by a second colour |
 | The ink alphas live in `ALPHA`, and `p3-states.mjs` holds a copy | A canvas has no computed style to read, so the probe recomputes the numbers from those alphas. The two must move together |
-| The points are 4.31:1 light and 4.03:1 dark | The darkest that leaves the cloud readable. The figure's whole claim is density, and at full ink the dense rows fill in solid — so this one is judged by eye as well as measured. The canvas takes its colour from the wrapper's `tw-text-secondary`, so darkening that tier lifts the points, the edges and the ring with it |
+| The points are 4.31:1 light and 4.03:1 dark | The darkest that leaves the cloud readable. The figure has to show density, and at full ink the dense rows become solid. So judge this one by eye as well as by measurement. The canvas takes its colour from the wrapper's `tw-text-secondary`, so darkening that tier lifts the points, the edges and the ring with it |
 | The bands are edges, not fills | An alternating fill reads 1.10:1, a shade nobody can see. A half-pixel offset keeps the line 1px rather than a 2px smear |
 | The edges come from a copy of `BAND-1`'s thresholds in `CEFR_BANDS` | `bands.ts` is server-only. `FIG-11`'s test holds the copy to every artifact's `cefrBands`, so a change to the thresholds fails it until both move |
 | An edge sits half a rank past its band's last word (`FIG-12`) | At full zoom, ranks near 1,000 stand about 50px apart. An edge on the rank itself would run through that word |
 | The anchor is a gold dot inside a gold ring, and each has a dark edge | The ring, 27px across, is what the eye finds in a dense row, and the dot marks the word's exact place. `#f5c542` is 1.62:1 on the light ground, so there the edges are ink, at 5.84:1. In dark the ink is 1.12:1 against the gold, and stacked points reach that ink. So in dark the edges erase the points under them, and the gold meets the ground at 11.65:1. `ANCHOR` holds the sizes, and `REACH` follows the ring. `p3-states.mjs` copies the edge rule for its `accentRing`, and `p8-anchor.mjs` reads every part off the pixels |
 
-The hover label names the point under the pointer, and covers the points around it — so
-WCAG 1.4.13 asks that it be dismissible and hoverable, and it is neither by default.
+The hover label names the point under the pointer, and covers the points around it. WCAG 1.4.13 asks
+that a reader can dismiss such a label and move the pointer onto it. Neither works by default.
 
 | Rule | Why |
 | --- | --- |
 | Escape clears it | Dismissible without moving the pointer. The listener is on the document, since the canvas is not focusable |
 | The label takes pointer events | `pointer-events: none` let the canvas hit-test *through* it, so moving onto the label renamed it to whichever point it covered |
-| The wrapper owns `mouseleave`, not the canvas | The label is a sibling of the canvas inside that wrapper, so moving onto the label leaves the canvas — on the canvas the handler dismissed the very label it was meant to keep |
+| The wrapper owns `mouseleave`, not the canvas | The label is a sibling of the canvas inside that wrapper, so moving onto the label leaves the canvas. If the canvas had the handler, it would then remove the label |
 | Above the cursor at every height, D1 included | A cursor hangs below its hotspot by as much as its size. The Breeze hand at 48 reaches 41px down and 3px up, so a label below it is covered at any size guessed. On D1 the label rises past the plot's top edge, over the panel padding above it, so nothing above the figure may clip it |
 | 16px, the size the chips give the same words | Full screen is where one word is found in the crowd, so labels are read one after another, often letter by letter. The zoom spreads the points and never enlarges text. The cost of a large label falls as the zoom rises: fully zoomed on a phone the points stand 10mm apart (`FIG-8`), so a label covers one or two |
-| On whichever side of the pointer it fits, else centred inside the figure (`FIG-9`) | A label is as wide as its word, and the widest is 188px — over half the 296px a 320px screen leaves the figure. So no fixed share of the width can choose the side, and the label is measured before paint. It never wraps: near an edge, a hyphenated word would break at its hyphen and measure short |
+| On whichever side of the pointer it fits, else centred inside the figure (`FIG-9`) | A label is as wide as its word, and the widest is 188px. That is over half of the 296px that the figure has on a 320px screen. So no fixed share of the width can choose the side, and the label is measured before paint. It never wraps: near an edge, a hyphenated word would break at its hyphen and measure short |
 
 ### The figure full screen
 
@@ -1059,7 +1063,7 @@ WCAG 1.4.13 asks that it be dismissible and hoverable, and it is neither by defa
 | Detail | Why |
 | --- | --- |
 | A native `<dialog>`, not Fondue's `Dialog` | Fondue's full-screen size keeps a 1rem margin and is sized to `100vh`, which on an iPhone runs under Safari's toolbar. A modal `<dialog>` brings Escape, the inert page and the top layer with it |
-| The dialog is the full screen, and the browser's is asked for on top | iPhone Safari has no element fullscreen, so the dialog has to stand on its own (`FIG-1`). Where the browser has one, it also takes the browser's bars away |
+| The dialog is the full screen, and the browser's is asked for on top | iPhone Safari has no element fullscreen, so the dialog has to stand on its own (`FIG-1`). If the browser has one, it also takes the browser's bars away |
 | The browser's full screen is asked for on a `div` inside the dialog | A `<dialog>` cannot be the fullscreen element |
 | Leaving the browser's full screen closes the dialog (`FIG-7`) | Escape there belongs to the browser. It leaves the browser's full screen and never reaches the page, so without this it takes two presses |
 | In the page the figure takes no wheel and no finger (`FIG-6`) | They scroll the page. On a phone the figure is half the screen tall, and a figure that took the finger would trap a reader scrolling past it |
@@ -1072,7 +1076,7 @@ WCAG 1.4.13 asks that it be dismissible and hoverable, and it is neither by defa
 | A wheel with ctrl held zooms at `PINCH`, not at `WHEEL` (`FIG-10`) | It is a trackpad pinch. Chromium sends a pinch as wheels with ctrl held, and their deltaY sums to −100 ln(scale), as measured in headless Brave. At `PINCH` the figure then zooms by the fingers' own factor, as it does for Safari's gesture and for a pinch on glass. A mouse wheel turned with ctrl held is read at `PINCH` too, so it zooms faster than without ctrl |
 | `MAX_ZOOM` is 1,024 (`FIG-8`) | The first doubling at which the densest row fits its words 10mm apart on a phone. At 512, English and French cannot. English's bottom level holds about 21,000 words, and its closest pair would stand 7.1mm apart. French's would stand 9.0mm apart. A desktop never needs this much, and the extra costs it nothing |
 | 10mm is room for a large or a shaking fingertip | It is the closest pair that has to be pickable, not the typical one. A view of the densest row at full zoom holds two or three points, and a reader who needs less stops zooming sooner |
-| A word keeps its hashed offset unless that lands within 10mm of a word already in its row | The hashed offsets alone put about 200 to 1,000 pairs per language within 0.05px of each other on a phone at 1×, and only a zoom over 10,000× would pull the closest pair 10mm apart. The rule moves about 5–10% of the words, and about a sixth in English, whose 20 rows are the thinnest. Nearly all of the moves are in the bottom two rows, so the picture is still the one the hash draws |
+| A word keeps its hashed offset unless that lands within 10mm of a word already in its row | With the hashed offsets alone, about 200 to 1,000 pairs per language are within 0.05px of each other on a phone at 1×. Only a zoom over 10,000× would put the closest pair 10mm apart. The rule moves about 5–10% of the words, and about a sixth in English, whose 20 rows are the thinnest. Nearly all of the moves are in the bottom two rows, so the picture is still the one the hash draws |
 | 10mm is measured on a 254 by 183 plot, at 160px an inch | The least plot full screen leaves a phone: 320px wide in portrait, 340px tall in landscape. 160px an inch is Android's, and near every phone's. A larger plot only spreads the points further, so `FIG-8`'s test reads this one |
 | Rank labels between the band edges, full screen only | Zoomed inside one band, its edges are off screen and the row would be empty. The step is the finest round number whose rightmost pair stays 56px apart, since the square root crowds ranks to the right |
 | A row or band is named in the middle of what shows (`FIG-5`) | Zoomed past its middle, the middle is off screen. Wholly in view, it is named in its middle |
@@ -1094,7 +1098,7 @@ word up, which costs one to three calls to Google.
 | --- | --- |
 | A word covers no point, no other word and no move button | It hides nothing, so it needs no fill and its text sits on the bare ground. It is not hover content, so 1.4.13 does not apply. `moveBoxes` holds the buttons' boxes and has to move with `EDGE` |
 | `PLACE_CAP`: none in a view of more than 300 points | Past that, words hardly fit. English at 16× on a phone has 2,601 points in view and room for 13 words. The cap also keeps words off the figure at 1×, where the few that fit are outliers that would read as highlighted |
-| Placed `SETTLE` (150 ms) after the view stops, never during a gesture | Placing them on every frame cost 6–7 ms more a frame on a desktop and 8–15 ms on a CPU slowed 4×, which took the desktop past 16.7 ms in the densest views |
+| Placed `SETTLE` (150 ms) after the view stops, never during a gesture | Placing them on every frame cost 6–7 ms more a frame on a desktop, and 8–15 ms on a CPU slowed 4×. In the densest views, the desktop then took more than 16.7 ms a frame |
 | A pan moves them as one layer | One transform a frame. The frame costs what it costs without words |
 | A zoom hides them | Their places change with the zoom, and their text never scales |
 | The anchor first, then the commonest | A pan then keeps the same words in view |
@@ -1127,10 +1131,10 @@ a handler is a second pass. `ROUTE-7` is the rule.
 
 | Trap | Detail |
 | --- | --- |
-| A second decode in a handler | On a param still holding a literal `%` it throws a `URIError` nothing catches, and the route answers an empty 500 where it should answer 404 |
-| That 500 is Next's, not ours | Every dynamic param does it — `/api/bands/%`, `/api/band/%/%`, `/api/translate/%` — while `/api/suggest?q=%` answers 200 and the static `/%` answers 404 |
-| It never ships | Where the extra decode would leave a bare `%`, the edge answers 400 or 404 first |
-| No test sees any of it | `hostile-input.test.ts` and `routes.test.ts` call handlers directly with params already decoded, which is the right thing to test — `routes.test.ts`'s `%` param 500s under a second decode and 404s without one. Both guard the handler; neither guards what sits above it |
+| A second decode in a handler | On a param still holding a literal `%` it throws a `URIError` nothing catches, and the route answers an empty 500 when it should answer 404 |
+| That 500 is Next's, not ours | Every dynamic param does it: `/api/bands/%`, `/api/band/%/%`, `/api/translate/%`. But `/api/suggest?q=%` answers 200, and the static `/%` answers 404 |
+| It never ships | If the extra decode would leave a bare `%`, the edge answers 400 or 404 first |
+| No test sees any of it | `hostile-input.test.ts` and `routes.test.ts` call handlers directly, with params already decoded. That tests the handler: `routes.test.ts`'s `%` param answers 500 if the handler decodes again, and 404 if it does not. Neither file tests what Next and Vercel do before the handler runs |
 
 So settle a decode question against the deployed URL, never against `next start`.
 `pnpm decode:check` probes the Vercel column, and exits 1 naming any row that moved.
@@ -1139,29 +1143,28 @@ So settle a decode question against the deployed URL, never against `next start`
 | --- | --- |
 | It reads the rows out of `SPEC.md` | Reformatting the table breaks the check, which reports `parsed 0 rows` |
 | Post-deploy and weekly, in `deployed-decodes.yml` | The edge is Vercel's, so the column can move with no commit of ours to trigger on |
-| It takes a target | `pnpm decode:check http://localhost:3111` flags the `%` and `%2577ater` rows — the check discriminating between the two columns, not failing |
+| It takes a target | `pnpm decode:check http://localhost:3111` flags the `%` and `%2577ater` rows, because the two columns differ there. That is expected |
 
 ## Response headers
 
 `next.config.mjs` sends the same set on every path. `poweredByHeader: false` drops the
 framework name; Vercel adds HSTS on its own, so we do not.
 
-`HEAD-1` names the five. Two are worth knowing the reason for: `X-Frame-Options` says what
-`frame-ancestors` already says, for browsers that do not read it, and `Permissions-Policy`
+`HEAD-1` names the five. Two are worth knowing the reason for: `X-Frame-Options` repeats
+`frame-ancestors`, for browsers that do not read that directive. `Permissions-Policy`
 turns off camera, microphone, geolocation and payment because the page asks for none of
 them.
 
-**The policy is `'self'` and nothing else.** Everything the page loads is same-origin —
-no CDN, no webfont host, no analytics. That is what makes a tight CSP possible, and it is
-also the thing to remember: a Google Font link, a CDN script or an outbound beacon is
-blocked, and blocked quietly. Add the host to the matching directive in the same change,
-or the resource simply never arrives.
+**The policy is `'self'` and nothing else**, because everything the page loads comes from our own site. It
+uses no CDN, no webfont host and no analytics. So the browser blocks a Google Font link, a CDN script or a
+beacon to another site, and the page shows no error. If you add such a resource, add its host to the
+matching directive in the same change.
 
 | Concession | Why |
 | --- | --- |
 | `script-src 'unsafe-inline'` | Next streams the RSC payload through inline `<script>` tags. Nonces would need middleware, which is a larger surface than this buys on a page with no HTML sink |
 | `style-src 'unsafe-inline'` | Fondue, the `style={{…}}` props and the stylesheets `inlineCss` puts in the HTML |
-| Dev only: `'unsafe-eval'`, `connect-src ws:` | HMR evals and opens a socket back. Keyed off `NODE_ENV`, so production runs the stricter policy — check a CSP change against a production build, not just `pnpm dev` |
+| Dev only: `'unsafe-eval'`, `connect-src ws:` | HMR evals and opens a socket back. `NODE_ENV` decides, so production has the stricter policy. Check a CSP change against a production build, and not only against `pnpm dev` |
 
 The theme cookie takes `; secure` only over https. Unconditional would break a dev server
 reached over plain http on the LAN, where the browser drops a Secure cookie and the theme
@@ -1224,8 +1227,8 @@ start returning 500s.
 | Command | Safe while `pnpm dev` is up |
 | --- | --- |
 | `pnpm test`, `pnpm typecheck` | Yes |
-| `pnpm --filter @wordbands/web build:check` | Yes — builds into `.next-build` |
-| `pnpm build`, `next build` | No — stop the dev server first |
+| `pnpm --filter @wordbands/web build:check` | Yes. It builds into `.next-build` |
+| `pnpm build`, `next build` | No. Stop the dev server first |
 
 `.githooks/pre-push` runs `pnpm spec:check`, `pnpm ignores:check`, the lint, the typecheck and the
 suite before a push. It does not build, because a build would corrupt a running dev server.
@@ -1235,8 +1238,8 @@ The hook is opt-in, so `pr.yml` also runs on pushes to `main`. There it reports 
 and on a PR it reports before the merge. A direct push to `main` bypasses branch protection with a
 warning, because the required `check` has not run on that commit yet.
 
-Two test files are nets rather than cases, and are worth extending rather than working
-around:
+Two test files check a whole class of input rather than single cases. Extend them, and do not work
+around them:
 
 | File | Holds |
 | --- | --- |
@@ -1246,7 +1249,7 @@ around:
 `build:check` leaves one tracked file dirty: Next rewrites `next-env.d.ts` to import
 `./.next-build/types/routes.d.ts`. Check it out again afterwards, or the committed file
 points at a directory only that command builds. The `.next/dev/` form, the one including
-`root-params.d.ts`, is the committed one — do not revert that.
+`root-params.d.ts`, is the committed one. Do not revert that.
 
 ## Confirming a deploy carried a change
 
@@ -1286,20 +1289,20 @@ few seconds. It opens the page in a headless browser and runs its steps in the o
 
 `.github/dependabot.yml` watches npm and the workflows' actions, weekly. It groups minor
 and patch updates, and leaves every major a PR of its own. Each action is pinned to a
-commit with its version beside it, `@<sha> # v4.4.0`, and a new `uses:` line takes the same
-form, or Dependabot cannot tell which release it holds. Two things about the npm entry are
-load-bearing.
+commit with its version beside it: `@<sha> # v4.4.0`. Write a new `uses:` line the same way, or
+Dependabot cannot tell which release it holds. Keep two things about the npm
+entry as they are.
 
 | Detail | Why |
 | --- | --- |
-| One directory, and it is the root | pnpm workspace: the lockfile is at the root, and an update from there rewrites `apps/web/package.json` and `pnpm-lock.yaml` together. Listing `/apps/web` as a second directory opens a duplicate PR per dependency that edits the manifest alone — there is no lockfile in that directory — and every one fails `pnpm install --frozen-lockfile`, in CI and on Vercel alike |
+| One directory, and it is the root | In a pnpm workspace the lockfile is at the root, and an update from there rewrites `apps/web/package.json` and `pnpm-lock.yaml` together. Listing `/apps/web` as a second directory opens a second PR per dependency. That PR edits only the manifest, because that directory has no lockfile. So it fails `pnpm install --frozen-lockfile`, in CI and on Vercel |
 | The limit is per directory | `open-pull-requests-limit: 8`, counted per directory rather than across the config |
 
 Some majors are ignored, because a peer range in a package we do not control forbids them.
 
 Nothing else would say when an ignore can go. So each entry states its reason as a
 `# blocked-by:` line, and `pnpm ignores:check` compares that claim with `pnpm-lock.yaml`. It fails
-when a blocker stops peering the way the entry says, which is when the major may be takeable. It
+when a blocker stops peering the way the entry says, which is when we may be able to take the major. It
 runs in `pr.yml` and the pre-push hook.
 
 It reads only the installed lockfile, on purpose. An upstream release we have not taken cannot
@@ -1310,7 +1313,7 @@ Some peer ranges are accepted rather than matched, under `peerDependencyRules` i
 
 | Accepted | Over | Why it is safe |
 | --- | --- | --- |
-| React 19 for `@frontify/fondue`, `fondue-components` and `fondue-icons` | `^18` | `@frontify/fondue/components` and `/icons` are all we import, and they only re-export the other two. What we use of those — `Select`, `Tooltip`, `ThemeProvider`, `SegmentedControl`, `LoadingCircle`, `TextInput` and the icons — renders under React 19, in the suite and on the deployed page |
+| React 19 for `@frontify/fondue`, `fondue-components` and `fondue-icons` | `^18` | `@frontify/fondue/components` and `/icons` are all we import, and they only re-export the other two. We use `Select`, `Tooltip`, `ThemeProvider`, `SegmentedControl`, `LoadingCircle`, `TextInput` and the icons. They all render under React 19, in the suite and on the deployed page |
 | React 19 for `fondue-charts`, `fondue-rte`, `react-datepicker`, `react-onclickoutside` and `react-popper` | `^18`, or ranges that end at 18 | Nothing we import loads them. They belong to fondue's main entry and its rich-text editor |
 | slate 0.102 for `slate-hyperscript` | `>=0.114.3` | Both belong to fondue's rich-text editor, which nothing we import loads |
 
@@ -1336,7 +1339,7 @@ Dependabot moves neither version.
 | Version | Set in | Read by |
 | --- | --- | --- |
 | Node | `.node-version`, a major alone | The workflows, through `node-version-file`. Vercel reads no version file, so `apps/web/package.json` repeats the major as `engines.node`, and `node-version.test.ts` fails when the two differ. pnpm warns on a machine running another major, and installs anyway |
-| pnpm | `packageManager` in the root `package.json` | `pnpm/action-setup`, in `pr.yml`. pnpm also writes its own version, with each platform binary's integrity, into the first of `pnpm-lock.yaml`'s two YAML documents, so a bump of `packageManager` changes the lockfile too. On a machine with no cache, the first install checks every locked package against npm's registry, about 1,000 requests in a few seconds |
+| pnpm | `packageManager` in the root `package.json` | `pnpm/action-setup`, in `pr.yml`. pnpm also writes its own version into the first of `pnpm-lock.yaml`'s two YAML documents, with a checksum for each platform. So a bump of `packageManager` changes the lockfile too. On a machine with no cache, the first install checks every locked package against npm's registry, about 1,000 requests in a few seconds |
 
 `pnpm versions:check` compares both pins' majors with upstream: Node with its newest LTS
 line, and pnpm with its latest release. It also asks GitHub's advisory database about the
@@ -1384,5 +1387,5 @@ on its own, but it clones a monorepo of over 2GB for a few markdown files and pi
 | Symlinks are not directories | `readdir` reports a symlink as a symlink, so the script would silently stop covering a skill that got symlinked. It only ever sees real directories |
 | Rate limit | The script makes one GitHub API call per upstream. Without a token a local run can fail on someone else's spending; `GITHUB_TOKEN` raises the budget |
 | One job | It runs only our own script, which fetches upstream files as text and runs none of them. So the job that fetches can also push. Running third-party code there, such as an installer from npm, would put it next to a token that can write |
-| Required check | A branch pushed with `github.token` fires no `pull_request` event, so `pr.yml` never runs on the PR. The workflow dispatches `pr.yml` on the branch, and the run shows in the Actions tab. GitHub counts a workflow job's check toward a required one only when a `push`, `pull_request`, `pull_request_review`, `pull_request_target`, `deployment` or `deployment_status` event started its run, so the dispatched `check` neither counts nor shows on the PR. Closing and reopening the PR by hand starts a run that counts |
+| Required check | A branch pushed with `github.token` fires no `pull_request` event, so `pr.yml` never runs on the PR. The workflow dispatches `pr.yml` on the branch, and the run shows in the Actions tab. GitHub counts a job toward a required check only for runs that some events start: `push`, `pull_request`, `pull_request_review`, `pull_request_target`, `deployment` and `deployment_status`. A dispatch is not one of them, so this `check` neither counts nor shows on the PR. Closing and reopening the PR by hand starts a run that counts |
 | Scheduled runs stop | GitHub disables a cron workflow after 60 days of repo inactivity. `workflow_dispatch` restarts it |
