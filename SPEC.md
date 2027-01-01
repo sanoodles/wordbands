@@ -179,7 +179,7 @@ The "dictionary gate" is rank 25,000. Different filters apply on each side of it
 | FILTER-21 | In those four languages, a preposition, a conjunction, an adverb or a numeral keeps its own entry. Wiktionary decides which words those are |
 | FILTER-22 | The build has a list of forms that the other rules file wrongly. Each of them counts for the word that nearly every use means, or keeps its own entry. French `soit` counts for `être`, and German `wegen` is not a form of `Weg` |
 | FILTER-23 | In German, the lemma list gives an entry to some words that Wiktionary files only as forms. Such a word merges into its base word, so `gesagt` counts for `sagen`. It keeps its entry if Wiktionary gives two base words of similar frequency, or if it is also a name |
-| FILTER-24 | In Spanish, nearly every common form opens the base word that people gave it in a treebank. The test holds the floor, and the differences that are accepted |
+| FILTER-24 | In English, Spanish, French, German and Portuguese, nearly every common form opens the base word that people gave it in a treebank. Pronouns and articles are not checked |
 
 ## FORM — looking a word up by an inflected form
 

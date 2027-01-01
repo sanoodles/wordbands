@@ -261,22 +261,16 @@ show that French `nous` had gone to `le`.
 
 ### Lemma accuracy
 
-`lemma-accuracy.test.ts` looks up common Spanish forms and compares the entry that opens with the
-treebank's lemma (`FILTER-24`). `pnpm lemmas:report` prints the scores and the wrong forms.
+`lemma-accuracy.test.ts` opens the most common forms of a language and compares each entry with the
+treebank's lemma (`FILTER-24`). `pnpm lemmas:report` prints the differences.
 
-| To read it | Detail |
+| Detail | Why |
 | --- | --- |
-| Use it as a trend | The treebank has conventions of its own, and a form that belongs to several words is left out. So the score is not the share of lookups that are right |
-| Read the wrong forms before the score | Each one is an error to fix or a difference to accept. Accepting an error hides it |
-| Compare the two scores without accepted differences | One is for the forms that the report names, and one for those held back. If only the first rises, a fix helped the named forms and not the language |
-| The floors miss the loss of a single form | `FILTER-22` has its own test for the exceptions that matter most |
-| It runs only when the defining levels match the list | After a rebuild, emit them first, as for every other test that reads a list |
-| The held-back forms are not fully independent | The merge rules and some exceptions were chosen with the same treebank, before any form was held back |
-
-The reference is committed, so CI can compute the score. Run `build:lemma-reference` again only for a
-new treebank release. The treebanks for English, French, German and Portuguese are under CC BY-SA 4.0,
-so the same can be done there. The Italian one that was scored, ISDT, is under CC BY-NC-SA 3.0, so its
-extract does not belong in this public repo (read on 2027-01-01).
+| It is a guard against a loss, and not a score to raise | Many differences are conventions, or a form with an entry beside its base word. Fixing those by hand adds an exception for each, in every language |
+| Add an exception only if a common form opens an unrelated word | Spanish `nos` opened `no` |
+| Pronouns and articles are left out | Treebanks file them by conventions of their own. So the test would not notice a case like `nos` |
+| Italian is missing | The treebank that was scored, ISDT, is under CC BY-NC-SA 3.0, which does not fit a public repo (read on 2027-01-01) |
+| Latin is missing | Nobody has looked for a treebank whose license fits |
 
 ### German forms that the list heads
 
