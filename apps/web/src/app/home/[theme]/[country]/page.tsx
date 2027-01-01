@@ -34,7 +34,8 @@ export async function generateMetadata({
 
 // Shared with the footer, which is outside <main> so that it is a landmark of its own. The page
 // may be wide, because the word chips and the figure use the width. The prose has its own
-// limits.
+// limits. On a phone it is 12px and no less, or a panel's border would touch the edge of the
+// screen. `BandBrowser` cancels it there, so change both together.
 const GUTTER = "tw-mx-auto tw-max-w-[1760px] tw-px-3 min-[700px]:tw-px-6 min-[900px]:tw-px-10";
 
 export default async function Home({

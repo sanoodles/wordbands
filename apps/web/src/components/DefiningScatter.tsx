@@ -57,8 +57,9 @@ const PAD = { top: 10, right: 12, bottom: 40, left: 38 };
 /** Point radius, and the hit radius around the pointer, in CSS pixels. */
 const DOT = 1.6;
 /**
- * The opacity of the points, per theme. They are below the 3:1 of WCAG 1.4.11, because at full
- * opacity the dense rows turn solid. `p3-states.mjs` holds a copy, so change both together.
+ * The opacity of the points and the band edges, per theme. The points pass the 3:1 of WCAG
+ * 1.4.11. They are no darker, because at full opacity the dense rows turn solid.
+ * `p3-states.mjs` holds a copy, so change both together.
  */
 const ALPHA = {
   point: { dark: 0.5, light: 0.72 },
@@ -100,7 +101,10 @@ const STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
 /** How much of a clipped row or stripe has to show to carry its name. */
 const NAME_ROOM = { row: 16, band: 28 };
 // @spec FIG-13
-/** The most points a view may hold and still have their words placed beside them. */
+/**
+ * The most points a view may hold and still have their words placed beside them. Past this, only
+ * the words far from any other would fit, and they would look highlighted.
+ */
 export const PLACE_CAP = 300;
 /** How far a word sits off its own point, and the least room it leaves around anything else. */
 const WORD = { gap: 4, clear: 2 };
@@ -630,7 +634,10 @@ const TOOL =
   "aria-disabled:tw-cursor-not-allowed aria-disabled:tw-opacity-40 " +
   "aria-disabled:hover:tw-border-line-subtle aria-disabled:hover:tw-text-secondary";
 
-/** An icon button named by `label`, which also shows beside the icon where `wide` has room. */
+/**
+ * An icon button named by `label`, which also shows beside the icon where `wide` has room. It has
+ * no tooltip, because one would open under the full-screen dialog.
+ */
 function Tool({
   label,
   wide = false,
@@ -884,7 +891,8 @@ function Chart({
     ctx.globalAlpha = 1;
     if (anchorAt) {
       const [ax, ay] = anchorAt;
-      // The edge is what finds the accent: ink on the light ground, the ground itself in dark.
+      // The edge separates the accent from what is around it. The accent is pale on the light
+      // ground, so there the edge is ink. In dark it erases the points under it.
       const edge = (width: number) => {
         if (dark) ctx.globalCompositeOperation = "destination-out";
         ctx.strokeStyle = ink;
@@ -1498,6 +1506,7 @@ export default function DefiningScatter({
 
   return (
     <>
+      {/* No heading: the visible caption already names the figure. */}
       <figure className="tw-m-0">
         <Chart
           {...chart}

@@ -18,7 +18,10 @@ const GAP = 8; // tw-gap-2, in px — the space between chips, horizontally and 
 // rows meet — and a row's footprint stops fitting inside one `stride`.
 const RING = 4;
 const OVERSCAN = 4; // extra rows kept mounted above and below the viewport
-const SELECT_DEBOUNCE = 700; // ms to settle on a chip before keyboard nav looks it up. @spec CALL-3
+// ms to settle on a chip before keyboard nav looks it up. Each lookup can call Google, and the
+// firewall allows 100 translations a minute, which one person at this pace cannot reach.
+// @spec CALL-3
+const SELECT_DEBOUNCE = 700;
 
 // Half height on a phone, where a 30rem cloud buries the card above it. The
 // virtualizer follows via its ResizeObserver, so fewer rows simply render.

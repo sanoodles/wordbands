@@ -47,7 +47,8 @@
   --cue-line: var(--color-neutral-75);
 }
 
-/* The focus ring takes the same line, Fondue's own rings included (1.4.11, 2.4.13).
+/* The focus ring takes the same line, Fondue's own rings included (1.4.11, 2.4.13). All of
+   them read this token, so no rule of Fondue's has to be overridden.
    On the provider's element as well as :root, since that is where Fondue sets it. */
 :root,
 .fondue-theme-provider {

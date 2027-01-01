@@ -694,6 +694,7 @@ export default function Workspace({
 
   // Study `to`, translating back into the language just left. Both languages move with
   // the word, so no render shows a word beside the wrong pair. No word lands on an empty field.
+  // The field does not take focus, because on a phone the keyboard would cover the card.
   const study = async (to: SourceLang, from: TargetLang, word: string) => {
     setSource(to);
     setTarget(from);

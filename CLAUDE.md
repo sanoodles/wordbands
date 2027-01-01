@@ -588,43 +588,29 @@ The misses are mostly what no dictionary headwords: clitic verb forms (`chantaje
 
 ## Width on a phone
 
-`GUTTER` in `page.tsx` is the page's side padding: 12px on a phone, 24 from 700px and 40 from 900px. The
-vertical padding beside it changes at the same widths. Do not go below 12px, because at zero the
-panels' rounded border would sit on the edge of the screen.
+`GUTTER` in `page.tsx` is the page's side padding. `BandBrowser` cancels it on a phone with a negative
+margin, so that the word list runs from edge to edge. **The two values have to be equal**, or the list
+hangs off the screen.
 
-The band browser is the one exception. It carries `-tw-mx-3` below 700px and drops its
-side borders and radius, so it runs edge to edge while the heading above it keeps the
-gutter. **The negative margin has to equal the
-phone gutter**, which is in another file. Change both together, or the panel hangs off the screen.
-
-Only the band browser gets this, because only it can use the width. Two alternatives were rejected:
+Only the word list does this, because only it can use the width. Two alternatives were rejected:
 
 | Instead | Why not |
 | --- | --- |
 | Less padding on the chips | A row is bounded by whole chips, and 8px off each one rarely fits another |
 | An 8px gutter | The view toggle and the section heading then sit against the screen edge |
 
-The hero panels stay inset. They hold a row or two each and gain nothing from the width. The
-contrast also marks the browser as the page's own surface.
-
 ## Credits
 
 `CREDIT-1` to `CREDIT-7` are the rules. `CorpusCredit` in `Workspace.tsx` renders the
-credits, and `LatinCredit` renders Latin's. The footer holds only the feedback link.
+credits, and `LatinCredit` renders Latin's.
 
 | Detail | Why |
 | --- | --- |
-| The Sources line, not the footer | It already changes with the source language: each language credits its own Wiktionary. The footer is the same in all six |
 | Wiktionary is credited with its license | The levels are computed from its definitions, and its text is CC BY-SA 4.0. Whether a computed level reuses that text is a legal question. The credit answers it either way |
-| The method's works are cited, not only its data | The method is theirs: the dictionary read as a graph, its peel into k-cores, and the term "defining vocabulary" |
-| The Wiktionary is named after the source language | The pipeline reads each language's own edition: `enwiktionary`, `ptwiktionary`, `itwiktionary`, `frwiktionary`, `eswiktionary` and `dewiktionary`. A language built from another edition needs its credit changed |
-| The credits read at grade 12, and that is fine | WCAG 3.1.5 measures a text **after removing proper names and titles**. The credits are mostly those: the citations, the licenses and "Common European Framework of Reference for Languages". Without them, the credits read at 7.6 and 8.0, which is inside the criterion's lower-secondary band. `readability.py` prints both columns, and `bare` is the one to read |
-| The unusual words are defined under the credits | `Glossary`, a folded list (3.1.3). Folded because it answers a question most readers never ask; under the credits because that is the block the terms come from |
-| Every credit opens in this tab | The whole scenario rides in the query string, so Back restores the word, view and band the reader left. A new tab would add nothing to that, and each of the 6 to 12 links would need a warning (3.2.5) |
+| The Wiktionary is named after the source language | The defining-vocabulary repo reads each language's own edition. A language built from another edition needs its credit changed |
+| SUBTLEX is named without a link | wordfreq's terms give an address for it, which answers 404 |
 | Ogden's *Basic English* is not cited | The README of the defining-vocabulary repo compares against it. Nothing in the method comes from it |
-| Every language credits the Leipzig Corpora | Every language's `casingFile` is a Leipzig sentences file. Display casing and the name filter both read it, and its downloads are CC BY |
-| wordfreq is credited as its terms ask (`CREDIT-6`) | Every ranking uses it, and its data is under CC BY-SA 4.0. Its terms ask for three things: name the SUBTLEX authors, say that SUBTLEX is freely available, and link Google Books Ngram. The SUBTLEX address in those terms answers 404, so SUBTLEX is named without a link. The license is written out in full, because the page expands its abbreviation only later, in the Wiktionary credit |
-| Wiktionary's translations credit both editions (`CREDIT-5`) | They are Wiktionary's text, shown as written. The credit for the defining levels already links the source edition and the license. So this credit names the source edition without a second link, which would be a second tab stop for one source. For a pair with English, the sentence says that the editions are used if Google has nothing |
+| The credits read at grade 12, and that is fine | WCAG 3.1.5 measures a text **after removing proper names and titles**, and the credits are mostly those. Without them, the credits read at a lower-secondary level, which is what the criterion asks for. `readability.py` prints both columns, and `bare` is the one to read |
 
 ## What the page says to a machine
 
@@ -632,79 +618,46 @@ The accessibility tree is what a screen reader gets, and the source does not sho
 of the markup, and the browser computes each name. To settle a question about the tree, print it from a
 running browser.
 
-Two rules hold for the whole page:
+The comments in each component say why its markup is as it is. These rules hold for the whole page:
 
 | Rule | Detail |
 | --- | --- |
-| **One string, one place** | The same text is not written twice, once to be seen and once to be heard |
-| **A name has to work in browse mode** | There, nothing has focus and no tooltip is open. So a detail goes in the name, and not in a tooltip's `aria-describedby`, which exists only while the tooltip is open |
-
-| Where | Rule |
-| --- | --- |
-| `CefrBadge` | `aria-describedby` is always ours, never Radix's, because the name already says what its tooltip says. In the search field the description points at the `invisible` copy of the value. Chrome reads it although it is hidden, because the description names that element directly |
-| `SwapButton` | Same trade: disabled, the reason why is in the name, not only in the tooltip |
-| A clickable alternative | Its name is the word and nothing else, so the line still reads as the translation. A description says what a click does. A screen reader announces it on focus and not while reading. One element holds that sentence for every term on the card. Each badged term has two tab stops, the word and its level, because the badge needs focus to show its rank |
-| The card's links, and the etymology link | Each is named by the word it opens, after the visible text, so speech input still reaches it (2.5.3): "Google Translate: Wasser in English", "Wiktionary entry for siesta" and "Etymology of Wasser". The first two end the line they name, so reading the line ends with its source. They are the page's only links that open a new tab. A **description** says so, on focus. One element holds it for all of them: `NewTabHelp`, which `Workspace` renders, because the etymology link is outside the card |
-| Abbreviations in the credits | Expanded in the sentence, never in a `title`. Chrome puts an `<abbr title>` in no name at all, and neither touch nor the keyboard can reach it (3.1.4) |
-| `WordSearchBox` | Named by its section heading (`labelledBy`), not by a second copy of the same string |
-| The figure | It has no heading, on purpose. It is a `<figure>` with a visible `<figcaption>`, which already names it. Its canvas has `role="img"` and a long description. A heading would be a second name for the same thing |
-| The figure full screen | A modal `<dialog>` named by its visible heading and described by the hint under the plot, so the way to zoom is read as it opens. Each icon button is named by its own text, visually hidden under 900px |
-| Section headings | Visible, and every one of them is also the name of the section it opens. Nothing is hidden for assistive tech alone, so a heading cannot drift from the name it gives |
-| `WordCard` | Named by its own heading, "Meaning of <word>", or "Meaning" before any word. The name holds the word, because the live region under it would otherwise announce a translation without saying of what. The heading is visible, because it makes the card's first row level with the panel beside it. If the card shows the level, the level is beside the heading and not inside it, because it belongs to the word |
-| Search help | `aria-hidden`, so it is read once as the field's description. A hidden element still contributes its text when `aria-describedby` names it directly |
-| Redirect line | `role="status"`, and the element is **always** in the DOM, empty or not. A live region inserted in the same commit as its text is announced by some readers and not others. Polite, not an alert: the word was found, and the card beside it is about to be read anyway |
-| The two language selects | The heading above each is its visible label: "Language" and "Meaning of <word>". The card is there before any word, so the target can be picked first. What the trigger shows is the ISO code, which is the value, not the name. The source one also carries `lang-help` as its description, the advice 3.2.2 wants before the pick |
-| Prose | A language is named in English (`englishName`) inside an English sentence. `SOURCE_LANG_META.name` is the endonym, which is the picker's job |
-| `lang` | On the foreign word, never on the box around it (3.1.2). A listbox's own name is English, so `lang` there marks "Words in A1 · Beginner" and "Word suggestions" as German too. So it is on each option instead. `CefrBadge` carries `lang="en"`, because its name is English prose inside a translation's `lang` span |
+| **One string, one place** | The same text is not written twice, once to be seen and once to be heard. A section is named by its visible heading, and a control by the heading above it |
+| **A name has to work in browse mode** | There, nothing has focus and no tooltip is open. So a detail goes in the name, and not in a tooltip, which describes its trigger only while it is open |
+| What a click does goes in a description | A screen reader says it on focus, and not while it reads the line. One `aria-hidden` element holds the text for every control that needs it, so it is not also read on its own |
+| A control that cannot be used now is `aria-disabled`, not `disabled` | A `disabled` button loses focus to the body, and its reason cannot be reached |
+| A live region is always in the DOM, even empty | Some screen readers ignore one that appears together with its text |
+| `lang` goes on the foreign word, never on the box around it (3.1.2) | The name of the box is English |
+| An English sentence names a language in English | `englishName` gives that name. `SOURCE_LANG_META` holds the language's own name, for the picker |
+| An abbreviation is expanded in the sentence (3.1.4) | Chrome puts the title of an `<abbr>` in no name at all, and neither touch nor the keyboard can reach it |
 
 ### The lint rule, and what it cannot see
 
-oxlint runs `jsx-a11y`'s rules over `src`, configured by `apps/web/.oxlintrc.json`.
-`pnpm --filter @wordbands/web lint` runs it, and so do the pre-push hook and `pr.yml`,
-alongside the typecheck.
+oxlint runs `jsx-a11y`'s rules over `src`. `apps/web/.oxlintrc.json` lists them, with the reasons.
+`pnpm --filter @wordbands/web lint` runs it.
 
-| Choice | Why |
-| --- | --- |
-| `recommended`, not `strict` | `strict` forbids some patterns that this app uses on purpose. One is `<ul role="listbox">` with `<li role="option">`, which is how the APG writes the ARIA combobox |
-| `recommended` is listed rule by rule, with its options | oxlint has no preset to inherit them from. The list is `eslint-plugin-jsx-a11y`'s `recommended` set |
-| Two rules added on top | `control-has-associated-label` and `anchor-ambiguous-text`, both off in `recommended` and both on the subject of every control saying something |
-| `control-has-associated-label` empties `ignoreElements` and `ignoreRoles` | oxlint's defaults skip `<input>` and some roles, so an unlabelled input would pass |
-| No category is on | Only the accessibility rules run. `correctness` would add checks of another kind |
-| Unused disables are errors | `reportUnusedDisableDirectives`, under `options`. An exemption that outlives its reason is a finding of its own |
-| `<abbr>` needs a `title` | `src/app/abbr-title.test.ts`, because no rule covers it. Nothing uses `<abbr>`, so it guards rather than checks |
-
-| Known cost | Detail |
-| --- | --- |
-| oxlint's ARIA tables are newer than the plugin's | It does not know `doc-pagefooter`, and it refuses `aria-label` on `caption` and `code`. Nothing here uses those roles |
-
-Each place that disables a rule inline gives the reason above it, in the
-`eslint-disable-next-line` spelling, which oxlint reads as its own. Most of those places work
+Each place that disables a rule gives the reason above it. Most of those places work
 around two blind spots of these rules: a composite using **roving tabindex** looks unfocusable to
 `interactive-supports-focus`, because the tabindex is on the children; and an ARIA
 combobox's options look inert to `click-events-have-key-events`, because the keys are on
 the input.
 
+oxlint's ARIA tables are newer than the plugin's. It does not know `doc-pagefooter`, and it refuses
+`aria-label` on `caption` and `code`. Nothing here uses those roles.
+
 ### The transcript
 
-`scripts/a11y-transcript.txt` is the deployed page written down as what a screen reader would say:
-the outline, the tab order, the two composite widgets under their arrow keys, and how the
-translation reads against how it copies. It reads three scenarios:
-
-| Scenario | Reads |
-| --- | --- |
-| The first, `?word=Wasser` | The page on a direct hit |
-| `FORM_SCENARIO`, `?word=jede` | The redirect line, which a direct hit never renders. It reaches its base word through the step past a dropped lemma, which could break without anyone noticing |
-| `PAIR_SCENARIO`, `?source=es&word=siesta&target=de` | The card with two sources' lines. Google's line is stubbed per word, and Wiktionary's comes from committed data |
+`scripts/a11y-transcript.txt` is the deployed page written down as what a screen reader would say.
+The comments in `scripts/check-a11y-transcript.mjs` say which pages it reads, and why it reads them so.
 
 | Command | Does |
 | --- | --- |
 | `pnpm a11y:check [url]` | Transcribe the page and diff it against the file. Exits 1 on any difference |
 | `pnpm a11y:update [url]` | Rewrite the file |
 
-Both commands take a URL. Against a running `pnpm dev`, `pnpm a11y:check http://localhost:3000` should read
-the same as production, so you can check a change before you push it. Unlike with `decode:check`, nothing
-here depends on Vercel's servers. The command is not in the pre-push hook, because it needs a browser and
-a server, and its forty seconds would double the hook's time.
+Against a running `pnpm dev`, `pnpm a11y:check http://localhost:3000` should read
+the same as production, so you can check a change before you push it. The command is not in the pre-push
+hook, because it needs a browser and a server, and would double the hook's time.
 
 It **asserts nothing**. It only reports what changed. These are the three layers of checks:
 
@@ -714,100 +667,71 @@ It **asserts nothing**. It only reports what changed. These are the three layers
 | The suite | One component, in jsdom | A named fact someone thought to assert |
 | The transcript | The whole deployed page | Any change in what a screen reader says, even one that no test covers |
 
-| Detail | Why |
-| --- | --- |
-| It runs against the deployed page | Fondue builds part of the markup and CSS decides what is in the tree at all. jsdom has neither |
-| `/api/translate` is stubbed | Google can reword a translation any afternoon, and the subject here is our markup, not today's dictionary |
-| Each section that presses a key reloads first | An arrow key in the cloud starts a lookup 700ms later, and the lookup opens that word's band. Without the reload, that would happen during the next section, and undo the tab that the section had just picked |
-| Every wait is keyed on the page, never on a number of seconds | A tab takes focus in its key handler and its `aria-selected` a render later, and its panel is a fetch after that. Reading straight away catches it selected on some runs and not others |
-| Post-deploy and weekly, not on a PR | It reads a deployed page, and a preview sits behind Deployment Protection, which answers a 302 to a Vercel login |
-| Names and descriptions come from Chrome; **roles and states do not** | Chrome computes a name, and half the markup is Fondue's, so the source cannot give it. The source does give the role. Chrome renames roles between versions (`img` became `image`), so Chrome's roles would change the transcript with each version |
-| The browser's locale is pinned to `en-US` | The page formats ranks and counts with `toLocaleString()`. Unpinned, the same page reads `rank 18,422` on one machine and `18 422` on another |
-| The tab walk steps back from `#main` before it starts | The page opens with the field focused. Chrome keeps that position even after a blur, so Tab would start after the field and miss the six stops before it. `#main` is where a click on empty space lands, because it covers the whole page. Only the skip link comes before it. So one Shift+Tab from `#main` reaches the top of the page |
-| Next's dev-tools overlay is skipped in the tab walk | `next dev` serves it as a focusable custom element (`nextjs-portal`) that production never has. Without skipping it a local run differs from the deployed page by one stop, which is the whole local workflow gone. Skipped rather than stopped on, and it does not consume a stop number |
-| The desktop shape is asserted before transcribing | Below 700px the band tabs are a dropdown. A window that came up the wrong size would otherwise arrive as a pile of unexplained differences rather than as the environment being wrong |
-
 It catches **change, not badness**. An intended change makes it fail too. Then run it with
 `--update`, and review the diff. That reading is the whole check.
 
 ### Where Fondue has to be corrected
 
-All are internals. Most are matched by structure, because the CSS module's class is a build hash.
-`.fondue-theme-provider` is a literal class, so it can be named.
+All of these depend on Fondue's internals, so read this list when Fondue is upgraded. Most are matched by
+structure, because the CSS module's class is a build hash.
 
-| Component | What it does | What we do |
+| Component | What it does | Corrected in |
 | --- | --- | --- |
-| `SegmentedControl.Item` | Stacks an active and an inactive copy of the label to reserve the bold width, hiding neither | Pass `aria-label`. Item's types lack it, so it goes in through a spread. Without it the name reads "CEFRCEFR" |
-| `TextInput.Root` | Paints the placeholder into a sibling div and leaves the native one transparent | A layout effect marks that div `aria-hidden`, or its text is read as loose content inside the search landmark |
-| `TextInput.Root` | Draws its border at half alpha, 1.77:1 on the light panel | Solid `--color-neutral-60` in `globals.css`, 3.61:1 light and 5.23:1 dark from one value |
-| `TextInput.Root` | Writes `aria-invalid` from its own `status` **after** spreading our props, so ours is silently overridden and the field reads `false` beside its error | `status="error"`, which is the only way in. It brings a warning icon, left grey rather than red by the border override above |
-| `Select` options | Marks the option under the keyboard by fill alone, 1.14:1 in light | Outline it in `globals.css`. **`data-highlighted` is on every option**, downshift-style, so the selector needs `="true"` or the whole menu is outlined |
-| `Select` options | Calls the row's click handler on `touchstart`, so a finger that lands to scroll the menu picks the row under it (`SELECT-1`) | Spread `PICK_ON_CLICK` from `components/select.ts` onto every `Select.Item`. It sets downshift's `preventDownshiftDefault` on that event, and a tap still picks through its own click. It runs first because Radix's `Slot` calls the child's handler before the slot's. Fondue finds its items by element type, so a wrapper around `Select.Item` is no way in. Fondue's source calls its handler a workaround for a click that touch devices do not fire. Chromium fires it, and so does an iPhone, checked by hand. A report of a tap that picks nothing starts here |
-| `Select` options | Closes the menu under the finger, so a second touch lands on what the menu covered (`SELECT-2`). At 390px the German row of the source select sits over the etymology link, and the word chips lie under other menus | `PICK_ON_CLICK` also drops clicks outside the menu for `QUIET_MS` after a finger lifts off a row. It is armed on `touchend` and not on the pick, so it holds wherever the menu closes before the click. It exempts the row's own `ul` rather than `[role="option"]`, because the word chips are options too. A drag arms it as well, so a tap on the trigger straight after a drag does nothing. In Chromium a single tap reached the link at no hold from 5 to 500 ms, and a second touch reached it 80 ms later |
-| `SegmentedControl.Root` | Ships its segments at 34px, under 2.5.5's 44 | `min-height: 46px` on the group, never on a segment. The group is a grid, and the segments share its row with **the indicator of the selected state**. If only a segment grew, the indicator would stay at 34 and no longer match it. 46 rather than 44 because the group's own 1px border sits outside the row |
-| `fondue-icons` | Declares no `sideEffects: false`, so Fondue's imports from its barrel keep all of its 400 or so icons in the page's JS, about 400KB raw | `optimizePackageImports` in `next.config.mjs` |
-| Its stylesheet | Ships one file for every component, about 400KB raw, and that file blocks the first paint | `src/app/fondue.css`, cut to about 100KB by walking Fondue's own imports from each component the app imports. A selector goes only if it names a class none of those modules holds, so a state a component reaches later keeps its rule. `fondue-css.test.ts` fails on a Fondue upgrade or a new import, and `build:fondue-css` is the fix. A Dependabot bump of Fondue needs that run too |
-| `Tooltip.Trigger` | Puts Radix's trigger on its child. While the tooltip is open, Radix adds the tooltip to the child's description, beside any description the child sets. The tooltip only repeats the name | The trigger is a `span` around `CefrBadge` and around `SwapButton`, so Radix's description lands on an element nobody focuses. Focus and hover bubble up to it, so the tooltip still opens |
-| `ThemeProvider` | Sets `--color-focus-default` on its own element, so the same token set on `<html>` reaches nothing inside it | Set it on `.fondue-theme-provider` as well |
+| `SegmentedControl.Item` | Renders the label twice, so the name reads "CEFRCEFR" | `ViewToggle` in `Workspace.tsx` |
+| `SegmentedControl.Root` | Its segments are under 44px | `globals.css` |
+| `TextInput.Root` | Paints the placeholder into a sibling div, which a screen reader then reads as text | `WordSearchBox.tsx` |
+| `TextInput.Root` | Draws a border too pale for 3:1 | `globals.css` |
+| `TextInput.Root` | Writes `aria-invalid` from its own `status` **after** spreading our props, so ours is lost | `WordSearchBox.tsx` |
+| `Select` options | Mark the option under the keyboard by a pale fill alone | `globals.css` |
+| `Select` options | Pick a row as soon as a finger touches it, even to scroll (`SELECT-1`). The menu then closes under the finger, and a second touch lands on what it covered (`SELECT-2`) | `PICK_ON_CLICK` in `select.ts` |
+| `Tooltip.Trigger` | Adds the open tooltip to its child's description | `CefrBadge.tsx`, and `SwapButton` in `Workspace.tsx` |
+| `ThemeProvider` | Sets its tokens on its own element, so a token set on `<html>` reaches nothing inside it | `globals.css` |
+| `fondue-icons` | Keeps every icon in the page's JS | `next.config.mjs` |
+| Its stylesheet | Is one large file for every component, and it blocks the first paint | `build-fondue-css.ts`. `fondue-css.test.ts` fails after an upgrade or a new import, and `build:fondue-css` is the fix. A Dependabot bump of Fondue needs that run too |
+
+| About `Select` | Detail |
+| --- | --- |
+| The pick on touch | Fondue's source calls it a workaround for a click that touch devices do not fire. Chromium fires it, and so does an iPhone, checked by hand. A report of a tap that picks nothing starts here |
+| A wrapper around `Select.Item` does not work | Fondue finds its items by element type |
+| Closing the menu moves focus nowhere | Fondue anchors Radix's popover instead of triggering it, so Radix's `triggerRef` is empty. That is why the search field can take focus after a switch of language. Only a browser shows this, and jsdom does not |
 
 The Tailwind preset replaces the outline scales with a single `DEFAULT`, 4px wide with a 2px offset. So
 `tw-outline-2` and `-tw-outline-offset-2` generate nothing, and the outline is 4px wide without any
 error. Use arbitrary values instead: `tw-outline-[length:2px] tw-outline-offset-[-2px]`.
 
-### Quiet text
+### Contrast and the focus ring
 
-The page has two quieter text colours under the primary one. Both hold 7:1 (1.4.6) on every surface
-that they are used on: a panel, the page and a chip.
+The colours and their reasons are in `globals.css`.
 
-| Detail | Why |
+| Rule | Why |
 | --- | --- |
-| Light collapses secondary into muted | Fondue's secondary is 4.97:1 on a chip there. `neutral-80` clears 7:1 on all four light surfaces, so both colours take it. The light page then has two text colours and not three |
-| Dark keeps both | Its secondary is 8.5:1 on a chip and 13:1 on a panel already, so darkening it would flatten the page for nothing |
-| `--color-secondary-default` is redefined, not the classes | Every `tw-text-secondary` in the app and inside Fondue reads it, and nearly all of its uses in that stylesheet are `color`. Set on `.fondue-theme-provider` for the reason the focus ring is |
-| The error colour is a class of ours, not a token override | `--color-error-default` fills and outlines as well as colouring text, so overriding it would move the fills under other text. `.text-error-aaa` is 8.53:1 light and 10.73:1 dark |
-| Nothing is dimmed with opacity | `tw-opacity-90` takes the band count to 5.61:1 under a tab that is itself fine |
-| A picked or highlighted select row takes the row's own colour, not the muted one | No single grey holds 7:1 on all six fills. Dark would need `neutral-25`, which is the text colour itself and stops the code reading as muted at all; light would need `neutral-80`. So the two state rows are coloured per row and the plain ones stay muted |
-| The skip link's two edges are drawn by different things | White text at 7:1 needs a fill too dark to also hold 3:1 against the dark page, so **no fill does both jobs**. The fill draws the edge on the light page and the border draws it on the dark one, which is what `p6-skip.mjs`'s `borderVsPage` measures |
+| Text holds 7:1 (1.4.6) on every surface it is used on | Those are a panel, the page and a chip, in both themes |
+| Text is never dimmed with opacity | It takes a colour that passes to one that fails |
+| A border or a ring that shows a state holds 3:1 (1.4.11) | The fills of the two states are too alike |
+| A colour of Fondue's is changed through its token, not through its rules | Fondue's rings all read one token, and its quiet text another. Overriding the rules would mean finding each component |
 
-### The focus ring
+Probes on the maintainer's machine measure the rendered page. They are not in the repo:
 
-`--cue-line` draws it, and `--color-focus-default` is redefined to that so Fondue's own
-rings take it too. Fondue's own blue reads under the 3:1 of 1.4.11 and 2.4.13 on the light page.
-The grey clears 3:1 on every surface of its own theme. It is the line that the selected tab and
-the highlighted option are drawn in.
-
-| Detail | Why |
+| Probe | Measures |
 | --- | --- |
-| Two lines, the surface inside and the focus colour outside | The shape Fondue already draws. The ring is visible over a filled control, because the fill cannot hide both lines at once |
-| The token, not the rules | Every ring in Fondue's stylesheet reads `--color-focus-default`, always in an outline or a box-shadow. Overriding rules instead means chasing one component at a time |
-| `#main` silences both | It takes programmatic focus from the skip link, and a ring around the whole page is not what that means |
-| Measured by `p2-focus.mjs` | Its `ringContrast` reads the outline and the box-shadow, and `ringSelfContrast` reads the two lines against each other |
+| `p2-focus.mjs` | The focus ring |
+| `p3-states.mjs` | The states of the controls, and the figure. It holds copies of the figure's opacities and of the looked-up word's edge, because a canvas has no computed style. Change them together |
+| `p6-skip.mjs` | The skip link |
+| `p8-anchor.mjs` | The looked-up word in the figure, from its pixels |
 
 ### Target size
 
 Every control the page owns is at least 44px, which is WCAG 2.5.5 (Enhanced, AAA). On the word
 chips that costs about one row per screen, and the cost is accepted.
 
-| Control | Where its 44 comes from |
-| --- | --- |
-| Word chips | `CHIP_BASE`. Width needs no minimum, because `tw-px-4` alone puts the narrowest chip at 46 |
-| The search field | `min-height` on Fondue's `TextInput` root, in `globals.css` |
-| The view toggle | `min-height: 46px` on the **group**, in `globals.css`. See the Fondue table |
-| Select options | `min-height` on `[role="option"]` inside the popper. They are already a centred flex row, so nothing else moves |
-| The figure's caption toggle | 13px of padding on an 18px line. Padding rather than a height, so it stays centred and a wrapped line still grows |
-| The figure's full-screen button, and every button inside full screen | `TOOL` in `DefiningScatter`: 44px tall, and at least 44 wide |
-| The skip link, Previous and Next, the band tabs, the etymology link, Google's link if nothing on the card translates | Already 44 or over |
+What is under 44px is so on purpose, and the probe still lists it:
 
-What is left under 44 is left on purpose, and the probe still lists it:
-
-| Left at | Why it is not a failure |
+| Under 44px | Why it is not a failure |
 | --- | --- |
-| The native `<input>`, 42 | The frame around it is the target, and that is 44. The 2 is its border, top and bottom |
-| A translation's terms and their badges, 24 and 14 | They are **inline** in a sentence, which 2.5.5 exempts. Padding them would space the words apart |
-| Every credit and the feedback link, 14 | Inline in their own paragraph, same exemption |
-| A translation line's source name, 20 | Inline: it ends the run of terms it names, the same sentence the terms are exempt in |
-| The badge in the search field, 24 | It activates the field it sits in rather than anything of its own. 24 is 2.5.8's floor, which is what it was sized to |
-| The figure's points, 14 for a mouse | 44 for touch already. Spacing thousands of points 44 apart is the one thing that would destroy the figure, and the cloud below browses the same words |
+| The native `<input>` | The frame around it is the target, and that is 44px |
+| Links, terms and badges inside a sentence | 2.5.5 exempts them, and padding would space the words apart |
+| The badge in the search field | It activates the field it sits in. It has the 24px of 2.5.8 |
+| The figure's points, for a mouse | They have 44px for touch. Thousands of points cannot stand 44px apart, and the word list below the figure has the same words |
 
 Two ways of reaching 44 that do not:
 
@@ -816,90 +740,32 @@ Two ways of reaching 44 that do not:
 | A pseudo-element hit area | Invisible to a probe reading element rectangles, so it cannot be measured. Real padding can |
 | Padding without setting the line height | Fondue's x-small token sets 1.33, so the arithmetic lands 2px short. Set the line height inline on the block, as the caption and the credits do |
 
-### Focus and selection in the search field
+### Focus in the search field
 
-| Rule | Why |
-| --- | --- |
-| The page opens with the field focused, and empty unless a link names a word (`URL-13`) | Typing a word is what the page is for. A word the page picked would be one nobody asked for |
-| A link's word opens selected | Nobody typed it here, so the first keystroke means a new one |
-| A click into it selects the whole value, on the click that focuses it and on no other | A click into the field far more often means a new word than an edit of this one. A second click has to leave the caret where the reader put it |
-| Switching the source language refocuses the field, with the caret at the end of a typed word it keeps | A kept word may be half-typed, and a selection would let the next keystroke erase it. On a phone this is the difference between typing and first tapping the field to raise the keyboard |
-| The source select says so first, in a description | A focus move on a setting change is a change of context, which WCAG 3.2.2 allows only if the page says so beforehand. A description is read on focus, before the menu opens; the field is read after the move has already happened. Only the source select has it, because picking a target moves no focus |
-| Text typed before the Workspace mounts stays, with the caret at its end (`LOAD-4`) | `WorkspaceClient` hands it over as `typedBefore`, and the field carries on as if it had been there: suggestions come, and a switch of language keeps it. A word a link names is still looked up, so the card fills in behind the text. The effect that does this has to run after the one that cancels suggestions, or that one cancels it |
-| A swap, a clicked alternative and a chip never take the field | Each lands on a word the learner picked, and on a phone a keyboard would come up over the card that just answered |
-| A clicked alternative lands on the card instead, and only if it dropped focus | Its own button is removed by the re-render the pick causes, so focus falls to `<body>`. The card is `tabIndex={-1}` for that one purpose, and it waits for the new word: the name says "Meaning of" whichever word is there, so moving early would announce the one just left |
-| The selection is re-applied after the lookup recases the word | A link's "wasser" comes back "Wasser", which collapses the selection |
-| `Workspace` bumps `refocused`, rather than the box watching `source` for a change | A swap turns the languages over too, and that one must not take the field |
-| Fondue's `Select` anchors Radix's popover instead of triggering it | Radix's `triggerRef` is therefore empty, and closing the menu moves focus nowhere. So the field can take focus at the switch, and nothing competes for it. Only a browser shows this, and jsdom does not |
+The comments in `WordSearchBox.tsx` and in `Workspace.tsx` say when the field takes focus, and what is
+then selected. The rule behind them: the field takes focus only if the reader is about to type. So the
+open page and a switch of the source language give it focus. A swap, a clicked term and a chip do not,
+because each lands on a word that the reader picked. On a phone a keyboard would then cover the card.
 
-### The band tabs and the word cloud
+### The word list
 
-| Widget | Contract |
-| --- | --- |
-| Band tabs | A real tablist: one tab stop, arrow keys and Home/End inside it, `aria-controls` on each tab and `role="tabpanel"` on the words below. Activation follows focus, since the band is fetched or cached by then |
-| Previous and Next | `aria-disabled`, not `disabled`, the same trade `SwapButton` makes. At a band's end the step runs out under the finger already on it, and a `disabled` button loses focus to the body as it turns |
-| Tab name | Spelled out with `aria-label`. The label and the count are separate elements with no separator, so they would read as "A1 · Beginner1,000 words". A band whose visible label is an abbreviation also carries a `name`, so "D1" is called "Defining level 1" (3.1.4). The defining tabs have room only for the abbreviation, and the glossary explains it for everyone else |
-| Word cloud | A `listbox` of `option`s, not a group, because a listbox tells the reader that the arrow keys work. The row wrappers are `role="presentation"` so the options stay owned by it |
-| `aria-setsize` / `aria-posinset` | Stated, not counted. Only the rows near the viewport are in the DOM, so a chip's place in the band cannot be inferred from it |
-| The chips' widths | Measured on a canvas from a hidden probe chip, never from the DOM, since the rows are packed before they are rendered. A `ResizeObserver` watches the probe as well as the container, so a text-spacing override (1.4.12) or a late font makes the page measure again. Otherwise the last chip of every row would be clipped |
-| The rows are inset by `RING` | The scroller clips whatever leaves it. Without the inset, the first row would lose the top of its focus ring, and the first chip of each row the left (2.4.13). The rows sit 4px in and `packRows` is given 8px less width. `GAP` has to stay at least twice `RING`, or a row's ring no longer fits inside one `stride`. The scroll and the virtualizer window both assume that it fits |
-| The "Back to" button and the keyboard | `scrollToRow` stops the cloud's usable bottom above the button while it shows, so a focused chip is never under it (2.4.12). A chip can sit under it while fully in view, so a plain scroll-into-view does not reach this. `JUMP_STRIP` is the space the button takes, which is its height plus its offset. Change it together with `JUMP`. The code asks whether the button shows at the scroll position after the move, because moving past the anchor is what makes the button show |
-| A keyboard lookup waits 700 ms (`CALL-3`) | Each lookup costs at least two function calls and a call to Google. At 700 ms one person arrowing through the cloud can ask for at most 86 translations a minute, under the firewall rule's 100. A learner stepping twice a second asks for nothing until they stop |
+The comments in `WordChips.tsx` and `BandBrowser.tsx` give the reasons. Three constants there depend on
+another value, which their comments name: `GAP` on `RING`, `JUMP_STRIP` on the button's size, and
+`SELECT_DEBOUNCE` on [the firewall's limit](#the-rate-limit-in-front-of-it).
 
 ### The figure
 
-`DefiningScatter` paints the points, the band edges and the anchor dot into a canvas.
-Everything else over it is HTML.
+`FIG-1` to `FIG-15` are the rules, and the comments in `DefiningScatter.tsx` give the reasons. This
+section holds what was measured.
 
-| Rule | Why |
+| Decision | Measured |
 | --- | --- |
-| Every label is HTML over the canvas | Drawn into it they would be images of text, blind to a text-spacing override (1.4.12) and unscalable (1.4.9). They lay out from the same geometry the points do, off the `size` state `paint` sets |
-| Both label rows take `text-muted-aaa` | 9.47:1 light and 7.54:1 dark, so 1.4.6 holds on both. The band name is the heavier of the two by weight rather than by a second colour |
-| The ink alphas live in `ALPHA`, and `p3-states.mjs` holds a copy | A canvas has no computed style to read, so the probe recomputes the numbers from those alphas. The two must move together |
-| The points are 4.31:1 light and 4.03:1 dark | The darkest that leaves the cloud readable. The figure has to show density, and at full ink the dense rows become solid. So judge this one by eye as well as by measurement. The canvas takes its colour from the wrapper's `tw-text-secondary`, so darkening that tier lifts the points, the edges and the ring with it |
-| The bands are edges, not fills | An alternating fill reads 1.10:1, a shade nobody can see. A half-pixel offset keeps the line 1px rather than a 2px smear |
-| The edges come from a copy of `BAND-1`'s thresholds in `CEFR_BANDS` | `bands.ts` is server-only. `FIG-11`'s test holds the copy to every artifact's `cefrBands`, so a change to the thresholds fails it until both move |
-| An edge sits half a rank past its band's last word (`FIG-12`) | At full zoom, ranks near 1,000 stand about 50px apart. An edge on the rank itself would run through that word |
-| The anchor is a gold dot inside a gold ring, and each has a dark edge | The ring, 27px across, is what the eye finds in a dense row, and the dot marks the word's exact place. `#f5c542` is 1.62:1 on the light ground, so there the edges are ink, at 5.84:1. In dark the ink is 1.12:1 against the gold, and stacked points reach that ink. So in dark the edges erase the points under them, and the gold meets the ground at 11.65:1. `ANCHOR` holds the sizes, and `REACH` follows the ring. `p3-states.mjs` copies the edge rule for its `accentRing`, and `p8-anchor.mjs` reads every part off the pixels |
-
-The hover label names the point under the pointer, and covers the points around it. WCAG 1.4.13 asks
-that a reader can dismiss such a label and move the pointer onto it. Neither works by default.
-
-| Rule | Why |
-| --- | --- |
-| Escape clears it | Dismissible without moving the pointer. The listener is on the document, since the canvas is not focusable |
-| The label takes pointer events | `pointer-events: none` let the canvas hit-test *through* it, so moving onto the label renamed it to whichever point it covered |
-| The wrapper owns `mouseleave`, not the canvas | The label is a sibling of the canvas inside that wrapper, so moving onto the label leaves the canvas. If the canvas had the handler, it would then remove the label |
-| Above the cursor at every height, D1 included | A cursor hangs below its hotspot by as much as its size. The Breeze hand at 48 reaches 41px down and 3px up, so a label below it is covered at any size guessed. On D1 the label rises past the plot's top edge, over the panel padding above it, so nothing above the figure may clip it |
-| 16px, the size the chips give the same words | Full screen is where one word is found in the crowd, so labels are read one after another, often letter by letter. The zoom spreads the points and never enlarges text. The cost of a large label falls as the zoom rises: fully zoomed on a phone the points stand 10mm apart (`FIG-8`), so a label covers one or two |
-| On whichever side of the pointer it fits, else centred inside the figure (`FIG-9`) | A label is as wide as its word, and the widest is 188px. That is over half of the 296px that the figure has on a 320px screen. So no fixed share of the width can choose the side, and the label is measured before paint. It never wraps: near an edge, a hyphenated word would break at its hyphen and measure short |
-
-### The figure full screen
-
-`FIG-1` to `FIG-8` and `FIG-10` are the rules.
-
-| Detail | Why |
-| --- | --- |
-| A native `<dialog>`, not Fondue's `Dialog` | Fondue's full-screen size keeps a 1rem margin and is sized to `100vh`, which on an iPhone runs under Safari's toolbar. A modal `<dialog>` brings Escape, the inert page and the top layer with it |
-| The dialog is the full screen, and the browser's is asked for on top | iPhone Safari has no element fullscreen, so the dialog has to stand on its own (`FIG-1`). If the browser has one, it also takes the browser's bars away |
-| The browser's full screen is asked for on a `div` inside the dialog | A `<dialog>` cannot be the fullscreen element |
-| Leaving the browser's full screen closes the dialog (`FIG-7`) | Escape there belongs to the browser. It leaves the browser's full screen and never reaches the page, so without this it takes two presses |
-| In the page the figure takes no wheel and no finger (`FIG-6`) | They scroll the page. On a phone the figure is half the screen tall, and a figure that took the finger would trap a reader scrolling past it |
-| Full screen, the wheel zooms with no modifier | Nothing behind it scrolls, so the wheel has nothing else to do |
-| A key with ctrl, cmd or alt held is left alone | Ctrl and plus is the browser's page zoom (1.4.4) |
-| Buttons on the plot's edges move the view | A drag pans, but 2.5.7 asks for a way without one. They show only once zoomed, when there is somewhere to move to |
-| No tooltip inside it | Radix portals a tooltip to `<body>`, which sits under the top layer and outside the fullscreen element, so it would never show. The buttons' own text names them, and shows from 900px |
-| A pick stays full screen | The word is looked up behind it and marked in it. Leaving on every pick would throw the zoom away mid-search |
-| Safari's trackpad pinch | Safari sends `gesturechange`, not a ctrl+wheel. A pinch on glass sends both, so the gesture handler stands down while a pointer is down |
-| A wheel with ctrl held zooms at `PINCH`, not at `WHEEL` (`FIG-10`) | It is a trackpad pinch. Chromium sends a pinch as wheels with ctrl held, and their deltaY sums to −100 ln(scale), as measured in headless Brave. At `PINCH` the figure then zooms by the fingers' own factor, as it does for Safari's gesture and for a pinch on glass. A mouse wheel turned with ctrl held is read at `PINCH` too, so it zooms faster than without ctrl |
-| `MAX_ZOOM` is 1,024 (`FIG-8`) | The first doubling at which the densest row fits its words 10mm apart on a phone. At 512, English and French cannot. English's bottom level holds about 21,000 words, and its closest pair would stand 7.1mm apart. French's would stand 9.0mm apart. A desktop never needs this much, and the extra costs it nothing |
-| 10mm is room for a large or a shaking fingertip | It is the closest pair that has to be pickable, not the typical one. A view of the densest row at full zoom holds two or three points, and a reader who needs less stops zooming sooner |
-| A word keeps its hashed offset unless that lands within 10mm of a word already in its row | With the hashed offsets alone, about 200 to 1,000 pairs per language are within 0.05px of each other on a phone at 1×. Only a zoom over 10,000× would put the closest pair 10mm apart. The rule moves about 5–10% of the words, and about a sixth in English, whose 20 rows are the thinnest. Nearly all of the moves are in the bottom two rows, so the picture is still the one the hash draws |
-| 10mm is measured on a 254 by 183 plot, at 160px an inch | The least plot full screen leaves a phone: 320px wide in portrait, 340px tall in landscape. 160px an inch is Android's, and near every phone's. A larger plot only spreads the points further, so `FIG-8`'s test reads this one |
-| Rank labels between the band edges, full screen only | Zoomed inside one band, its edges are off screen and the row would be empty. The step is the finest round number whose rightmost pair stays 56px apart, since the square root crowds ranks to the right |
-| A row or band is named in the middle of what shows (`FIG-5`) | Zoomed past its middle, the middle is off screen. Wholly in view, it is named in its middle |
-| Zoomed points are clipped to the plot | The label rows sit just under it. Whole, nothing lies off the plot, so nothing is clipped |
-| Points grow with the zoom, and turn round from 3px | A 1.6px square reads as a dot and a 4px one as a pixel. Few points are in view by then, so drawing each one round costs little |
+| The points are as dark as they can be | They pass 3:1 in both themes. At full opacity the dense rows turn solid, and the figure has to show density. So judge a change by eye as well |
+| The bands are lines, not fills | An alternating fill reads 1.10:1, a shade nobody can see |
+| `MAX_ZOOM` is 1,024 (`FIG-8`) | At 512, English and French cannot keep their words 10mm apart on a phone. Their bottom levels are the densest rows |
+| A word that is too close to another gets a new offset (`FIG-8`) | With the hashed offsets alone, hundreds of pairs per language are within 0.05px of each other on a phone at 1×. The rule moves about one word in twenty, and about one in six in English, so the picture is still the one the hash draws |
+| No words in a view of more than `PLACE_CAP` points (`FIG-13`) | Past that, words hardly fit. English at 16× on a phone has about 2,600 points in view, and room for 13 words |
+| Words are placed only after the view stops (`FIG-14`) | Placing them on every frame cost 6–7 ms more a frame on a desktop, and 8–15 ms on a CPU slowed 4×. In the densest views, the desktop then took more than 16.7 ms a frame |
 
 | Instead of the 10mm rule | Why not |
 | --- | --- |
@@ -907,35 +773,20 @@ that a reader can dismiss such a label and move the pointer onto it. Neither wor
 | Best-candidate blue noise for every word | About 0.6s a language to lay out as prototyped, and short landscape plots still needed over 500× |
 | A zoom large enough for the hashed offsets | Over 10,000×, at which a view almost never holds a point |
 
-### Words beside the points
-
-`FIG-13` to `FIG-15` are the rules. On a phone there is no hover at all, and a tap looks the
-word up, which costs one to three calls to Google.
-
-| Detail | Why |
+| About full screen | Detail |
 | --- | --- |
-| A word covers no point, no other word and no move button | It hides nothing, so it needs no fill and its text sits on the bare ground. It is not hover content, so 1.4.13 does not apply. `moveBoxes` holds the buttons' boxes and has to move with `EDGE` |
-| `PLACE_CAP`: none in a view of more than 300 points | Past that, words hardly fit. English at 16× on a phone has 2,601 points in view and room for 13 words. The cap also keeps words off the figure at 1×, where the few that fit are outliers that would read as highlighted |
-| Placed `SETTLE` (150 ms) after the view stops, never during a gesture | Placing them on every frame cost 6–7 ms more a frame on a desktop, and 8–15 ms on a CPU slowed 4×. In the densest views, the desktop then took more than 16.7 ms a frame |
-| A pan moves them as one layer | One transform a frame. The frame costs what it costs without words |
-| A zoom hides them | Their places change with the zoom, and their text never scales |
-| The anchor first, then the commonest | A pan then keeps the same words in view |
-| HTML, like every other label | Words drawn into the canvas would be images of text (1.4.9) |
-| Widths from a canvas, sized by a hidden probe | Placement then lays out nothing. The probe carries the words' class, so a text-spacing override (1.4.12) or a late font re-measures, as it does for the chips |
-| A pick on a word picks its point, checked before the points | A word covers no other point, so the word is what is under the pointer. The layer stays `pointer-events-none`, so a drag that starts on a word still pans |
-| No hover label over a placed word | The word already says what the label would |
+| iPhone Safari has no element fullscreen | So the dialog has to stand on its own (`FIG-1`) |
+| A trackpad pinch | Chromium sends wheels with ctrl held, and their deltaY sums to −100 ln(scale), as measured in headless Brave. Safari sends `gesturechange`. A mouse wheel turned with ctrl held is read as a pinch too, so it zooms faster (`FIG-10`) |
+| No tooltip inside it | Radix puts a tooltip in `<body>`, which is under the dialog, so it would never show |
+| A pick stays full screen | The word is looked up behind it and marked in it. Leaving on every pick would lose the zoom in the middle of a search |
 
 ### Crawlers and link previews
 
 `layout.tsx`, `page.tsx`, `robots.ts`, `sitemap.ts` and `manifest.ts` read `lib/site.ts`.
-`app/icon.svg` is the favicon.
 
 Next merges metadata **shallowly**: a child naming `openGraph` replaces the parent's whole
-object rather than adding to it. So `page.tsx` restates the Open Graph and Twitter fields
-around the word-specific title. Setting only `title` there leaves a shared deeplink
-previewing as "wordbands" while its tab says the word.
-
-The sitemap lists one URL. Every word is query state on the same page.
+object. So `page.tsx` restates the Open Graph and Twitter fields. Setting only `title` there leaves a
+shared link previewing as "wordbands" while its tab says the word.
 
 ## API route params
 

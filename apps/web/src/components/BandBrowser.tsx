@@ -203,7 +203,8 @@ export default function BandBrowser({
     // Full-bleed on a phone: the side gutter is 12px the cloud cannot use, and this is
     // the one block that wants every pixel of width. It gives the chips 270 -> 296 at
     // 320px, which is 2.69 words a row rather than 2.46. The heading above keeps the
-    // gutter, so only the panel runs to the edge.
+    // gutter, so only the panel runs to the edge. The negative margin has to equal the phone
+    // gutter, which is `GUTTER` in page.tsx.
     <div
       className={
         "BandBrowser -tw-mx-3 tw-border-y tw-border-line-subtle tw-bg-surface " +
