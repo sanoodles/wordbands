@@ -145,10 +145,9 @@ To add a language:
 
 ## Build filters
 
-`docs/build-filters.md` holds each filter, its knob and what it was measured at, the words
-left out on purpose, and where the CEFR bands come from. Read it before changing a filter, a
-band threshold or `build-bands.ts`. It also records what was measured and rejected, such as
-lowering `minCount`.
+`docs/build-filters.md` holds what was measured for each filter, what was rejected, the known costs,
+and where the CEFR bands come from. Read it before changing a filter, a band threshold or
+`build-bands.ts`.
 
 ## Latin as a source
 

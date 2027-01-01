@@ -228,7 +228,8 @@ function hunspellRefuses(asked: string[], dictBase: string | string[]): Set<stri
  * Maps a word to its standard spelling: Swiss `strasse` -> `straße`, pre-1996 `daß` -> `dass`.
  * Only a word that the spell checker refuses moves. If several spellings fit, the most frequent
  * wins. With `rarer`, a word moves only if the new spelling is at least as frequent, or never
- * occurs.
+ * occurs. `rarer` protects another word in use, and a spelling that nobody writes is none: only
+ * Swiss sources write `ostpreussische`, and it still moves to `ostpreußische`.
  * @spec FILTER-15
  */
 function respellings(
@@ -278,7 +279,8 @@ interface Lexicon {
   invariable: string[];
 }
 
-// Parts of web addresses, which are not vocabulary.
+// Parts of web addresses, which are not vocabulary. They rank by the subtitles alone, or wordfreq
+// would put `http` in A2.
 const WEB_TOKENS = ["http", "https", "www", "html"];
 
 function readLexicon(code: string): Lexicon {
@@ -378,7 +380,7 @@ const LANGS: Record<string, LangConfig> = {
       barracks>barracks corps>corps mars>mars
     `),
     dictGate: DICT_GATE,
-    // In `en/` of LibreOffice/dictionaries.
+    // In `en/` of LibreOffice/dictionaries. `en_US` alone refuses `honour` and `realise`.
     spellDict: ["en_US", "en_GB"],
     singleLetterOk: new Set(["a", "i"]),
     fragments: new Set(["re", "ll", "ve", "em", "im", "n", "st", "nd", "rd", "th"]),
@@ -546,7 +548,7 @@ const LANGS: Record<string, LangConfig> = {
       milhares>milhar entradas>entrada completa>completo bilhões>bilhão
     `),
     dictGate: DICT_GATE,
-    // In `pt_PT/` and `pt_BR/`.
+    // In `pt_PT/` and `pt_BR/`. The first alone refuses `econômico`, and the second `económico`.
     spellDict: ["pt_PT", "pt_BR"],
     singleLetterOk: new Set(["a", "o", "e", "é", "à", "á"]),
     fragments: new Set(["pt-subs", "pt-pt"]),
@@ -1173,6 +1175,10 @@ function buildLang(cfg: LangConfig) {
   // lemma Wiktionary files the form under, with its accents lost: the lemma list files pt
   // `juniores` under `junior` alone, and Wiktionary under `júnior`.
   // Any other lemma of Wiktionary's is no guide: it files fr `mare`, a pond, under `marer`.
+  //
+  // Wiktionary has to head the form, because the checker refuses many real singulars, such as es
+  // `biocombustible`. No other headword may claim it, or the misspelt it `servizo` would give
+  // `servizi` an entry beside `servizio`.
   const bare = (w: string) => w.normalize("NFD").replace(/\p{M}/gu, "");
   const loneTarget = (head: string, f: string) => {
     if (!wiktHeads.has(f) || shared.has(f)) return null;

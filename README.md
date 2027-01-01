@@ -63,7 +63,7 @@ words:
 | Capitals | A word has a capital if it mostly has one in the middle of a sentence. The sentences come from the [Leipzig Corpora](https://wortschatz.uni-leipzig.de/en/download). So German `Wasser` has one, and Spanish `lunes` does not |
 | End of the list | No list goes past rank 50,000, where C2 ends. Each language keeps 40,000 to 50,000 words |
 
-[docs/build-filters.md](docs/build-filters.md) explains every filter.
+[docs/build-filters.md](docs/build-filters.md) says why each filter exists, and what was measured.
 
 ### Defining levels
 

@@ -150,7 +150,7 @@ Wiktionary. The number of levels depends on that dictionary, so each language ha
 
 The build writes one `data/wordbands.<code>.json` file per language, and they are the app's only word
 lists. These rules are about what the committed files hold. So they apply even if nobody runs the
-build again. `docs/build-filters.md` explains the filters and their terms.
+build again. `docs/build-filters.md` explains the terms, and why each filter exists.
 
 The "dictionary gate" is rank 25,000. Different filters apply on each side of it.
 
