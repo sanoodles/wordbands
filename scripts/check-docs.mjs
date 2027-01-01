@@ -41,7 +41,7 @@ const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclud
 const docs = files.filter((f) => f.endsWith(".md") && !f.startsWith(".claude/"));
 
 // `<code>` in a doc and `${code}` in the code both stand for any value.
-const blank = (s) => s.replace(/\$\{[^}]*\}|<[^>]*>|‹[^›]*›/g, "<>");
+const blank = (s) => s.replace(/\$\{[^}]*\}|<[^>\n]*>|‹[^›]*›/g, "<>");
 // Whole-line comments are dropped, because a comment can name what is gone.
 const SELF = "scripts/check-docs.mjs";
 const code = files

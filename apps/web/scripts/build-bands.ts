@@ -219,6 +219,13 @@ interface LangConfig {
    * word.
    */
   clitics?: Set<string>;
+  /**
+   * Pronouns that this language writes onto the end of a verb: "matarlos", "offrirti". `first`
+   * are those that another can follow, as in "dámelo". `hosts`
+   * are the verb forms that can take one: the ending, what to put back to get the whole form, and
+   * the infinitives it belongs to. Without them, "castrone" would be "castro" and "ne".
+   */
+  joined?: { pronouns: string[]; first: string[]; hosts: [end: RegExp, whole: string, infinitive: RegExp][]; except?: RegExp };
   /** Verb endings that follow a mesoclitic pronoun ("contar-te-ia" = contar + te + ia). */
   mesoEndings?: Set<string>;
   /** Compounds ending in something spelled like a clitic, kept whole. */
@@ -318,6 +325,24 @@ const LANGS: Record<string, LangConfig> = {
     fragments: new Set(),
     spotChecks: ["de", "ser", "agua", "gobierno", "filosofía", "entropía"],
     casingFile: "casing-es.txt",
+    joined: {
+      pronouns: ["me", "te", "se", "lo", "la", "los", "las", "le", "les", "nos", "os"],
+      first: ["me", "te", "se", "nos", "os"],
+      // Any longer form than "di" has a written accent before a pronoun, unless it ends in r, ndo or
+      // d: "pásala". So "pasarela" is no verb. Each "n" makes a plural, because "ayuda" is a noun
+      // too, and "ayudan" is not.
+      hosts: [
+        [/(?<=r|ndo|d)$/, "", /[aeií]r(se)?$/],
+        [/(?<=^[^aeiouáéí]*[aeiouáéí]n?)$/, "", /[aeií]r(se)?$/],
+        [/(?<=^[^aeiouáéí]*[aeéá])$/, "n", /[aeií]r(se)?$/],
+        [/(?<=[áéíóú].*([ae]n?|mos))$/, "", /[aeií]r(se)?$/],
+        [/(?<=[áéíóú].*[ae])$/, "n", /[aeií]r(se)?$/],
+        // "vámonos" is "vamos" and "nos".
+        [/(?<=[áéíóú].*mo)$/, "s", /[aeií]r(se)?$/],
+        [/(?<=^ha)z$/, "cen", /hacer$/],
+        [/(?<=^sal)$/, "en", /salir$/],
+      ],
+    },
     determiners: new Set([
       "el", "la", "los", "las", "lo", "un", "una", "unos", "unas",
       "del", "al", "este", "esta", "estos", "estas", "ese", "esa", "esos", "esas",
@@ -364,8 +389,10 @@ const LANGS: Record<string, LangConfig> = {
       "je", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles", "ce", "t",
       // Imperative objects ("donne-moi", "vas-y").
       "moi", "toi", "lui", "leur", "le", "la", "les", "en", "y",
+      // Not pronouns, but joined the same way ("jour-là"). A word that Wiktionary heads stays
+      // whole ("celui-là").
+      "là", "ci",
     ]),
-    // "là" and "ci" are deliberately absent: "celui-là" and "là-bas" are vocabulary.
     cliticExceptions: new Set(["rendez-vous", "garde-à-vous"]),
   },
   de: {
@@ -503,6 +530,27 @@ const LANGS: Record<string, LangConfig> = {
     fragments: new Set(["srt"]),
     spotChecks: ["di", "essere", "acqua", "società", "filosofia", "entropia"],
     casingFile: "casing-it.txt",
+    joined: {
+      // Most of these are nouns and adjectives: "negoziale". So "guardale" stays too.
+      except: /[ai](le|ne)$/,
+      pronouns: ["mi", "ti", "si", "ci", "vi", "lo", "la", "li", "le", "ne", "gli"],
+      first: ["me", "te", "se", "ce", "ve", "glie", "mi", "ci", "vi"],
+      hosts: [
+        // "farlo" is "fare" and "lo", and "porsi" is "porre" and "si".
+        [/r$/, "re", /re$/],
+        [/r$/, "rre", /rre$/],
+        [/(?<=ndo|iamo|te)$/, "", /re$/],
+        // By the infinitive or the plural, because "porta", "unite" and "leggi" are also nouns or
+        // adjectives.
+        [/te$/, "re", /re$/],
+        [/(?<=a)$/, "re", /are$/],
+        [/i$/, "ono", /[ei]re$/],
+        [/(?<=i)$/, "", /[ei]re$/],
+        // "dimmi" and "fallo" double the consonant.
+        [/(?<=^(di|da|fa|sta))[mtcln]$/, "re", /re$/],
+        [/(?<=^va)[mtcln]$/, "", /re$/],
+      ],
+    },
     determiners: new Set([
       "il", "lo", "la", "i", "gli", "le", "un", "uno", "una",
       "del", "dello", "della", "dei", "degli", "delle", "al", "alla", "nel", "nella",
@@ -540,6 +588,32 @@ function declitic(w: string, cfg: LangConfig): string | null {
   if (end === 3 && cfg.clitics.has(p[1]!) && cfg.mesoEndings?.has(p[2]!)) end = 1;
   else while (end > 1 && cfg.clitics.has(p[end - 1]!)) end--;
   return end === p.length ? null : p.slice(0, end).join("-");
+}
+
+/**
+ * The verb that a word is, with one or two pronouns written onto it: "dámelo" -> "dar". Null if it
+ * is no such word. `lemmaOf` names the lemma of a known form.
+ * @spec FILTER-25
+ */
+function joinedVerb(w: string, cfg: LangConfig, lemmaOf: (form: string) => string | null): string | null {
+  const { pronouns, first, hosts } = cfg.joined!;
+  const strip = (s: string, ends: string[]) => ends.filter((p) => s.endsWith(p)).map((p) => s.slice(0, -p.length));
+  const once = strip(w, pronouns);
+  // Two pronouns before one: "dímelo" is "di", "me" and "lo", and not "dime" and "lo".
+  for (const rest of [...once.flatMap((s) => strip(s, first)), ...once]) {
+    if (rest.length < 2) continue;
+    for (const [end, whole, infinitive] of hosts) {
+      if (!end.test(rest)) continue;
+      const form = rest.replace(end, whole);
+      // The accent is there only because of the pronoun: "ayúdame" is "ayuda" and "me".
+      const plain = form.normalize("NFD").replace(/[\u0300\u0301]/g, "").normalize("NFC");
+      for (const f of [form, plain]) {
+        const lemma = lemmaOf(f);
+        if (lemma !== null && infinitive.test(lemma)) return lemma;
+      }
+    }
+  }
+  return null;
 }
 
 // Portuguese drops the infinitive's -r before -lo/-la and accents the vowel
@@ -1130,6 +1204,20 @@ function buildLang(cfg: LangConfig) {
     return null;
   };
 
+  // Wiktionary heads a verb that always has its pronoun, such as `jactarse`, so that one stays.
+  // @spec FILTER-25
+  let joinedMerged = 0;
+  if (cfg.joined) {
+    const inUse = new Set([...blended.keys()].map(lemmaOf));
+    for (const w of blended.keys()) {
+      if (wiktHeads.has(w) || cfg.joined.except?.test(w) || cfg.exceptions?.has(w) || proper.has(w) || lemmaOf(w) !== w) continue;
+      const verb = joinedVerb(w, cfg, (s) => (known(s) ? lemmaOf(s) : null));
+      if (verb === null || !inUse.has(verb)) continue;
+      folds.set(w, verb);
+      joinedMerged++;
+    }
+  }
+
   // Sum frequency per lemma across all its inflections.
   const freq = new Map<string, number>();
   // Surface forms the corpus actually writes. A lemma list carries productive morphology
@@ -1140,7 +1228,7 @@ function buildLang(cfg: LangConfig) {
     const w = clean(raw);
     if (!w) continue;
     attested.add(w);
-    const stem = declitic(w, cfg);
+    const stem = /-(là|ci)$/.test(w) && wiktHeads.has(w) ? null : declitic(w, cfg);
     let base = w;
     if (stem !== null) {
       const s = stemOf(stem);
@@ -1259,6 +1347,7 @@ function buildLang(cfg: LangConfig) {
     const sample = rankedKeys.filter((w, i) => i >= NAME_RANK_FLOOR && isName(w)).slice(0, 6);
     console.log(`  names dropped: ${dropped.toLocaleString()}`, "e.g.", sample.join(" "));
   }
+  if (cfg.joined) console.log(`  joined pronouns: ${joinedMerged.toLocaleString()} forms merged into their verb`);
   if (cfg.clitics) {
     console.log(`  clitics: ${declitMerged.toLocaleString()} forms merged into their verb,`,
       `${declitDropped.toLocaleString()} dropped as unattributable`);

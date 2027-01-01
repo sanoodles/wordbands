@@ -5,11 +5,15 @@
 //   node scripts/diff-lists.mjs [commit]   # HEAD if omitted
 
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 const ROOT = new URL("..", import.meta.url);
 const REF = process.argv[2] ?? "HEAD";
 const MAX_SHOWN = 60;
+// A frequent word that the dictionary does not define is often a fault: "jour-là". Further down the
+// list, too many of them are real words.
+const UNDEFINED_TOP = 6000;
 
 const now = (path) => JSON.parse(readFileSync(new URL(path, ROOT), "utf8"));
 const before = (path) =>
@@ -43,4 +47,10 @@ for (const code of ["en", "es", "fr", "de", "pt", "it", "la"]) {
   print("form opens another word", Object.keys({ ...formsA, ...formsB })
     .filter((f) => formsA[f] !== formsB[f] && !is.has(f))
     .map((f) => `${f} ${formsA[f] ?? "-"}>${formsB[f] ?? "-"}`));
+  if (code === "la") continue; // Its levels come from elsewhere.
+  const { digest, levels } = now(`apps/web/data/defining.${code}.json`);
+  if (digest !== createHash("sha256").update(b.ranked.join("\n")).digest("hex").slice(0, 16))
+    console.log("  the defining levels are older than the list, so build them again");
+  else print("frequent without a definition",
+    b.ranked.slice(0, UNDEFINED_TOP).filter((w, i) => levels[i] === "-" && w === w.toLowerCase()));
 }

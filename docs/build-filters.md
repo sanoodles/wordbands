@@ -37,6 +37,7 @@ These terms appear throughout:
 | Headed forms | `foldForms` | `FILTER-23` | [German's lemma list heads many inflected forms](#german-forms-that-the-list-heads) |
 | Truncated stems | `stemRepairs` | `FILTER-8` | [The lemma list heads some stems that are no word](#truncated-lemma-stems) |
 | Clitics | `declitic` | `FILTER-1`, `FILTER-2` | Every pair of a verb and a pronoun makes another form, and none is a word to learn |
+| Joined pronouns | `joinedVerb` | `FILTER-25` | The same, in the languages that write no hyphen. Without `hosts`, real words such as `pasarela` would merge into a verb |
 | Personal names | `isName` | `FILTER-5`, `FILTER-14` | [Names are frequent in subtitles](#personal-names) |
 | Spell gate | `spellRejects` | `FILTER-9` | [The frequent junk is untranslated English and names](#the-spell-gate) |
 | Dictionary gate | `dictGate` | `FILTER-12` | [The rare junk is misspellings and noise](#the-dictionary-gate) |
@@ -105,8 +106,7 @@ levels are groups of about 1,000 words by rank, so only its ρ is meaningful.
 
 Someone also read 40 random words a band from the words that wordfreq adds. In
 English, German and Portuguese, they held about as much junk as the subtitles do. French C1,
-Italian C2 and Spanish C1 held more. Spanish's junk is mostly verbs with an attached pronoun,
-such as `retirándose`. The clitic filter does not catch those, because it looks for hyphens.
+Italian C2 and Spanish C1 held more.
 
 | Known cost | Detail |
 | --- | --- |
@@ -426,8 +426,9 @@ shows definitions and not Google's translation.
 ## Checking a rebuild
 
 `pnpm lists:diff` prints what a rebuild changed: the words that entered or left, the changes of
-capitals and of band, and the forms that open another word. Read it before the commit, because the
-tests hold only a few examples of each rule. Read a random sample of each list now and then too.
+capitals and of band, and the forms that open another word. It also prints the frequent words that
+the dictionary does not define, because many of those are faults. Read it before the commit, because
+the tests hold only a few examples of each rule. Read a random sample of each list now and then too.
 
 | What is wrong | Do |
 | --- | --- |

@@ -156,7 +156,7 @@ The "dictionary gate" is rank 25,000. Different filters apply on each side of it
 
 | ID | Rule |
 | --- | --- |
-| FILTER-1 | The Portuguese and French lists hold no verb with a pronoun attached by a hyphen, such as `deixa-me` |
+| FILTER-1 | The Portuguese and French lists hold no verb with a pronoun attached by a hyphen, such as `deixa-me`. Nor does the French list hold `-là` or `-ci` on a word, such as `jour-là`, unless Wiktionary heads it |
 | FILTER-2 | Other hyphenated words stay, such as `guarda-chuva` and `rendez-vous` |
 | FILTER-3 | A word that the lemma list gives an entry of its own keeps that entry. It does not merge into another word. `FILTER-22` and `FILTER-23` hold the exceptions |
 | FILTER-4 | The last word of every list is in a band. The band `rare` is offered only if a list goes past rank 50,000 |
@@ -180,6 +180,7 @@ The "dictionary gate" is rank 25,000. Different filters apply on each side of it
 | FILTER-22 | The build has a list of forms that the other rules file wrongly. Each of them counts for the word that nearly every use means, or keeps its own entry. French `soit` counts for `être`, and German `wegen` is not a form of `Weg` |
 | FILTER-23 | In German, the lemma list gives an entry to some words that Wiktionary files only as forms. Such a word merges into its base word, so `gesagt` counts for `sagen`. It keeps its entry if Wiktionary gives two base words of similar frequency, or if it is also a name |
 | FILTER-24 | In English, Spanish, French, German and Portuguese, nearly every common form opens the base word that people gave it in a treebank. Pronouns and articles are not checked |
+| FILTER-25 | In Spanish and Italian, a verb with a pronoun written onto it counts for the verb, such as `matarlos` for `matar`. It keeps its entry if Wiktionary heads it, such as `jactarse` |
 
 ## FORM — looking a word up by an inflected form
 

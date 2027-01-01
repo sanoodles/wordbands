@@ -43,6 +43,39 @@ describe("clitics", () => {
   it("holds no clitic surface form in French", () => {
     for (const w of ["donne-moi", "a-t-il", "avez-vous", "dis-moi"]) expect(held("fr", w), w).toBe(false);
   });
+
+  it("holds no French word with -là or -ci attached, unless Wiktionary heads it", () => {
+    for (const w of ["jour-là", "fois-ci"]) expect(held("fr", w), w).toBe(false);
+    for (const w of ["celui-là", "celui-ci"]) expect(held("fr", w), w).toBe(true);
+  });
+});
+
+// Spanish and Italian write the pronoun onto the verb, with no hyphen.
+// @spec FILTER-25
+describe("joined pronouns", () => {
+  it("opens the verb for each form that can take a pronoun", async () => {
+    for (const [lang, form, verb] of [
+      ["es", "matarlos", "matar"], ["es", "mirándome", "mirar"], ["es", "dejadme", "dejar"],
+      ["es", "dilo", "decir"], ["es", "hazlo", "hacer"], ["es", "déjame", "dejar"],
+      ["es", "vámonos", "irse"], ["es", "ayúdame", "ayudar"], ["es", "dímelo", "decir"], ["es", "devuélvemelo", "devolver"],
+      ["it", "offrirti", "offrire"], ["it", "proporti", "proporre"], ["it", "guardandomi", "guardare"],
+      ["it", "fermatevi", "fermare"], ["it", "lasciami", "lasciare"], ["it", "prendilo", "prendere"],
+      ["it", "fammi", "fare"], ["it", "scusami", "scusare"], ["it", "togliti", "togliere"],
+    ] as const) {
+      expect(held(lang, form), form).toBe(false);
+      expect(await resolveForm(lang, form), form).toBe(verb);
+    }
+  });
+
+  it("keeps a verb that Wiktionary heads with its pronoun", () => {
+    for (const w of ["jactarse", "irse"]) expect(held("es", w), w).toBe(true);
+    expect(held("it", "accorgersi")).toBe(true);
+  });
+
+  it("keeps a word that only looks like a verb with a pronoun", () => {
+    for (const w of ["pasarela", "bufete", "atacante"]) expect(held("es", w), w).toBe(true);
+    for (const w of ["castrone", "negoziale", "menomale"]) expect(held("it", w), w).toBe(true);
+  });
 });
 
 // Segments have to match whole: "guarda-chuva" ends in "chuva", not in "a".
@@ -262,7 +295,7 @@ describe("spell gate", () => {
     for (const [lang, ...words] of [
       ["de", "Wasser", "Regierung", "Dach", "denken", "Brot", "Liebe"],
       ["en", "water", "government", "sneak", "medication"],
-      ["es", "agua", "casa", "ciudad", "dámelo"],
+      ["es", "agua", "casa", "ciudad", "sofá"],
       ["fr", "eau", "maison", "ouais", "gouvernement"],
       ["pt", "água", "exatamente", "diretor", "espetáculo"],
       ["it", "acqua", "città", "perché", "realtà"],
