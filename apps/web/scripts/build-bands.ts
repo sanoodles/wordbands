@@ -293,7 +293,7 @@ const LANGS: Record<string, LangConfig> = {
     exceptions: pairsOf(`
       un>uno nos>nos son>ser sones>sones era>ser esto>este he>haber des>dar sé>saber ven>venir ande>andar cabe>caber
       volando>volar sentado>sentar forzado>forzar temblando>temblar mamando>mamar tiritando>tiritar
-      medido>medir abundo>abundar aposta>apostar zafo>zafar ganas>gana estados>estado compras>compra
+      medido>medir abundo>abundar aposta>apostar zafo>zafar estados>estado compras>compra
       entradas>entrada llamadas>llamada heridas>herida gafas>gafas
       metas>meta apuestas>apuesta molesta>molestar crea>crear
       una>uno unas>uno vete>ir adecuado>adecuado apropiado>apropiado divertido>divertido
@@ -302,6 +302,14 @@ const LANGS: Record<string, LangConfig> = {
       cosquillas>cosquillas señorita>señorita doña>doña computadora>computadora fruta>fruta
       cruce>cruce suele>soler suelen>soler verse>ver afecta>afectar hechos>hecho vueltas>vuelta
       salidas>salida subidas>subida jugadas>jugada vistas>vista
+      pasa>pasar mira>mirar dije>decir haya>haber trata>tratar pienso>pensar cuesta>costar
+      tomo>tomar saca>sacar toca>tocar queda>quedar dejo>dejar debe>deber vaya>ir deja>dejar
+      resulta>resultar deje>dejar alegro>alegrar salga>salir supe>saber manda>mandar quita>quitar
+      busco>buscar muera>morir recibí>recibir calla>callar acepto>aceptar abra>abrir sobra>sobrar
+      pega>pegar empiece>empezar basa>basar enseña>enseñar grita>gritar comparte>compartir
+      miente>mentir salva>salvar rodea>rodear saluda>saludar conserva>conservar escriba>escribir
+      ve>ver llama>llamar habla>hablar espera>esperar escucha>escuchar gana>ganar busca>buscar
+      ganas>ganas sobras>sobras piensos>piensos tomos>tomos
     `),
     dictGate: DICT_GATE,
     // In `es/`, which has one file per country. docs/build-filters.md says why only this one.

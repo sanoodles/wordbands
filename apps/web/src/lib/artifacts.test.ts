@@ -97,6 +97,8 @@ describe("which word a form belongs to", () => {
     for (const [lang, form, lemma] of [
       ["fr", "soit", "être"], ["it", "fa", "fare"], ["it", "delle", "della"], ["pt", "quer", "querer"],
       ["es", "he", "haber"], ["es", "sé", "saber"], ["es", "son", "ser"], ["es", "era", "ser"],
+      ["es", "debe", "deber"], ["es", "debes", "deber"], ["es", "dije", "decir"], ["es", "ve", "ver"],
+      ["es", "llama", "llamar"], ["es", "habla", "hablar"],
       ["it", "visto", "vedere"], ["it", "saluti", "saluto"],
       ["fr", "tue", "tuer"], ["es", "suele", "soler"], ["pt", "correta", "correto"],
       ["it", "migliori", "migliore"], ["de", "dachte", "denken"], ["de", "gedachten", "denken"],
@@ -104,7 +106,7 @@ describe("which word a form belongs to", () => {
     ] as const) expect(await resolveForm(lang, form), `${lang} ${form}`).toBe(lemma);
     for (const [lang, ...words] of [
       ["fr", "nous", "vous", "fils", "cours", "sens"], ["de", "wegen", "trotz", "Nähe", "falls"],
-      ["en", "media", "data", "clothes", "thanks"], ["es", "gracias", "vacaciones", "nos", "sones"],
+      ["en", "media", "data", "clothes", "thanks"], ["es", "gracias", "vacaciones", "nos", "sones", "ganas", "sobras", "vale"],
       ["pt", "ato", "correto", "equipe"], ["it", "incinta", "sci", "ipotesi"],
     ] as const) for (const w of words) expect(held(lang, w), `${lang} ${w}`).toBe(true);
     // Their declined forms would otherwise hold an entry under each.

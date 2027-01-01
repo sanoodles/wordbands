@@ -34,6 +34,7 @@ const ACCEPTED: Record<string, string[]> = {
     basado>basar publicada>publicar satisfecho>satisfacer celebrado>celebrar denominado>denominar
     registrados>registrar
   `),
+  "the form is also an interjection, which the verb's entry would hide": pairs("vale>vale"),
   "a Roman numeral, or a Latin or Catalan word, is not in the Spanish list": pairs(`
     i>- ii>- xx>- v>- nou>- president>- baix>-
   `),
@@ -41,7 +42,7 @@ const ACCEPTED: Record<string, string[]> = {
 
 // A little under the scores of the day they were set, so that a rebuild may move a few rare forms.
 // Raise them after a fix. Lower one only for a loss that was read and accepted.
-const FLOORS = { uses: 99.0, forms: 97.9, heldBackForms: 94.4 };
+const FLOORS = { uses: 99.5, forms: 98.3, heldBackForms: 95.0 };
 
 interface Row {
   form: string;
