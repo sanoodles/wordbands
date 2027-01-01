@@ -1,5 +1,3 @@
-// Install server-side DOM stand-ins before any Fondue module is evaluated.
-import "@/ssr-dom-globals";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 // Fondue base tokens first (the `:root` design-token variables), then the compiled

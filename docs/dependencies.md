@@ -20,7 +20,7 @@ Dependabot moves neither version. `pnpm versions:check` compares both with upstr
 
 | To move | Change |
 | --- | --- |
-| Node | `.node-version`, and `engines.node` in `apps/web/package.json`, because Vercel reads no version file |
+| Node | `.node-version`, and `engines.node` in both `package.json` files. Vercel reads the one in `apps/web`, because it reads no version file |
 | pnpm | `packageManager` in the root `package.json`, and then the lockfile, because pnpm writes its own version and checksums into it. On a machine with no cache, the first install checks every locked package against npm's registry, about 1,000 requests in a few seconds |
 
 ## Vendored skills

@@ -3,7 +3,6 @@ dist/
 *.tsbuildinfo
 *.log
 .next/
-.next-fulldict/
 out/
 .DS_Store
 .env

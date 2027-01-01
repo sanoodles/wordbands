@@ -79,7 +79,7 @@ if (advisories.length) {
 if (trailing) {
   console.error(
     "\nRead the new major's release notes, then raise the pin. A Node major goes in" +
-      " .node-version and apps/web/package.json's engines together, and only once Vercel" +
+      " .node-version and both package.json files' engines together, and only once Vercel" +
       " offers it.",
   );
 }
