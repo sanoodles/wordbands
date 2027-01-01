@@ -395,14 +395,19 @@ describe("the defining view", () => {
       expect(sum("defining"), lang).toBe(sum("freq"));
       expect(bands.map((b) => b.key), lang).toEqual([...levelsOf(lang).map((l) => `D${l}`), "none"]);
     }
-    const none = (lang: Parameters<typeof getBandSummary>[0]) =>
-      getBandSummary(lang, "defining").find((b) => b.key === "none")?.count;
-    expect(none("pt")).toBe(9067);
-    expect(none("it")).toBe(4581);
-    expect(none("fr")).toBe(856);
-    expect(none("es")).toBe(7438);
-    expect(none("de")).toBe(4474);
-    expect(none("en")).toBe(1130);
+  });
+
+  // The exact sizes move with every rebuild. So these limits are wide, and catch only levels that
+  // went missing or piled up in the core.
+  it("leaves most words with a level, and few of them in the core", () => {
+    for (const lang of SOURCE_LANGS.filter(hasDefining)) {
+      const share = (key: string) =>
+        getBand(lang, "defining", key)!.words.length / getDefiningPoints(lang).words.length;
+      expect(share("none"), lang).toBeGreaterThan(0);
+      expect(share("none"), lang).toBeLessThan(0.3);
+      expect(share("D1"), lang).toBeGreaterThan(0);
+      expect(share("D1"), lang).toBeLessThan(0.05);
+    }
   });
 
   // A wordier dictionary peels further, so each language has its own count.
@@ -413,15 +418,8 @@ describe("the defining view", () => {
       const levels = getBandSummary(lang, "defining").filter((b) => b.key !== "none");
       expect(levels.map((b) => b.key), lang).toEqual(levelsOf(lang).map((l) => `D${l}`));
       expect(getDefiningPoints(lang).levelCount, lang).toBe(DEFINING_LEVEL_COUNT[lang]);
+      expect(getBand(lang, "defining", `D${DEFINING_LEVEL_COUNT[lang] + 1}`), lang).toBeNull();
     }
-    expect(getDefiningPoints("pt").levelCount).toBe(7);
-    expect(getDefiningPoints("fr").levelCount).toBe(14);
-    expect(getDefiningPoints("en").levelCount).toBe(20);
-    expect(getBand("fr", "defining", "D14")!.words).toHaveLength(23775);
-    expect(getBand("fr", "defining", "D15")).toBeNull();
-    expect(getBand("pt", "defining", "D8")).toBeNull();
-    expect(getBand("en", "defining", "D20")!.words).toHaveLength(21131);
-    expect(getBand("en", "defining", "D21")).toBeNull();
   });
 
   // WCAG 3.1.4: the defining tabs fit only as abbreviations, so each carries a
@@ -507,31 +505,23 @@ describe("the defining view", () => {
     for (const lang of SOURCE_LANGS.filter(hasDefining)) {
       const p = getDefiningPoints(lang);
       expect(p.levels, lang).toHaveLength(p.words.length);
+      // The bands and the figure say the same about every word.
+      for (const { key } of getBandSummary(lang, "defining")) {
+        const digit = key === "none" ? "-" : Number(key.slice(1)).toString(36);
+        expect(getBand(lang, "defining", key)!.words, `${lang} ${key}`)
+          .toEqual(p.words.filter((_, i) => p.levels[i] === digit));
+      }
     }
-    const levelled = (lang: DefiningLang) =>
-      [...getDefiningPoints(lang).levels].filter((c) => c !== "-");
-    expect(getDefiningPoints("pt").words).toHaveLength(44166);
-    expect(levelled("pt")).toHaveLength(35099);
-    expect(getDefiningPoints("it").words).toHaveLength(39729);
-    expect(levelled("it")).toHaveLength(35148);
-    expect(getDefiningPoints("fr").words).toHaveLength(48479);
-    expect(levelled("fr")).toHaveLength(47623);
-    expect(getDefiningPoints("en").words).toHaveLength(50000);
-    expect(levelled("en")).toHaveLength(48870);
   });
 
   it("lists a band in frequency order", () => {
     const d1 = getBand("pt", "defining", "D1")!;
-    expect(d1.words).toHaveLength(71);
     expect(d1.words.slice(0, 4)).toEqual(["o", "de", "a", "que"]);
     const d1It = getBand("it", "defining", "D1")!;
-    expect(d1It.words).toHaveLength(496);
     expect(d1It.words.slice(0, 4)).toEqual(["essere", "di", "e", "il"]);
     const d1Fr = getBand("fr", "defining", "D1")!;
-    expect(d1Fr.words).toHaveLength(81);
     expect(d1Fr.words.slice(0, 4)).toEqual(["le", "être", "de", "il"]);
     const d1En = getBand("en", "defining", "D1")!;
-    expect(d1En.words).toHaveLength(920);
     expect(d1En.words.slice(0, 4)).toEqual(["the", "I", "be", "to"]);
   });
 });
