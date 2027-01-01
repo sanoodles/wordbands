@@ -1,6 +1,7 @@
-import { getBandSummary, isView } from "@/lib/bands";
+import { getBandSummary } from "@/lib/bands";
 import { DEFAULT_SOURCE, hasDefining, isSourceLang } from "@/lib/languages";
 import { keptAtCdn } from "@/lib/cdn";
+import { isView } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 

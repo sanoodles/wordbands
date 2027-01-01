@@ -3,11 +3,7 @@
 
 import { isSourceLang, type SourceLang, type TargetLang } from "@/lib/languages";
 import { SITE_NAME } from "@/lib/site";
-import type { BandView } from "@/lib/types";
-
-// A client-safe copy of `bands.isView`, which cannot be imported here: that module is
-// server-only and this one runs in the browser.
-const isView = (v: string): v is BandView => v === "freq" || v === "cefr" || v === "defining";
+import { isView, type BandView } from "@/lib/types";
 
 // The param names each language is read under. Only the first is written. The other keeps
 // links working that were shared under it.

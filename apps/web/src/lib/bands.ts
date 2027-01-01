@@ -177,10 +177,6 @@ const bandAtRank = (defs: BandDef[], rank: number) =>
 const lastRank = (d: LangData, b: BandDef) =>
   b.max === null ? d.ranked.length : Math.min(b.max, d.ranked.length);
 
-export function isView(v: string): v is BandView {
-  return v === "freq" || v === "cefr" || v === "defining";
-}
-
 // @spec BAND-3, BAND-5, BAND-6
 export function getWord(source: SourceLang, word: string): WordBands | null {
   const d = REGISTRY[source];

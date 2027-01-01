@@ -6,6 +6,10 @@
  */
 export type BandView = "freq" | "cefr" | "defining";
 
+export function isView(v: string): v is BandView {
+  return v === "freq" || v === "cefr" || v === "defining";
+}
+
 /** A band a word belongs to, as shown on the word card and browser tabs. */
 export interface BandRef {
   key: string;
