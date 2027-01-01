@@ -153,7 +153,7 @@ defining-vocabulary repo builds them from each language's own Wiktionary and wri
 
 | Known cost | Detail |
 | --- | --- |
-| Hundreds of inflected forms have no level | In Portuguese, Italian and Spanish, the list holds entries that Wiktionary files only as forms of another word, such as Spanish `cállate`. No definition uses them. The fix belongs to the merge, not to the levels. In German, `FILTER-23` is that fix |
+| Many inflected forms have no level | The Spanish and Italian lists hold many entries that Wiktionary files only as forms of another word, such as `cállate`. The Portuguese list holds some. No definition uses them. The fix belongs to the merge, not to the levels. In German, `FILTER-23` is that fix |
 | D1 repeats the merge's mistakes | German `ich` takes the uses of `du`, `sie`, `er`, `es`, `wir` and `ihr`. The fix belongs to the merge here too |
 | English's rows are crowded on a phone held sideways | In the full-screen figure at 740×340, the row labels touch until one zoom step. They never overlap, and only that view crowds them |
 
@@ -323,8 +323,8 @@ Wiktionary has a route of its own, because a part of `/api/translate` would go d
 
 | Known cost | Detail |
 | --- | --- |
-| The inverted half brings odd terms | `controlar` → annehmen, `amigo` → angenehm, `libro` → Blättermagen, `schön` → abeausir. The list beside it is what lets a reader see past them |
-| A form the merge keeps as an entry has no table | `gesagt` and `dime`. Following Wiktionary's form-of links would take German A1 from 85% to about 95%, but the line would then show `sagen`'s translations under `gesagt` without saying so |
+| The inverted half brings odd terms | `controlar` → annehmen, `amigo` → angenehm, `libro` → Blättermagen. The list beside it is what lets a reader see past them |
+| A form the merge keeps as an entry has no table | German `gemacht` and Spanish `dime`. Following Wiktionary's form-of links would fill the line, but it would then show `machen`'s translations under `gemacht` without saying so |
 | A case-homograph gets one line | `essen` and `Essen` share the lowercase key, so the line holds `comer` and `comida` together, beside Google's line per casing |
 
 To add a language:
