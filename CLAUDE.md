@@ -1329,10 +1329,6 @@ fixes:
 `package.json`, not in the lockfile. So check the override's comment against the consumer
 whenever Dependabot moves it.
 
-`apps/web` names `vite` at major 7. vitest takes it as a peer and accepts Vite 8, but under
-Vite 8 the suite fails to parse its JSX test files. So Dependabot's PR for Vite 8 fails
-`check` until the test config moves.
-
 ### Node and pnpm
 
 Dependabot moves neither version.

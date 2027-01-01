@@ -13,8 +13,8 @@ export default defineConfig({
   // Parsed, not turned into a module of one export per key, which takes seconds for a forms map.
   json: { stringify: true, namedExports: false },
   // tsconfig uses jsx:"preserve" (Next transforms it); vitest goes through
-  // esbuild, so enable the automatic React runtime for JSX in tests.
-  esbuild: { jsx: "automatic" },
+  // Oxc, so enable the automatic React runtime for JSX in tests.
+  oxc: { jsx: { runtime: "automatic" } },
   test: {
     // Default to node; component tests opt into jsdom via a per-file
     // `// @vitest-environment jsdom` docblock.
