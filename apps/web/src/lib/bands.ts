@@ -8,8 +8,8 @@ import es from "../../data/wordbands.es.json";
 import fr from "../../data/wordbands.fr.json";
 import de from "../../data/wordbands.de.json";
 import pt from "../../data/wordbands.pt.json";
-// The defining levels, each keyed positionally against its language's `ranked`. Built outside
-// this repo from a Wiktionary extract; see the defining-vocabulary spike.
+// The defining levels, each keyed positionally against its language's `ranked`. Built
+// from each language's Wiktionary by another repo, defining-vocabulary.
 import definingPt from "../../data/defining.pt.json";
 import definingIt from "../../data/defining.it.json";
 import definingFr from "../../data/defining.fr.json";

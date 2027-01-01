@@ -1438,8 +1438,7 @@ export default function DefiningScatter({
   const titleId = useId();
   const hintId = useId();
 
-  // ~165KB gzipped, so it is fetched when the view is opened and not before. Nothing else
-  // in the app needs the whole ranking client-side.
+  // Large, because it holds the whole ranking, so it is fetched only when the view is opened.
   useEffect(() => {
     let live = true;
     setPoints(null);

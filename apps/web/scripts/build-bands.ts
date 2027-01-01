@@ -54,9 +54,8 @@ const CEFR_BANDS: BandDef[] = [
   { key: "rare", label: "Rare · beyond C2", min: 50001, max: null },
 ];
 
-// Where the subtitle tail stops being vocabulary and the lemma list takes over as the
-// arbiter (see `dictGate`). Chosen from measured dictionary coverage, which runs ~45%
-// at 12k–25k and then halves to 26% by 40k.
+// Past this rank most subtitle words are junk, so a dictionary has to vouch for a word (see
+// `dictGate`). docs/build-filters.md says what was measured.
 // @spec FILTER-4
 const DICT_GATE = 25000;
 
@@ -87,7 +86,8 @@ interface FreqSource {
 const WRITTEN = (code: string) => `wordfreq-${code}.msgpack.gz`;
 // Where wordfreq's own large lists end, in occurrences per million.
 const FLOOR_PM = 0.01;
-// The lists end where C2 ends. Written German's compounds would otherwise run past 190k.
+// The lists end where C2 ends. Written German's compounds would otherwise make its list several
+// times longer.
 // @spec BAND-16
 const LIST_END = 50000;
 // A left part that starts this many different words is an elision (`l'`, `dell'`, `j'`)

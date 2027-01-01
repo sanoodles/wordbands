@@ -8,9 +8,7 @@ export function baseLang(tag: string | null | undefined): string {
   return (tag ?? "en").split("-")[0]?.toLowerCase() || "en";
 }
 
-// The longest word in any of the artifacts is 28 characters
-// ("antidisestablishmentarianism"), so this leaves better than double the headroom for a
-// compound none of the corpora happen to carry.
+// Well over the longest word in our lists, to leave room for a compound that they lack.
 const MAX_WORD = 64;
 
 /**
