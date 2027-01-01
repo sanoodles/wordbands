@@ -790,135 +790,67 @@ shared link previewing as "wordbands" while its tab says the word.
 
 ## API route params
 
-Next percent-decodes a route param before the handler sees it, so a `decodeURIComponent` in
-a handler is a second pass. `ROUTE-7` is the rule.
-
-| Where it runs | Decodes | So |
-| --- | --- | --- |
-| `next start` | Next's, once | |
-| Vercel | The edge's, then Next's | A word needs one more `%25` layer than it does locally |
+`ROUTE-1` to `ROUTE-7` are the rules. Next decodes a route param before the handler sees it, and
+Vercel's edge decodes the path once before that. So a word on Vercel needs one more `%25` layer than
+it does under `next start`.
 
 | Trap | Detail |
 | --- | --- |
-| A second decode in a handler | On a param still holding a literal `%` it throws a `URIError` nothing catches, and the route answers an empty 500 when it should answer 404 |
-| That 500 is Next's, not ours | Every dynamic param does it: `/api/bands/%`, `/api/band/%/%`, `/api/translate/%`. But `/api/suggest?q=%` answers 200, and the static `/%` answers 404 |
-| It never ships | If the extra decode would leave a bare `%`, the edge answers 400 or 404 first |
-| No test sees any of it | `hostile-input.test.ts` and `routes.test.ts` call handlers directly, with params already decoded. That tests the handler: `routes.test.ts`'s `%` param answers 500 if the handler decodes again, and 404 if it does not. Neither file tests what Next and Vercel do before the handler runs |
+| A second decode in a handler | If the param still holds a literal `%`, it throws a `URIError`, and the route answers an empty 500 instead of a 404 |
+| `/api/word/%` answers 500 under `next start` | The error is Next's, not ours, and every dynamic param has it. It never ships, because the edge refuses such a path first |
+| No test sees any of it | The tests call the handlers directly, with params already decoded |
 
-So settle a decode question against the deployed URL, never against `next start`.
-`pnpm decode:check` probes the Vercel column, and exits 1 naming any row that moved.
-
-| Detail | Why |
-| --- | --- |
-| It reads the rows out of `SPEC.md` | Reformatting the table breaks the check, which reports `parsed 0 rows` |
-| Post-deploy and weekly, in `deployed-decodes.yml` | The edge is Vercel's, so the column can move with no commit of ours to trigger on |
-| It takes a target | `pnpm decode:check http://localhost:3111` flags the `%` and `%2577ater` rows, because the two columns differ there. That is expected |
+So settle a decode question against the deployed URL, never against `next start`. `pnpm decode:check`
+does that. Against a local server it flags the rows whose two columns differ, which is expected.
 
 ## Response headers
 
-`next.config.mjs` sends the same set on every path. `poweredByHeader: false` drops the
-framework name; Vercel adds HSTS on its own, so we do not.
+`HEAD-1` to `HEAD-9` are the rules. `next.config.mjs` and `cdn.ts` send the headers, and their comments
+give the reasons. Vercel adds HSTS (HTTP Strict Transport Security) on its own, so we do not.
 
-`HEAD-1` names the five. Two are worth knowing the reason for: `X-Frame-Options` repeats
-`frame-ancestors`, for browsers that do not read that directive. `Permissions-Policy`
-turns off camera, microphone, geolocation and payment because the page asks for none of
-them.
+**The policy names no host**, so the browser blocks a webfont, a script or a beacon from another site,
+and the page shows no error. If you add such a resource, add its host to the matching directive in the
+same change. Check the change against a production build, because `pnpm dev` has a looser policy.
 
-**The policy is `'self'` and nothing else**, because everything the page loads comes from our own site. It
-uses no CDN, no webfont host and no analytics. So the browser blocks a Google Font link, a CDN script or a
-beacon to another site, and the page shows no error. If you add such a resource, add its host to the
-matching directive in the same change.
+### The CDN in front of the API and the page
 
-| Concession | Why |
-| --- | --- |
-| `script-src 'unsafe-inline'` | Next streams the RSC payload through inline `<script>` tags. Nonces would need middleware, which is a larger surface than this buys on a page with no HTML sink |
-| `style-src 'unsafe-inline'` | Fondue, the `style={{…}}` props and the stylesheets `inlineCss` puts in the HTML |
-| Dev only: `'unsafe-eval'`, `connect-src ws:` | HMR evals and opens a socket back. `NODE_ENV` decides, so production has the stricter policy. Check a CSP change against a production build, and not only against `pnpm dev` |
-
-The theme cookie takes `; secure` only over https. Unconditional would break a dev server
-reached over plain http on the LAN, where the browser drops a Secure cookie and the theme
-stops persisting between loads.
-
-### The CDN in front of the API
-
-`HEAD-6` is the rule, and `keptAtCdn` in `lib/cdn.ts` writes the header. A repeat of a URL
-that Vercel's CDN has kept is answered at the edge, with no function run and no trip to
-iad1. The page is kept too: see the next section.
+[`docs/page-load.md`](docs/page-load.md) holds the page's budget, the order it loads in and what was
+measured.
 
 | Detail | Why |
 | --- | --- |
-| `Vercel-CDN-Cache-Control`, not `Cache-Control` | The browser never receives it. A browser holding an answer from an older deploy could hand it to a newer client that reads a different shape |
-| A year, and 180 days for a translation | Vercel's cache key includes the deployment, so a deploy empties it, and nothing kept is older than the data it was read from. A translation takes `revalidate`, the same bound as the data cache |
-| A 404 is kept, a 502 is not | A word missing from this deploy's list stays missing. Google refusing us is a spell, so the next lookup has to ask again |
-| Nothing may rely on it | The cache is per region, and Vercel drops a rarely read entry early. Every push to `main` deploys, so a day of pushes keeps it nearly empty |
-| It does not save CDN requests | A hit is still one. It saves invocations, Active CPU and Google calls, which is where the Hobby quotas and the refusals are |
-
-The second request for a URL answers `x-vercel-cache: HIT` once the CDN has kept the first.
-
-`HEAD-7` is the one place the browser keeps anything we serve, apart from the hashed static
-chunks. The browser asks for the manifest and the icon on every visit, and each ask is a CDN
-request. A day bounds how long a changed icon takes to show. `next-config.test.ts` fails if
-any other path gains a `Cache-Control`.
-
-### The page at the CDN
-
-`HEAD-8` and `HEAD-9` are the rules. `docs/page-load.md` holds the budget, the order the page
-loads in and what was measured, and `pnpm load:check [url]` proves `LOAD-1` and `LOAD-2`.
-
-`/` has no page of its own. Vercel's router rewrites it to `/home/<theme>/<country>` before
-any function runs, and that path is `app/home/[theme]/[country]/page.tsx`.
-
-| Detail | Why |
-| --- | --- |
-| The theme and the country are in the path, not in `Vary` | Vercel keeps nothing with `Vary: Cookie`. For the country, Next sends a `Vary` of its own, and a function's header beats a config's. So a `Vary` set in the config is lost, and one country's page would reach every country with no error |
-| The key is the path after the rewrite | So a `light` visitor and a `dark` visitor get separate entries |
-| `Vercel-CDN-Cache-Control` beats the `private` Next sends | So the CDN keeps the page, and the browser still receives `private, no-store` |
-| The query is part of the key | `generateMetadata` reads `?word=`, so a link names its word. Each URL is a miss once per deploy |
-| The root layout sits under `[theme]`, so there is no `app/layout.tsx` | The layout needs the theme for `<html>`. So `/foo` gets Next's built-in 404, outside our layout |
-| The two cookie names are written again in `next.config.mjs` | A config cannot import TypeScript. `next-config.test.ts` runs the rules against the names in `lib/theme.ts`, so a rename fails it |
-| They live in `lib/theme.ts`, not beside the provider | A server component that imports from a `"use client"` file receives a reference, not the string |
-| `x-vercel-cache` tells a hit from a miss | A hit takes about 100 ms on a new connection, and a miss about 400 ms. The header says which one it was |
-| The search field is in the HTML (`LOAD-4`) | `WorkspaceClient` sends the Workspace's hero with a real `<input>`. It shares its layout with `Workspace` through `panel.ts` and the same heights, so a change to the hero changes both |
-| That field's `<form>` has `action="/"`, and its input is named `word` | Enter before any script has run loads the word through the URL. `searchParams` gives the page the same word, which a link therefore shows in its first paint |
+| Nothing may rely on the CDN | It keeps entries per region, and drops a rarely read one early. Every push to `main` deploys, and a deploy empties it, so a day of pushes keeps it nearly empty |
+| It does not save CDN requests | A hit is still one. It saves function runs, CPU time and Google calls, which is where the Hobby quotas and the refusals are |
+| The query is part of the page's key | Each link to a word is a miss once per deploy |
+| `x-vercel-cache` tells a hit from a miss | The second request for a URL answers `HIT` once the CDN has kept the first |
 
 | Known cost | Detail |
 | --- | --- |
-| The field is two different inputs | The Workspace replaces the server's `<input>` with its own, so a finger that tapped it first can lose the keyboard on a phone. The text stays. This has not been tried on an iPhone |
-| The stylesheets are in every HTML | `inlineCss` adds about 20KB to each answer, and React keeps a second copy in the RSC payload, which brotli absorbs. A repeat visit pays for that, and a first visit saves a round trip |
-| `inlineCss` is experimental | It is one line in `next.config.mjs`, and removing it costs nothing but the round trip |
+| The search field is two different inputs | The Workspace replaces the server's `<input>` with its own, so a finger that tapped it first can lose the keyboard on a phone. The text stays. This has not been tried on an iPhone |
+| The stylesheets are in every HTML | `inlineCss` adds them to each answer. A repeat visit pays for that, and a first visit saves a round trip. The option is experimental, and removing it costs only that round trip |
 
 ## Verifying a build while the web dev server is running
 
-`next dev` and `next build` both default to `apps/web/.next`. Building into it while a dev
-server is live overwrites that directory and breaks the running server; its API routes
-start returning 500s.
+`next dev` and `next build` share `apps/web/.next`. A build there breaks a running dev server, and its
+API routes then answer 500.
 
 | Command | Safe while `pnpm dev` is up |
 | --- | --- |
 | `pnpm test`, `pnpm typecheck` | Yes |
-| `pnpm --filter @wordbands/web build:check` | Yes. It builds into `.next-build` |
+| `pnpm --filter @wordbands/web build:check` | Yes. It builds into a directory of its own |
 | `pnpm build`, `next build` | No. Stop the dev server first |
 
-`.githooks/pre-push` runs before a push, and its file lists the checks. It does not build, because a
-build would corrupt a running dev server. It needs
-`git config core.hooksPath .githooks` once per clone, and `--no-verify` skips it.
+`build:check` leaves one tracked file dirty: Next rewrites `next-env.d.ts` to import
+`./.next-build/types/routes.d.ts`. Check the file out again afterwards, because only that command makes
+that directory. The committed form names `.next/dev/` and includes `root-params.d.ts`.
 
-The hook is opt-in, so `pr.yml` also runs on pushes to `main`. There it reports after the deploy,
-and on a PR it reports before the merge. A direct push to `main` bypasses branch protection with a
-warning, because the required `check` has not run on that commit yet.
+`.githooks/pre-push` needs `git config core.hooksPath .githooks` once per clone. `pr.yml` runs the same
+checks on GitHub. A direct push to `main` bypasses branch protection with a warning, because the
+required `check` has not run on that commit yet.
 
 Two test files check a whole class of input rather than single cases. Extend them, and do not work
-around them:
-
-| File | Holds |
-| --- | --- |
-| `src/app/api/hostile-input.test.ts` | Every route crossed with junk input, asserting no 5xx. A new route or param means a new row in `POSITIONS` |
-| `src/app/next-config.test.ts` | That the response headers are still sent, and that the CSP still names no host |
-
-`build:check` leaves one tracked file dirty: Next rewrites `next-env.d.ts` to import
-`./.next-build/types/routes.d.ts`. Check it out again afterwards, or the committed file
-points at a directory only that command builds. The `.next/dev/` form, the one including
-`root-params.d.ts`, is the committed one. Do not revert that.
+around them: `hostile-input.test.ts` for a new route or param, and `next-config.test.ts` for the
+response headers.
 
 ## Confirming a deploy carried a change
 
@@ -931,130 +863,56 @@ search reports a false negative. Ask the app instead:
 | The band counts | `/api/bands/cefr?source=<code>` |
 | The markup | `pnpm a11y:check` |
 | The edge | `pnpm decode:check` |
-
-`pnpm probe <url | path> [step …]` reads anything else on the page in one command, in a
-few seconds. It opens the page in a headless browser and runs its steps in the order given:
-`--click`, `--key`, `--type`, `--wait`, `--eval` and `--shot`. The header of
-`scripts/probe.mjs` lists them, with an example.
-
-| Detail | Why |
-| --- | --- |
-| Every `/api/translate` call fails in the browser | A probe then never reaches Google through our server. The card shows what it shows when Google cannot be reached |
-| `--click` waits for its selector | The load event fires before the client-only `Workspace` mounts |
-| `--size` emulates the viewport rather than sizing the window | Headless Chrome makes no window narrower than 500px |
-| It shares `scripts/lib/browser.mjs` with `pnpm a11y:check` | The launch, the cleanup and the translate stub are written once |
+| Anything else on the page | `pnpm probe <url \| path> [step …]`. The header of `scripts/probe.mjs` lists the steps, with an example |
 
 ## Git and GitHub from here
 
 | Trap | Detail |
 | --- | --- |
-| Branch protection's required status is a **job name** | `check`, in `pr.yml`. Renaming the job reports nothing and blocks every PR. No other job may take the name: GitHub counts a skipped job as a pass, and the deployed workflows skip theirs on every preview |
-| The API needs `gh` | Call it with `gh api`, which is authenticated wherever `gh` is logged in. A bare `curl` and the SSH remote are not, and unauthenticated the API allows 60 requests an hour per IP. Poll it slowly either way |
+| Branch protection requires a **job name** | `check`, in `pr.yml`. No other job may take the name, because GitHub counts a skipped job as a pass, and the deployed workflows skip theirs on every preview |
+| The API needs `gh` | Call it with `gh api`, which is authenticated wherever `gh` is logged in. A bare `curl` is not, and GitHub then allows 60 requests an hour per IP. Poll it slowly either way |
 | Merging a PR | Locally over SSH. A real `git merge --no-ff` keeps the PR head an ancestor, which is what makes GitHub close it as merged |
 | A Dependabot rebase is a force-push | `git fetch` rejects it as non-fast-forward, so it needs `--force` on the refspec |
 | A lockfile conflict | Never hand-merge `pnpm-lock.yaml`. Take the union of the manifests and run `pnpm install` to regenerate it |
 
 ## Dependency updates
 
-`.github/dependabot.yml` watches npm and the workflows' actions, weekly. It groups minor
-and patch updates, and leaves every major a PR of its own. Each action is pinned to a
-commit with its version beside it: `@<sha> # v4.4.0`. Write a new `uses:` line the same way, or
-Dependabot cannot tell which release it holds. Keep two things about the npm
-entry as they are.
+Dependabot updates npm packages and the workflows' actions. Each exception states its reason beside it:
 
-| Detail | Why |
-| --- | --- |
-| One directory, and it is the root | In a pnpm workspace the lockfile is at the root, and an update from there rewrites `apps/web/package.json` and `pnpm-lock.yaml` together. Listing `/apps/web` as a second directory opens a second PR per dependency. That PR edits only the manifest, because that directory has no lockfile. So it fails `pnpm install --frozen-lockfile`, in CI and on Vercel |
-| The limit is per directory | `open-pull-requests-limit: 8`, counted per directory rather than across the config |
-
-Some majors are ignored, because a peer range in a package we do not control forbids them.
-
-Nothing else would say when an ignore can go. So each entry states its reason as a
-`# blocked-by:` line, and `pnpm ignores:check` compares that claim with `pnpm-lock.yaml`. It fails
-when a blocker stops peering the way the entry says, which is when we may be able to take the major. It
-runs in `pr.yml` and the pre-push hook.
-
-It reads only the installed lockfile, on purpose. An upstream release we have not taken cannot
-unblock anything, so the check needs no schedule of its own.
-
-Some peer ranges are accepted rather than matched, under `peerDependencyRules` in
-`pnpm-workspace.yaml`:
-
-| Accepted | Over | Why it is safe |
+| Exception | Where | What tells you that it can go |
 | --- | --- | --- |
-| React 19 for `@frontify/fondue`, `fondue-components` and `fondue-icons` | `^18` | `@frontify/fondue/components` and `/icons` are all we import, and they only re-export the other two. We use `Select`, `Tooltip`, `ThemeProvider`, `SegmentedControl`, `LoadingCircle`, `TextInput` and the icons. They all render under React 19, in the suite and on the deployed page |
-| React 19 for `fondue-charts`, `fondue-rte`, `react-datepicker`, `react-onclickoutside` and `react-popper` | `^18`, or ranges that end at 18 | Nothing we import loads them. They belong to fondue's main entry and its rich-text editor |
-| slate 0.102 for `slate-hyperscript` | `>=0.114.3` | Both belong to fondue's rich-text editor, which nothing we import loads |
+| A major we ignore | `.github/dependabot.yml` | `pnpm ignores:check` |
+| A peer range we accept | `peerDependencyRules` in `pnpm-workspace.yaml` | `pnpm ignores:check` |
+| A version forced past a declared range | `overrides` in `pnpm-workspace.yaml` | Nothing. The range is in the consumer's own `package.json`, not in the lockfile, so check it whenever Dependabot moves the consumer |
 
-Each accepted range carries a `# accepted-over:` line, which `pnpm ignores:check` also compares with
-the lockfile. It fails when a package's own range changes. Then see whether the acceptance can go.
-
-Some versions are forced past the range a package declares, under `overrides` in
-`pnpm-workspace.yaml`. Each one clears a Dependabot alert that no release of the consumer
-fixes:
-
-| Override | Why it is safe | Drop it when |
-| --- | --- | --- |
-| `rimraf@2>glob`, glob 14 over the 7 that rimraf 2 declares | Only Fondue's `codemod` and `internal` tools reach rimraf 2, through `jscodeshift` and `temp`, and nothing here runs them. `temp`'s own cleanup still works on glob 14, sync and async | Fondue no longer pulls in `jscodeshift` 0.16 |
-
-`pnpm ignores:check` does not read these. The range a consumer declares is in its own
-`package.json`, not in the lockfile. So check the override's comment against the consumer
-whenever Dependabot moves it.
+Write a new `uses:` line in a workflow as the others are: a commit, and its version in a comment.
+Without the comment, Dependabot cannot tell which release the line holds.
 
 ### Node and pnpm
 
-Dependabot moves neither version.
+Dependabot moves neither version. `pnpm versions:check` compares both with upstream, and
+`versions-freshness.yml` runs it weekly.
 
-| Version | Set in | Read by |
-| --- | --- | --- |
-| Node | `.node-version`, a major alone | The workflows, through `node-version-file`. Vercel reads no version file, so `apps/web/package.json` repeats the major as `engines.node`, and `node-version.test.ts` fails when the two differ. pnpm warns on a machine running another major, and installs anyway |
-| pnpm | `packageManager` in the root `package.json` | `pnpm/action-setup`, in `pr.yml`. pnpm also writes its own version into the first of `pnpm-lock.yaml`'s two YAML documents, with a checksum for each platform. So a bump of `packageManager` changes the lockfile too. On a machine with no cache, the first install checks every locked package against npm's registry, about 1,000 requests in a few seconds |
-
-`pnpm versions:check` compares both pins' majors with upstream: Node with its newest LTS
-line, and pnpm with its latest release. It also asks GitHub's advisory database about the
-exact pnpm pinned, since a patch can carry a security fix that a comparison of majors never
-sees. Node needs no such lookup, because setup-node and Vercel take the newest release of
-its major on every run. It changes nothing, since taking a major is a decision, and exits 1
-on a trailing major or on any advisory. `versions-freshness.yml` runs it weekly,
-and GitHub emails a failed scheduled run to whoever last edited its cron.
+| To move | Change |
+| --- | --- |
+| Node | `.node-version`, and `engines.node` in `apps/web/package.json`, because Vercel reads no version file |
+| pnpm | `packageManager` in the root `package.json`, and then the lockfile, because pnpm writes its own version and checksums into it. On a machine with no cache, the first install checks every locked package against npm's registry, about 1,000 requests in a few seconds |
 
 ## Vendored skills
 
-`.claude/skills/` holds the skills below. They come from two upstreams, and nothing else here would
-notice them going stale. `scripts/sync-skills.mjs` refreshes both, and its `SOURCES` names them.
-
-| Skills | Upstream |
-| --- | --- |
-| The `next-*` directories | `vercel/next.js@canary`, `skills/` |
-| `fondue` | `Frontify/fondue@main`, `packages/sdk/skills/` |
+`.claude/skills/` holds copies of skills from the upstreams in `SOURCES`, in `scripts/sync-skills.mjs`.
 
 | Command | Does |
 | --- | --- |
-| `pnpm skills:check` | Report drift from either upstream. Writes nothing, and exits 1 on any |
-| `pnpm skills:sync` | Write both upstreams over ours |
+| `pnpm skills:check` | Report drift from the upstreams. Writes nothing, and exits 1 on any |
+| `pnpm skills:sync` | Write the upstreams over ours |
 
-Which skills are vendored is read off the disk: any directory in `.claude/skills/` that
-an upstream also has is synced from it, and that upstream's other skills are listed as
-`not vendored`. The directory name is the whole declaration, so vendoring another is a
-`mkdir` plus `pnpm skills:sync`, with no edit to the script. Each upstream has to match at
-least one directory here, so an upstream that moves its skills fails the run rather than
-passing as up to date.
-
-The fondue skill names the `@frontify/fondue` version it was written against, while the
-SDK it queries is whichever version `apps/web` has installed. The two drift apart on their
-own, and the skill says so itself: trust what the SDK returns over what the skill says.
-
-### The weekly workflow
-
-`.github/workflows/skills-freshness.yml` runs the sync weekly and opens a PR on the
-`chore/skills-sync` branch when either upstream has moved. Keeping copies rather than
-installing Vercel's Next.js plugin is a deliberate trade: the plugin would track `canary`
-on its own, but it clones a monorepo of over 2GB for a few markdown files and pins nothing.
+`skills-freshness.yml` runs the sync weekly and opens a PR. We keep copies instead of installing
+Vercel's Next.js plugin, because the plugin clones a repo of over 2GB for a few markdown files and pins
+nothing.
 
 | Trap | Detail |
 | --- | --- |
-| Symlinks are not directories | `readdir` reports a symlink as a symlink, so the script would silently stop covering a skill that got symlinked. It only ever sees real directories |
-| Rate limit | The script makes one GitHub API call per upstream. Without a token a local run can fail on someone else's spending; `GITHUB_TOKEN` raises the budget |
-| One job | It runs only our own script, which fetches upstream files as text and runs none of them. So the job that fetches can also push. Running third-party code there, such as an installer from npm, would put it next to a token that can write |
-| Required check | A branch pushed with `github.token` fires no `pull_request` event, so `pr.yml` never runs on the PR. The workflow dispatches `pr.yml` on the branch, and the run shows in the Actions tab. GitHub counts a job toward a required check only for runs that some events start: `push`, `pull_request`, `pull_request_review`, `pull_request_target`, `deployment` and `deployment_status`. A dispatch is not one of them, so this `check` neither counts nor shows on the PR. Closing and reopening the PR by hand starts a run that counts |
-| Scheduled runs stop | GitHub disables a cron workflow after 60 days of repo inactivity. `workflow_dispatch` restarts it |
+| The fondue skill and the SDK can disagree | The skill names the `@frontify/fondue` version it was written for, and the SDK is whichever version `apps/web` has installed. Trust the SDK |
+| The workflow may run only our own script | Its token can write. An installer from npm in the same job could use that token |
+| The `check` it starts does not count | GitHub counts a job toward a required check only if certain events start the run: `push`, `pull_request`, `pull_request_review`, `pull_request_target`, `deployment` and `deployment_status`. A dispatch is not one of them |

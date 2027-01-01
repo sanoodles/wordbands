@@ -6,10 +6,13 @@ allowBuilds:
   sharp: false
 
 # Peer ranges we accept rather than match. Above each entry is the range the package
-# declares, and `pnpm ignores:check` fails when that stops matching the lockfile. Why each
-# is safe is in CLAUDE.md, under Dependency updates.
+# declares, and `pnpm ignores:check` fails when that stops matching the lockfile. Then see
+# whether the entry can go.
 peerDependencyRules:
   allowedVersions:
+    # The only React code we import is `@frontify/fondue/components` and `/icons`, which
+    # re-export the next two packages. The parts we use work under React 19, in the tests and on
+    # the deployed page.
     # accepted-over: @frontify/fondue peers react ^18
     "@frontify/fondue>react": "19"
     # accepted-over: @frontify/fondue peers react-dom ^18
@@ -20,6 +23,8 @@ peerDependencyRules:
     "@frontify/fondue-components>react-dom": "19"
     # accepted-over: @frontify/fondue-icons peers react ^18
     "@frontify/fondue-icons>react": "19"
+    # Nothing we import loads the packages from here on. They belong to Fondue's main entry and
+    # its rich-text editor.
     # accepted-over: @frontify/fondue-charts peers react ^18
     "@frontify/fondue-charts>react": "19"
     # accepted-over: @frontify/fondue-charts peers react-dom ^18
@@ -44,8 +49,10 @@ peerDependencyRules:
     slate-hyperscript>slate: "0.102"
 
 # Versions forced past the range a dependency declares, each to clear a security advisory.
-# Above each entry is the range the consumer declares. Why each is safe, and when to drop
-# it, is in CLAUDE.md, under Dependency updates.
+# Above each entry is the range the consumer declares.
 overrides:
-  # rimraf 2 declares glob ^7.1.3; the advisory is fixed in 14.0.6
+  # rimraf 2 declares glob ^7.1.3; the advisory is fixed in 14.0.6. Only Fondue's `codemod`
+  # and `internal` tools reach rimraf 2, through jscodeshift and temp, and nothing here runs
+  # them. temp's own cleanup works on glob 14. Drop this when Fondue no longer pulls in
+  # jscodeshift 0.16.
   rimraf@2>glob: ^14.0.6

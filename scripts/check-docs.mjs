@@ -33,7 +33,6 @@ const EXTERNAL = {
   "the accessibility probes', which are only on the maintainer's machine": [
     "p2-focus.mjs", "p3-states.mjs", "p6-skip.mjs", "p8-anchor.mjs", "readability.py",
   ],
-  "a file the docs say must not exist": ["app/layout.tsx"],
 };
 const external = new Set(Object.values(EXTERNAL).flat());
 

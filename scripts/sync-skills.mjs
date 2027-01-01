@@ -137,6 +137,7 @@ async function syncSkill(source, tree, skill) {
   }
 }
 
+// Only real directories. `isDirectory` is false for a symlink, so a symlinked skill is not synced.
 const localSkills = (await readdir(SKILLS, { withFileTypes: true }))
   .filter((e) => e.isDirectory())
   .map((e) => e.name);

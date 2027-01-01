@@ -31,6 +31,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary", title: SITE_NAME, description: SITE_DESCRIPTION },
 };
 
+// The root layout is under `[theme]`, because <html> needs the theme. So there is no
+// `app/layout.tsx`, and an unknown path gets Next's own 404 outside this layout.
 export default async function RootLayout({
   children,
   params,

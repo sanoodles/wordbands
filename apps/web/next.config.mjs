@@ -1,8 +1,9 @@
 const dev = process.env.NODE_ENV === "development";
 
 // Everything the page loads comes from our own site, so the policy is 'self'. Scripts need
-// `unsafe-inline`, because Next sends its data in inline <script> tags. In development, hot
-// reload also needs eval and a websocket.
+// `unsafe-inline`, because Next sends its data in inline <script> tags, and nonces would need
+// middleware. Styles need it for Fondue, for `style` props and for `inlineCss`. In development,
+// hot reload also needs eval and a websocket.
 // @spec HEAD-2, HEAD-3, HEAD-4
 const csp = [
   "default-src 'self'",
@@ -33,8 +34,12 @@ const KEPT_A_DAY = [{ key: "Cache-Control", value: "public, max-age=86400" }];
 
 // Vercel's CDN keeps nothing that varies on a cookie, so its router reads the theme cookies
 // and the country before any function runs, and writes them into the path the CDN keys on.
+// A `Vary` on the country set here would be lost, because Next sends its own, and one country's
+// page would reach every country without any error.
 // Each pair is one rule for a visitor with a country and one for a visitor without.
 // @spec HEAD-9
+// The names repeat `lib/theme.ts`, because a config cannot import TypeScript.
+// `next-config.test.ts` fails if they differ.
 const PREF_COOKIE = "wordbands:theme";
 const RESOLVED_COOKIE = "wordbands:theme-resolved";
 const COUNTRY = { type: "header", key: "x-vercel-ip-country", value: "(?<country>[A-Z0-9]{2})" };
@@ -64,7 +69,8 @@ const nextConfig = {
       { source: "/:path*", headers: SECURITY_HEADERS },
       { source: "/manifest.webmanifest", headers: KEPT_A_DAY },
       { source: "/icon.svg", headers: KEPT_A_DAY },
-      // A deploy empties it. The browser never receives the header. @spec HEAD-8
+      // A deploy empties it. The browser never receives the header, and it beats the `private`
+      // that Next sends. @spec HEAD-8
       { source: "/", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=31536000" }] },
     ];
   },

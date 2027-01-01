@@ -19,6 +19,8 @@
 //     --wait 'document.querySelector("[role=option] .lang-code")' \
 //     --eval '[...document.querySelectorAll("[role=option] .lang-code")].map((e) => e.textContent)'
 //
+// `--size` emulates the viewport, because headless Chrome makes no window narrower than 500px.
+//
 // A path is read from WORDBANDS_URL, or from the production site. Every /api/translate call
 // fails in the browser, so a probe never reaches Google.
 
