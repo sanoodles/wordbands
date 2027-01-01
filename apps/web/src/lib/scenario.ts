@@ -1,7 +1,5 @@
 // The learner's current scenario, encoded in the URL's query string so it can be
-// copied as a shareable deeplink, and so Back and Forward step through it. Reflects the
-// four things a sender might want a recipient to land on: the source language, the
-// looked-up word, the target language, and the band view / pinned band tab.
+// copied as a shareable deeplink, and so Back and Forward step through it.
 
 import { isSourceLang, type SourceLang, type TargetLang } from "@/lib/languages";
 import { SITE_NAME } from "@/lib/site";
@@ -11,8 +9,8 @@ import type { BandView } from "@/lib/types";
 // server-only and this one runs in the browser.
 const isView = (v: string): v is BandView => v === "freq" || v === "cefr" || v === "defining";
 
-// The spellings each language is accepted under, canonical first. Only the canonical one
-// is ever written, so a link carrying another is rewritten the moment it is opened.
+// The param names each language is read under. Only the first is written. The other keeps
+// links working that were shared under it.
 // @spec URL-2
 const SOURCE_PARAMS = ["source", "lang"] as const;
 const TARGET_PARAMS = ["target", "tl"] as const;

@@ -67,7 +67,8 @@ const SEIDMAN_URL = "https://doi.org/10.1016/0378-8733(83)90028-X";
 
 // Persisted picks, so a returning learner lands back where they left off. A shareable
 // URL (see lib/scenario) takes precedence over these when present; where neither says
-// anything, the client's country seeds the source language (see lib/geo).
+// anything, the client's country seeds the source language (see lib/geo). Renaming a key
+// loses every visitor's pick.
 const SOURCE_KEY = "wordbands:source";
 const TARGET_KEY = "wordbands:target";
 
@@ -629,7 +630,8 @@ export default function Workspace({
   }, [info]);
 
   // Back and Forward restore the state from the URL. The restored state gives the same URL, so
-  // this adds no history entry.
+  // this adds no history entry, which would drop the entries ahead. Next keeps the page mounted
+  // and restores only its own router state.
   // @spec URL-9
   const restore = useEffectEvent(() => {
     const { search } = window.location;

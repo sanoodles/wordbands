@@ -80,91 +80,32 @@ and its result arrives as data someone commits.
 
 ## Source and target
 
-The app works with two languages. They are called `source` and `target` everywhere, and in that order:
-in symbols, the URL, storage keys and our own API params. `lang`, `sl` and `tl` name neither.
+The `source` is the language being studied. The `target` is the language that a word is translated
+into. Use these two names everywhere, in this order: in symbols, the URL, storage keys and our own API
+params. Do not use `lang`, `sl` or `tl`. Google's own params in `gtxUrl` are the one exception.
 
-| | Source | Target |
-| --- | --- | --- |
-| What it is | The language being studied | What a word is translated into |
-| Drives | The bands, the word cloud, the suggestions | The word card only |
-| Type | `SourceLang`, one of the indexed languages | `TargetLang`, any code Google takes |
-| Seeded from | The client's country | The browser language |
-| Stored under | `wordbands:source` | `wordbands:target` |
-| URL and API param | `source` | `target` |
+`source` never means the frequency corpus. That is `corpus`.
 
-`isSourceLang` asks whether a language is indexed, whichever role it is in. In this file "the six"
-means the indexed languages without Latin, which [Latin as a source](#latin-as-a-source) covers. The
-target passes it only when we index it too, which is what CEFR levels on a translation
-and the swap button need.
-
-Storage keys carry no older spellings: a key is read under exactly the name it is written
-under, so renaming one drops whatever was stored before it. The two URL params below are the
-exception and do accept an older spelling, because a deeplink someone else already shared
-cannot be rewritten.
-
-`gtxUrl` is the exception that stays: `sl`/`tl` there are Google's own param names, not
-ours. `source`/`target` map onto them at that one call.
-
-`source` never means the frequency corpus. That is `corpus`: `SourceLangMeta.corpus`,
-`CorpusCredit`.
+`SourceLang` in `src/lib/languages.ts` lists the indexed languages. In this file "the six" means those
+languages without Latin, which [Latin as a source](#latin-as-a-source) covers.
 
 ## Where things live
 
-| Path | Holds |
-| --- | --- |
-| `src/lib/languages.ts` | `SOURCE_LANGS`, `SourceLang`, `TargetLang`, `SOURCE_LANG_META`, `englishName`, each language's etymology dictionary, and the languages Wiktionary's translations are built between |
-| `src/lib/bands.ts` | Server registry, `getWord`, all word lookups |
-| `src/lib/geo.ts` | Country table, `sourceLang`, `targetLang` |
-| `src/lib/scenario.ts` | URL encode / decode, `pageTitle` |
-| `src/lib/site.ts` | `SITE_URL`, `SITE_NAME`, `SITE_DESCRIPTION`, which crawlers and link previews read |
-| `src/lib/translate.ts` | Google Translate fetching and parsing, and the relay gate |
-| `next.config.mjs` | Response headers, the CSP, `distDir`, the rewrite of `/` |
-| `src/lib/theme.ts` | The theme cookies, and the path segments the rewrite of `/` names |
-| `src/app/fondue.css` | Generated: Fondue's stylesheet cut to the components the app imports. `pnpm --filter @wordbands/web build:fondue-css` writes it |
-| `vercel.json` | The build commands |
-| `scripts/build-bands.ts` | Artifact build, the `LANGS` table |
-| `scripts/build-latin.ts` | Latin's word list, forms and definitions |
-| `scripts/build-wiktionary.ts` | Wiktionary translation build, the `LANGS` list |
-| `data/wordbands.<code>.json` | Committed artifact, one per language |
-| `data/forms.<code>.json` | Committed artifact: inflected form -> the indexed word it belongs to |
-| `data/defining.<code>.json` | Committed artifact: one defining level per ranked word, emitted by the defining-vocabulary repo |
-| `data/definitions.la.json` | Committed artifact: each Latin word's English definitions |
-| `data/wiktionary.<source>-<target>.json` | Committed artifact: Wiktionary's translations of each source word, and the page titles that differ from it |
-| `node_modules/next/dist/docs/` | Next.js's own guides for the installed version, which is newer than a model's training data. Read the relevant one before using a Next API. `agentRules: false` in `next.config.mjs` stops `next dev` writing this advice into `apps/web/` as its own AGENTS.md and CLAUDE.md. It does not stop the upgrade reminders of `experimental.agentUpgrade`, which `next dev` also writes to `apps/web/AGENTS.md`. Delete that file, and never commit it |
+Paths in this section are relative to `apps/web/`. `src/lib/` holds the logic, `scripts/` the builds,
+and `data/` what the builds read and write. Nobody edits these by hand:
 
-Paths are relative to `apps/web/`.
+| Path | Made by |
+| --- | --- |
+| `src/app/fondue.css` | `pnpm --filter @wordbands/web build:fondue-css` |
+| `data/defining.<code>.json` | The defining-vocabulary repo |
+| `node_modules/next/dist/docs/` | Next.js, as the guides for the installed version. That version is newer than a model's training data, so read the relevant guide before using a Next API |
+| `AGENTS.md` | `next dev`, as an upgrade reminder from `experimental.agentUpgrade`. `agentRules` does not stop it. Delete the file, and never commit it |
 
 ## URL state (deeplinks)
 
-`Workspace` mirrors the scenario into the query string so it can be shared as a link, and
-so Back and Forward step through it. It owns all five values: the target sits there rather
-than in `WordCard`, and `band` rather than in `BandBrowser`, so both ride in the URL.
-`Workspace` is client-only (`WorkspaceClient`), so this is all client-side.
-
-`?source=<source>&word=<word>&target=<target>&view=freq|cefr&band=<key>`
-
-| Param | Holds | Notes |
-| --- | --- | --- |
-| `view` | `freq` or `cefr` | `cefr` is the default, and sits first in the toggle |
-| `band` | Pinned band tab | Set only when it differs from the word's own band, which the word and view already imply |
-
-`URL-1` to `URL-12` are the rules: the older spellings, what is written and when, the
-precedence on mount, and which writes add a history entry.
-
-| History detail | Why |
-| --- | --- |
-| A step pushes, and the first write replaces | The entry the page opened on is in the history already. The first write only rewrites it in canonical form |
-| Back and Forward set the state, and the mirror then writes nothing | The restored state produces the URL it landed on, and `writeScenario` skips an unchanged URL. That is what keeps the entries ahead for Forward |
-| No write while a lookup is in flight | The params would pair the new choice with the old word, a page nobody saw. Back to another word in another view would push that mix, and cut off Forward |
-| `info` carries the language it was found in | A switch whose lookup fails leaves the old word on screen under the new language. A link to that names a word the language may lack |
-| Only the latest lookup lands, and the swap's probe yields too | An earlier one answering late would land over the newer word, and push an entry for it |
-| A `popstate` that leaves the query alone is ignored | A fragment link, which the skip link is, adds an entry of its own and fires `popstate` |
-| The URL effect runs before the title effect | The browser titles whichever entry is current. Titled first, the entry left behind would take the new word's name |
-| Next keeps the page mounted | Its patched `pushState` copies its router tree into each entry, and its own `popstate` handler restores that same tree. Restoring the scenario is ours |
-
-`generateMetadata` renders the tab title from `?word=` server-side (`URL-6`, `URL-7`), and
-`Workspace` recases it to the corpus's spelling once the lookup lands. Both call `pageTitle`,
-which caps the word, since a deeplink's has not been looked up.
+`src/lib/scenario.ts` reads and writes the query string. `Workspace` owns every value in it, so that a
+link and the browser's history hold the whole page. `URL-1` to `URL-13` are the rules. The comments in
+`Workspace.tsx` give the reason for each step.
 
 ## Which languages a first-time visitor lands on
 
