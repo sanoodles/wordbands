@@ -1,19 +1,23 @@
 #!/usr/bin/env node
 // Prints what a rebuild changed in the word lists, to be read before a commit. It compares the
-// files in the checkout with those of a commit.
+// files in the checkout with those of a commit. The list builds run it when they finish.
 //
-//   node scripts/diff-lists.mjs [commit]   # HEAD if omitted
+//   node scripts/diff-lists.mjs [lang] [commit]   # every language, and HEAD, if omitted
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 const ROOT = new URL("..", import.meta.url);
-const REF = process.argv[2] ?? "HEAD";
+const LANGS = ["en", "es", "fr", "de", "pt", "it", "la"];
+const args = process.argv.slice(2);
+const only = args.filter((a) => LANGS.includes(a));
+const REF = args.find((a) => !LANGS.includes(a)) ?? "HEAD";
 const MAX_SHOWN = 60;
 // A frequent word that the dictionary does not define is often a fault: "jour-là". Further down the
 // list, too many of them are real words.
 const UNDEFINED_TOP = 6000;
+const SAMPLE = 20;
 
 const now = (path) => JSON.parse(readFileSync(new URL(path, ROOT), "utf8"));
 const before = (path) =>
@@ -27,7 +31,7 @@ function print(title, items) {
   console.log(`  ${title}, ${items.length}: ${shown.join(", ")}`);
 }
 
-for (const code of ["en", "es", "fr", "de", "pt", "it", "la"]) {
+for (const code of only.length ? only : LANGS) {
   const list = `apps/web/data/wordbands.${code}.json`;
   const forms = `apps/web/data/forms.${code}.json`;
   const [a, b] = [before(list), now(list)];
@@ -47,6 +51,9 @@ for (const code of ["en", "es", "fr", "de", "pt", "it", "la"]) {
   print("form opens another word", Object.keys({ ...formsA, ...formsB })
     .filter((f) => formsA[f] !== formsB[f] && !is.has(f))
     .map((f) => `${f} ${formsA[f] ?? "-"}>${formsB[f] ?? "-"}`));
+  // Random, because a sample at even steps hid the junk when the spell gate was measured.
+  console.log(`  random sample: ${Array.from({ length: SAMPLE }, () =>
+    b.ranked[Math.floor(Math.random() * b.ranked.length)]).join(", ")}`);
   if (code === "la") continue; // Its levels come from elsewhere.
   const { digest, levels } = now(`apps/web/data/defining.${code}.json`);
   if (digest !== createHash("sha256").update(b.ranked.join("\n")).digest("hex").slice(0, 16))

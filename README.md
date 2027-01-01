@@ -148,7 +148,7 @@ pnpm --filter @wordbands/web build:wiktionary   # Wiktionary's translations
 Another repo, defining-vocabulary, builds the defining levels. Its files hold one level per word of a
 list, in the list's order. So after you rebuild a list, build its levels again there.
 
-Before you commit, read what the rebuild changed: `pnpm lists:diff`.
+A list build ends by printing what it changed. Read that before you commit.
 
 ## License
 

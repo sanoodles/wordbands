@@ -14,7 +14,7 @@
     "lint": "oxlint src",
     "build:bands": "tsx scripts/build-bands.ts",
     "build:wiktionary": "tsx scripts/build-wiktionary.ts",
-    "build:latin": "tsx scripts/build-latin.ts",
+    "build:latin": "tsx scripts/build-latin.ts && (node ../../scripts/diff-lists.mjs la || true)",
     "build:lexicon": "tsx scripts/build-lexicon.ts",
     "build:lemma-reference": "tsx scripts/build-lemma-reference.ts",
     "lemmas:report": "LEMMA_REPORT=1 vitest run --reporter=default --silent=false src/lib/lemma-accuracy.test.ts",

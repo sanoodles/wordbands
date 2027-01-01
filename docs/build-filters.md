@@ -426,10 +426,10 @@ shows definitions and not Google's translation.
 
 ## Checking a rebuild
 
-`pnpm lists:diff` prints what a rebuild changed: the words that entered or left, the changes of
-capitals and of band, and the forms that open another word. It also prints the frequent words that
-the dictionary does not define, because many of those are faults. Read it before the commit, because
-the tests hold only a few examples of each rule. Read a random sample of each list now and then too.
+`build:bands` and `build:latin` end with a comparison of the new list and the committed one, and with
+a random sample of the list. Read both before the commit, because the tests hold only a few examples
+of each rule. `pnpm lists:diff` prints them again. Once the defining levels are built, it also prints
+the frequent words that the dictionary does not define, because many of those are faults.
 
 | What is wrong | Do |
 | --- | --- |

@@ -112,6 +112,7 @@ defining levels.
 | --- | --- |
 | A new Wiktionary extract needs `build:lexicon` first | `build:bands` reads the lexicon, not the extract |
 | A rebuild of `wordbands.<code>.json` makes its defining levels stale | Emit them again in the defining-vocabulary repo |
+| A list build ends by printing what it changed | Read it, and run `pnpm lists:diff` once the levels are emitted. Tell the user what looks wrong before you commit. [Checking a rebuild](docs/build-filters.md#checking-a-rebuild) says what to fix and what to leave |
 
 ## Looking up a word that the list does not spell that way
 

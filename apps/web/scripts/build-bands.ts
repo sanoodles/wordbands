@@ -1416,3 +1416,9 @@ if (only && !LANGS[only]) {
 for (const cfg of Object.values(LANGS)) {
   if (!only || only === cfg.code) buildLang(cfg);
 }
+
+// Printed here so that nobody has to remember to ask for it. A failure does not fail the build.
+console.log("\nWhat changed since the last commit. Read it before you commit:");
+const diff = spawnSync(process.execPath, [resolve(here, "../../../scripts/diff-lists.mjs"), ...(only ? [only] : Object.keys(LANGS))],
+  { stdio: "inherit" });
+if (diff.status !== 0) console.warn("The comparison did not run. The lists are built.");
