@@ -135,6 +135,8 @@ function load(
     const out = spellOut(source, l);
     // First wins, and the list runs in frequency order: `überschuss` before `überschuß`.
     if (out !== l && !spelled.has(out)) spelled.set(out, l);
+    // Only the two letters of the key are folded. Folding whole words here cost about 50 ms more
+    // at each cold start, and a query can fold as it compares.
     const key = fold(l.slice(0, 2));
     // Filled in frequency order, so a bucket already ranks its own candidates.
     bucket(key.slice(0, 1), i);
@@ -261,7 +263,8 @@ export interface Resolved {
 /**
  * The answer for a word that is not in the list: the word it is a form of, or the word it
  * spells with stand-ins, as `ss` for `ß`. If both exist, the more frequent word wins. `busse`
- * is a form of `Bus` and also spells `Buße`, and it opens `Bus`.
+ * is a form of `Bus` and also spells `Buße`, and it opens `Bus`. Frequency picked the right word
+ * in every such clash that the German list held when this was written.
  * @spec FORM-4, FORM-7
  */
 export async function resolveMiss(source: SourceLang, word: string): Promise<Resolved | null> {

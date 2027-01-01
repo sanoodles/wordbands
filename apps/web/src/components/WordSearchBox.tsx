@@ -229,7 +229,7 @@ export default function WordSearchBox({
         setOpen(words.length > 0);
         // The typed text is a word in the list, so look it up without waiting for Enter. The
         // suggestions stay open, because the reader may be on the way from "water" to
-        // "waterfall".
+        // "waterfall". Any other first word may be wrong: for `busse`, buses, it is `büßen`.
         // @spec BAND-19, BAND-23
         if (words[0] && words[0].toLowerCase() === asListed(term, source).toLowerCase()) onSubmit(words[0]);
       } catch {

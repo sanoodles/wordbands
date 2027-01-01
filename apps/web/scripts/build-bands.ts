@@ -928,7 +928,7 @@ function makeVouchMorphology(cfg: LangConfig, isHeadword: Set<string>, known: (w
  *
  * It uses the merge's own `lemmaOf`, so a form opens the entry that its frequency was added to.
  * If a filter dropped that entry, the form opens another form of the same word that is still in
- * the list. CLAUDE.md says why the map does not choose by rank.
+ * the list. docs/build-filters.md says why the map does not choose by rank.
  * @spec FORM-1, FORM-2, FORM-3
  */
 function formsMap(

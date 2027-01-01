@@ -174,88 +174,22 @@ defining-vocabulary repo builds them from each language's own Wiktionary and wri
 | D1 repeats the merge's mistakes | German `ich` takes the uses of `du`, `sie`, `er`, `es`, `wir` and `ihr`. The fix belongs to the merge here too |
 | English's rows are crowded on a phone held sideways | In the full-screen figure at 740×340, the row labels touch until one zoom step. They never overlap, and only that view crowds them |
 
-## Typing a word without its diacritics
+## Looking up a word that the list does not spell that way
 
-`BAND-14` is the rule. A learner often has no key for `ó` or `ñ`, so `cordo` has to reach
-`cordón`. A diacritic that was typed is a choice, so it is kept.
+The comments in `bands.ts` and on `STAND_INS` in `languages.ts` give the reasons for each step. The
+tests in `bands.test.ts` and `routes.test.ts` hold an example of each case.
 
-| Detail | Why |
-| --- | --- |
-| One way, not both | Folding the query too throws away what was typed: `có` would list `con` and `comer` ahead of `cómo` |
-| The exact match leads on its own spelling | The search box looks up the head of the list unasked. So `ano` opens `ano`, and `año` is one row down |
-| `ñ`, `ç` and umlauts fold too | Folding takes off whatever Unicode splits into a letter and a mark. That is also what lets `schon` reach `schön` |
-| `ß`, `œ` and `æ` do not | Unicode does not split them, so folding alone leaves `coeur` short of `cœur`. Each has a stand-in, in the next section |
-| The index folds only the two letters it is keyed on, and skips ASCII | Every API route loads the six lists. Folding every word there costs about 70ms of cold start, and this about 20ms. A query then folds one letter at a time, and takes under a millisecond at worst |
-| The query is composed first | A pasted decomposed `có` would otherwise carry its accent as a letter of its own |
-| A typed `’` is read as `'` (`BAND-19`) | Phones type the curly apostrophe, and the lists write the straight one, as the build's `norm` does. `asListed` in `languages.ts` does both this and the composing, for the server and for the search box's own comparison |
-| Enter does not fold | `/api/word` looks up the spelling as typed, so `cordon` answers 404 |
-| The 404 offers the folded spelling back | "Did you mean cordón?", as a button in the error (3.3.3). The suggest index is what answers it, so the offer is whatever the typeahead was already showing |
+| The typed word | Example | Typeahead | Enter | Rules |
+| --- | --- | --- | --- | --- |
+| Lacks a diacritic | `cordon` | Offers `cordón` | Finds nothing, and the error offers `cordón` | `BAND-14` |
+| Has a stand-in for a letter | `strasse` | Offers `Straße` | Opens `Straße` | `BAND-18`, `BAND-20`, `BAND-21`, `BAND-23`, `FORM-7`, `FORM-8` |
+| Is an inflected form | `branched` | Offers nothing for it | Opens `branch` | `FORM-1` to `FORM-6` |
 
-| Known cost | Detail |
-| --- | --- |
-| The spell gate keeps misspellings out of the list, and typeahead does not | Typeahead offers every entry that matches the query once its accents are removed. So a misspelt entry would show beside the real word. Portuguese `nao` offers `não` and its two compounds, and none of `näo` `nâo` `năo` `náo` `nào`, because the gate drops those |
+**Enter treats the first two differently because** a missing diacritic is a misspelling, and a stand-in
+is a spelling in use. Swiss German always writes `ss` for `ß`, and no keyboard has the French `œ`.
 
-## Typing a letter's stand-in
-
-`BAND-18`, `BAND-20`, `BAND-21`, `FORM-7` and `FORM-8` are the rules, and `STAND_INS` in
-`languages.ts` is the table. German writes `ae`, `oe`, `ue` and `ss` if the keyboard has no `ä`, `ö`, `ü`
-or `ß`, and Swiss German always writes `ss`. Italian writes the vowel and an
-apostrophe for a final accented vowel: `perche'`, `citta'`. French writes `oe` and `ae`
-for `œ` and `æ`, which no keyboard has. So these are spellings in use, not missing accents,
-and Enter reaches `Straße`, `für`, `perché` and `cœur`.
-
-| Detail | Why |
-| --- | --- |
-| Enter reads a stand-in, though it does not fold accents | `cordon` is a misspelling, and the miss offers `cordón` back. `strasse` is how a Swiss reader writes the word |
-| Both sides are spelled out before they meet | A Swiss keyboard has `ü` and no `ß`, so `grüsse` arrives with one letter and one stand-in |
-| A stand-in is tried, and then the plain letter | `europaeer` takes `ae` for `ä`, and `europaer` takes `a` for it, as `BAND-14` already did. Taking either first alone loses the other |
-| A word that opens on a stand-in's letter is filed under the stand-in too | The suggest index is keyed on a word's first two letters, folded. `Ärger` folds to `ar`, and `aerger` asks for `ae` |
-| The first letter of a stand-in that ends the query matches | The next key may finish it. Without this, `Straße` leaves the list at `stras` and comes back at `strasse` |
-| The search box still looks a word up unasked only on its exact spelling | The head of the list is the wrong answer for `busse`. The list holds only `büßen` and `Buße`, and the reader means buses |
-| When a form and the stand-ins both answer, the more frequent word wins | The form list takes `busse` to `Bus`, and the stand-ins take it to `Buße`. `massen` is `Masse` one way and `Maßen` the other. Frequency picks the right word in every such clash the German list holds |
-| This is not the tiebreak the next section rejects | That one chooses between two base words of one form. This one chooses between a form and a respelling |
-| Two words with one spelled-out key: the more frequent wins | `ueberschuss` is `Überschuss`, not the pre-1996 `Überschuß`, and `floesse` reaches `fließen`, not `flößen` |
-| An entry spelt with a stand-in wins as typed | `masse` is `Masse`, not `Maße`. The list also holds some words in both spellings |
-| Italian's stand-ins hold for any position, though the rule is about the last letter | About 30 loanwords carry an accent inside, such as `élite`, and `e'lite` would reach it too. Nobody types that, and a position rule would cost a second kind of entry in the table |
-| `artifacts.test.ts` checks the Italian and French tables against the lists | A final accented vowel the Italian table lacks would leave every word ending on it out of reach. So would a letter Unicode does not split, if the French table lacked it |
-| A respelling gets its own line, naming the letters | "Showing grüßen, which is “gruessen” written with ü and ß." `grossen` is also a form of `groß`, so it gets the base-form line |
-
-The build has the other half (`FILTER-15`): a spelling the dictionary does not write sums into
-the one it does, so the list holds `Großvater` once. `docs/build-filters.md` holds it.
-
-## Looking a word up by an inflected form
-
-The merge folds every inflection onto its lemma, so a form is not an entry.
-`forms.<code>.json` takes `branched` to `branch` and `jede` to `jeder`, and `FORM-1` to
-`FORM-6` are the rules.
-
-| Detail | Why |
-| --- | --- |
-| Consulted only after an exact lookup misses | It is the rare path, and it must never shadow a real entry |
-| Imported dynamically, not statically | The six maps are about 10MB against the artifacts' 3MB, and a static import parses all six at module load on every route. They land in their own chunks |
-| Read through a `Map`, not the parsed object | This is the one lookup keyed straight on caller input, and a plain object answers `__proto__` and `constructor` with inherited members. `hostile-input.test.ts` caught exactly that |
-| Holds only forms that the corpus writes | The lemma lists also hold regular forms that nobody types (`abinha`, `aes`). They would double the map for nothing |
-| The card says it redirected | The field is rewritten to the word that was found, so the typed word would otherwise just vanish |
-
-**A form resolves through the merge's own `lemmaOf`.** So it leads to the entry that its own frequency
-was added to.
-
-If a form has several possible base words, one could pick the one with the higher merged rank. That was
-measured and is **worse**. The merge adds every conjugation to a verb, so verbs rank above the nouns
-that share a form with them. It sends `traiciones` to `traicionar`, `opéras` to `opérer`, `rafles` to
-`rafler` and `scapole` to `scapolo`. It loses about two words for every one that it fixes.
-`FILTER-20` compares the frequency of each lemma's own spelling instead, before the merge.
-`docs/build-filters.md` holds what it was measured at.
-
-The redirect map adds one step to `lemmaOf`. If a gate dropped the base word, the form leads to
-whichever other form of that entry is still in the list. Otherwise it would lead to a word that the
-list lacks. One to a few thousand forms per language need this step. It is why `jede` answers `jeder`,
-and not the stem that `FILTER-8` removed. `FORM-2` checks the whole map against the index, not a sample.
-
-**Known cost, from the lemma lists.** michmech files some distinct words under one lemma, and the
-redirect then answers with the wrong one. Spanish `usted` answers `tú`, German `sie` and `du` answer
-`ich`, and French `je` answers `il`. `FORM-5`'s line at least tells the reader that the page shows
-another word.
+Typeahead offers every entry that matches without its accents. So a misspelt entry would show beside the
+real word, and only the build's spell gate prevents that.
 
 ## Translating a word
 

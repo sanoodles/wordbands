@@ -295,7 +295,7 @@ lemma:
 
 | Detail | Why |
 | --- | --- |
-| `FILTER-20` compares how often each lemma's own spelling is written, before any merge | After a merge, a verb also has the counts of all its forms, so it wins too often. That comparison was measured and is worse: it sends `traiciones` to `traicionar` |
+| `FILTER-20` compares how often each lemma's own spelling is written, before any merge | After a merge, a verb also has the counts of all its forms, so it wins too often. That comparison was measured and is worse: it sends `traiciones` to `traicionar`, and French `rafles` to `rafler`. It loses about two words for every one that it fixes |
 | `build:lexicon` lists Wiktionary's invariable words | It counts only an entry that defines the word, not one that says "form of" |
 | `exceptions` holds the forms that the rules file wrongly (`FILTER-22`) | Italian `fa` is also an adverb, "ago", and Spanish `he` is one too, but nearly every use is the verb. The exceptions also hold common words that neither source files rightly, such as French `cela`, which the list puts under `celer` |
 | German and English need exceptions too | The two rules do not apply to them, so the first lemma wins. That would send `wegen` to `Weg`, `trotz` to `trotzen` and `media` to `medium` |
@@ -311,7 +311,7 @@ show that French `nous` had gone to `le`.
 
 | Known cost | Detail |
 | --- | --- |
-| Most pronouns still merge | Spanish `usted` counts for `tú`, and French `je` for `il`. French `nous` and `vous` are exceptions, because `FILTER-20` would send them to `le` |
+| Most pronouns still merge | Spanish `usted` counts for `tú`, German `sie` and `du` for `ich`, and French `je` for `il`. A lookup of `usted` therefore opens `tú`. French `nous` and `vous` are exceptions, because `FILTER-20` would send them to `le` |
 | Feminine nouns still merge | Spanish `señora` counts for `señor`, and French `amie` for `ami`. The lemma lists file them that way |
 | English adjectives in `-ing` and `-ed` still merge | `interesting` counts for `interest` |
 | Some participles merge into another participle and not into the verb | Italian `finita` counts for `finito`, which the list heads as well as `finire` |

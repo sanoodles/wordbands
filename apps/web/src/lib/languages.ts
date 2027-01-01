@@ -165,6 +165,9 @@ export function asListed(s: string, source: SourceLang): string {
  * Letters that some keyboards lack, and what people type instead: German `ue` for `ü` and `ss`
  * for `ß`, Italian `perche'` for `perché`, French `oe` for `œ`. Many Latin editions print `u`
  * for `v`.
+ *
+ * Italians write the apostrophe only for a last letter. The table also allows it inside a word, as
+ * in `e'lite`, because nobody types that and a rule about position would complicate the table.
  * @spec BAND-18, BAND-20, BAND-21, BAND-23, FORM-7
  */
 export const STAND_INS: Partial<Record<SourceLang, Readonly<Record<string, string>>>> = {
