@@ -1,31 +1,20 @@
 # How fast the page must load on a phone
 
-The page has a budget of 0.3 seconds on a phone. `SPEC.md` holds the rules, under `LOAD`. This document
+`SPEC.md` holds the page's budget on a phone, and what "phone" means there, under `LOAD`. This document
 explains what the budget covers, and how to measure it.
 
 ## What the budget covers
 
-| Moment | First visit | Repeat visit |
-| --- | --- | --- |
-| The first paint | Within 0.3 s | Within 0.3 s |
-| The search field shows | No budget | Within 0.3 s |
-
-The search field is in the HTML, so it shows at the first paint on either visit. It offers suggestions
-only after the browser has run the page's JavaScript. That is about 600 ms into a repeat visit on a
-simulated phone. Text typed before then stays in the field. Enter works too, because the field is in a
-plain form.
+The search field is in the HTML, so it shows at the first paint, on a first visit and on a repeat visit.
+It has a budget only on a repeat visit. It offers suggestions only after the browser has run the page's
+JavaScript. That is about 600 ms into a repeat visit on a simulated phone. Text typed before then stays
+in the field. Enter works too, because the field is in a plain form.
 
 The word chips, which are the words of the picked band, have no budget. If a link names a word, the
 chips need a second round trip to the API, after the lookup of that word.
 
-These terms apply:
-
-| Term | Meaning |
-| --- | --- |
-| Phone | A simulated phone: a 390×844 screen, and a processor at half the speed of the computer that runs the check |
-| Its network | Good 4G: 40 ms added to each request, 20 Mbps down and 5 Mbps up |
-| Repeat visit | A visit that opens a new connection, with the files already in the browser's disk cache |
-| Hit and miss | On a hit, Vercel's CDN has the page and sends it. On a miss, a function in the region `iad1` renders it, which takes longer. The budget holds only for a hit |
+The budget holds only for a hit, which is a page that Vercel's CDN has and sends. On a miss, a function
+in one region renders the page, which takes longer.
 
 ## Measure it
 
