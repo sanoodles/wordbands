@@ -587,20 +587,10 @@ measure it.
 | The search field is two different inputs | The Workspace replaces the server's `<input>` with its own, so a finger that tapped it first can lose the keyboard on a phone. The text stays. This has not been tried on an iPhone |
 | The stylesheets are in every HTML | `inlineCss` adds them to each answer. A repeat visit pays for that, and a first visit saves a round trip. The option is experimental, and removing it costs only that round trip |
 
-## Verifying a build while the web dev server is running
+## Before a push
 
-`next dev` and `next build` share `apps/web/.next`. A build there breaks a running dev server, and its
-API routes then answer 500.
-
-| Command | Safe while `pnpm dev` is up |
-| --- | --- |
-| `pnpm test`, `pnpm typecheck` | Yes |
-| `pnpm --filter @wordbands/web build:check` | Yes. It builds into a directory of its own |
-| `pnpm build`, `next build` | No. Stop the dev server first |
-
-`build:check` leaves one tracked file dirty: Next rewrites `next-env.d.ts` to import
-`./.next-build/types/routes.d.ts`. Check the file out again afterwards, because only that command makes
-that directory. The committed form names `.next/dev/` and includes `root-params.d.ts`.
+`next build` rewrites the tracked `next-env.d.ts`. Check the file out again afterwards, because the
+committed form is the one that `next dev` writes.
 
 `.githooks/pre-push` needs `git config core.hooksPath .githooks` once per clone. `pr.yml` runs the same
 checks on GitHub. A direct push to `main` bypasses branch protection with a warning, because the

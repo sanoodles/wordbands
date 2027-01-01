@@ -22,8 +22,7 @@ const EXTERNAL = {
   ],
   "GitHub's": ["pull_request_review", "pull_request_target"],
   "Next's, which writes the files itself": [
-    "experimental.agentUpgrade", "AGENTS.md", "root-params.d.ts",
-    "./.next-build/types/routes.d.ts",
+    "experimental.agentUpgrade", "AGENTS.md",
   ],
   "an upstream download's": [
     "<code>_full.txt", "<code>_50k.txt", "large_<code>.msgpack.gz", "<base>.dic",

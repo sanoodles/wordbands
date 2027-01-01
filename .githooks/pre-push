@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs before `git push`, because a push to main deploys.
 #
-# It does not run `pnpm build`, which would break a running `pnpm dev`. Vercel builds anyway.
+# It does not run `pnpm build`, because Vercel builds anyway.
 #
 # Skip with `git push --no-verify`.
 set -euo pipefail
