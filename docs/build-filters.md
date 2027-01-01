@@ -3,7 +3,8 @@
 `apps/web/scripts/build-bands.ts` writes one committed `wordbands.<code>.json` for each of English,
 Spanish, French, German, Portuguese and Italian. This page holds what was measured for its filters,
 what was rejected, and what they are known to get wrong. It also says where the CEFR bands come from.
-Latin has a build of its own, `build-latin.ts`, which this page does not cover.
+Latin has a build of its own, `build-latin.ts`. This page holds only [its known costs](#latin-as-a-source).
+The last sections cover the build's inputs and the defining levels.
 
 | To know | Read |
 | --- | --- |
@@ -372,3 +373,52 @@ so moving them is a separate decision.
 Be careful when you compare the bands of two languages. A word and its translation can have
 similar ranks on two sides of a threshold: English `green` can be just inside A1, and Spanish `verde`
 just past it, in A2. The tooltip shows the rank, so a reader can see how small the difference is.
+
+## Build inputs
+
+[README.md](../README.md#rebuild-the-data) lists the inputs, where each one comes from, and the commands.
+CI and Vercel read the committed artifacts and never run a build.
+
+| Warning | Detail |
+| --- | --- |
+| A new Wiktionary extract needs `build:lexicon` first | `build:bands` reads the lexicon, not the extract |
+| Nobody recorded which Leipzig corpus each casing file came from | A rebuild from another corpus moves display casing and the name filter, with nothing in the repo to compare against. All six files hold 1M sentences. The years those sentences mention suggest `deu_news_2022_1M` and five 2023 siblings. Write the download name here when next replacing one |
+
+| Open licence question | Why it arises |
+| --- | --- |
+| Is the committed artifact a derived work of the Hunspell dictionaries? | They are the one input under the GPL (GNU General Public License) |
+| Must the committed ranking be share-alike? | wordfreq's data is under CC BY-SA 4.0. Its terms also ask for three credits, which `CREDIT-6` holds |
+
+To add a language:
+
+| Step | Do |
+| --- | --- |
+| 1 | Put its inputs in `data/inputs/` |
+| 2 | Add it to `LANGS` in `build-lexicon.ts`, and run `build:lexicon <code>` |
+| 3 | Add an entry to `LANGS` in `build-bands.ts`, and run `build:bands <code>` |
+| 4 | Add it to `SOURCE_LANGS` in `languages.ts`. `pnpm typecheck` then names every table that lacks it |
+| 5 | Emit its defining levels in the defining-vocabulary repo, and add them to the digest test in `artifacts.test.ts` |
+
+## Latin as a source
+
+`BAND-22`, `BAND-23`, `FILTER-16` to `FILTER-19`, `CREDIT-7`, `WIKT-8` and `WIKT-9` are the rules.
+The comments in `build-latin.ts` give the reasons for the list. [`translation.md`](translation.md#from-latin) says why the card
+shows definitions and not Google's translation.
+
+| Known cost | Detail |
+| --- | --- |
+| The list mixes periods | LatinISE runs from antiquity to modern times and holds much Christian Latin, so `deus` ranks high |
+| A participle or a plural folds into its base word | `maiores` opens `maior`. Wiktionary's choice of headword decides, so `epistula` opens `epistola` |
+| A form of two words opens only one of them | It is the word that the corpus means more often |
+
+## Defining levels
+
+`BAND-11` to `BAND-13`, `BAND-15` and `BAND-17` are the rules. The levels are not built here. The
+defining-vocabulary repo builds them from each language's own Wiktionary and writes
+`data/defining.<code>.json`. After a rebuild of `wordbands.<code>.json`, emit them again there.
+
+| Known cost | Detail |
+| --- | --- |
+| Many inflected forms have no level | The Spanish and Italian lists hold many entries that Wiktionary files only as forms of another word, such as `cállate`. The Portuguese list holds some. No definition uses them. The fix belongs to the merge, not to the levels. In German, `FILTER-23` is that fix |
+| D1 repeats the merge's mistakes | German `ich` takes the uses of `du`, `sie`, `er`, `es`, `wir` and `ihr`. The fix belongs to the merge here too |
+| English's rows are crowded on a phone held sideways | In the full-screen figure at 740×340, the row labels touch until one zoom step. They never overlap, and only that view crowds them |

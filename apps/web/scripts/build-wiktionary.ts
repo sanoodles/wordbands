@@ -8,7 +8,8 @@
 // alone lacks most of the words. A direction into Latin has the source edition alone, and keeps
 // only words that the LatinISE corpus holds.
 //
-// README.md lists the input files, and CLAUDE.md says why the card shows Wiktionary beside Google.
+// README.md lists the input files, and docs/translation.md says why the card shows Wiktionary beside
+// Google.
 import { createReadStream, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { resolve, dirname } from "node:path";

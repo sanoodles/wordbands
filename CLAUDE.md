@@ -70,8 +70,8 @@ params. Do not use `lang`, `sl` or `tl`. Google's own params in `gtxUrl` are the
 
 `source` never means the frequency corpus. That is `corpus`.
 
-`SourceLang` in `src/lib/languages.ts` lists the indexed languages. In this file "the six" means those
-languages without Latin, which [Latin as a source](#latin-as-a-source) covers.
+`SourceLang` in `src/lib/languages.ts` lists the indexed languages. In `docs/`, "the six" means those
+languages without Latin, which [Latin as a source](docs/build-filters.md#latin-as-a-source) covers.
 
 ## Where things live
 
@@ -101,60 +101,17 @@ link and the browser's history hold the whole page. `URL-1` to `URL-13` are the 
 | The country rides in the HTML | A request for it would answer after the first lookup had already gone out under the wrong language |
 | Off Vercel the page opens on English | Vercel sets the header that names the country, so it is absent there |
 
-## Build inputs
+## Build inputs, filters and levels
 
-[README.md](README.md#rebuild-the-data) lists the inputs, where each one comes from, and the commands.
-CI and Vercel read the committed artifacts and never run a build.
+CI and Vercel read the committed artifacts and never run a build. Read
+[`docs/build-filters.md`](docs/build-filters.md) before you change a filter, a band threshold, a build
+script or an input, and before you add a language. It also holds the known costs of Latin and of the
+defining levels.
 
 | Warning | Detail |
 | --- | --- |
 | A new Wiktionary extract needs `build:lexicon` first | `build:bands` reads the lexicon, not the extract |
-| Nobody recorded which Leipzig corpus each casing file came from | A rebuild from another corpus moves display casing and the name filter, with nothing in the repo to compare against. All six files hold 1M sentences. The years those sentences mention suggest `deu_news_2022_1M` and five 2023 siblings. Write the download name here when next replacing one |
-
-| Open licence question | Why it arises |
-| --- | --- |
-| Is the committed artifact a derived work of the Hunspell dictionaries? | They are the one input under the GPL (GNU General Public License) |
-| Must the committed ranking be share-alike? | wordfreq's data is under CC BY-SA 4.0. Its terms also ask for three credits, which `CREDIT-6` holds |
-
-To add a language:
-
-| Step | Do |
-| --- | --- |
-| 1 | Put its inputs in `data/inputs/` |
-| 2 | Add it to `LANGS` in `build-lexicon.ts`, and run `build:lexicon <code>` |
-| 3 | Add an entry to `LANGS` in `build-bands.ts`, and run `build:bands <code>` |
-| 4 | Add it to `SOURCE_LANGS` in `languages.ts`. `pnpm typecheck` then names every table that lacks it |
-| 5 | Emit its defining levels in the defining-vocabulary repo, and add them to the digest test in `artifacts.test.ts` |
-
-## Build filters
-
-`docs/build-filters.md` holds what was measured for each filter, what was rejected, the known costs,
-and where the CEFR bands come from. Read it before changing a filter, a band threshold or
-`build-bands.ts`.
-
-## Latin as a source
-
-`BAND-22`, `BAND-23`, `FILTER-16` to `FILTER-19`, `CREDIT-7`, `WIKT-8` and `WIKT-9` are the rules.
-The comments in `build-latin.ts` give the reasons for the list. `docs/translation.md` says why the card
-shows definitions and not Google's translation.
-
-| Known cost | Detail |
-| --- | --- |
-| The list mixes periods | LatinISE runs from antiquity to modern times and holds much Christian Latin, so `deus` ranks high |
-| A participle or a plural folds into its base word | `maiores` opens `maior`. Wiktionary's choice of headword decides, so `epistula` opens `epistola` |
-| A form of two words opens only one of them | It is the word that the corpus means more often |
-
-## Defining levels
-
-`BAND-11` to `BAND-13`, `BAND-15` and `BAND-17` are the rules. The levels are not built here. The
-defining-vocabulary repo builds them from each language's own Wiktionary and writes
-`data/defining.<code>.json`. After a rebuild of `wordbands.<code>.json`, emit them again there.
-
-| Known cost | Detail |
-| --- | --- |
-| Many inflected forms have no level | The Spanish and Italian lists hold many entries that Wiktionary files only as forms of another word, such as `cállate`. The Portuguese list holds some. No definition uses them. The fix belongs to the merge, not to the levels. In German, `FILTER-23` is that fix |
-| D1 repeats the merge's mistakes | German `ich` takes the uses of `du`, `sie`, `er`, `es`, `wir` and `ihr`. The fix belongs to the merge here too |
-| English's rows are crowded on a phone held sideways | In the full-screen figure at 740×340, the row labels touch until one zoom step. They never overlap, and only that view crowds them |
+| A rebuild of `wordbands.<code>.json` makes its defining levels stale | Emit them again in the defining-vocabulary repo |
 
 ## Looking up a word that the list does not spell that way
 
@@ -182,208 +139,19 @@ reads Google's answer as it does.
 The card shows Google's dictionary terms before the plain translation, because the plain translation of
 a single word is sometimes wrong: "acqua" → "waterfall".
 
-### What the route agrees to relay
-
-`/api/translate/[word]` is the one route that answers by calling someone else, on our quota. So it
-refuses a request that the word card could not have made (`GATE-1` to `GATE-5`). Otherwise anyone could
-use it as a general translation API. Google limits calls by IP address, and all our calls share ours,
-so a flood of such requests would block real lookups.
-
-A refusal answers 400, and not the 404 that the other routes use for an unknown language. Those routes
-looked, and have no such word list. This one refuses to forward the request.
-
-### The rate limit in front of it
-
-The gate is the second line of defence. The first is a Vercel firewall rule, which lives only in the
-dashboard.
-
-| Setting | Value |
+| Rule | Why |
 | --- | --- |
-| Where | `https://vercel.com/sanoodles-dev/wordbands/settings/firewall` |
-| Matches | Path starts with `/api/translate` |
-| Keyed by | IP |
-| Limit | 100 requests per 60s, then deny |
+| The route refuses a request that the word card could not have made | Anyone could otherwise use it as a translation API on our quota |
+| Nothing may rely on an entry being in the data cache | Vercel promises no retention |
 
-A blocked request answers **403, not 429**: Vercel's rate-limit action is a deny, and a
-deny is a 403. It carries `x-vercel-mitigated: deny`, a plain-text `Forbidden` body and
-`server: Vercel`. No route here returns 403, so that header is what identifies the block
-as the edge rather than the app. The window clears itself.
-
-Exercising it costs nothing upstream, because the gate refuses a 200-character word
-before calling Google. Expect 100 × `400` and then `403`:
-
-```sh
-W=$(python3 -c 'print("a"*200)')
-for i in $(seq 1 130); do
-  curl -s -o /dev/null -w '%{http_code}\n' \
-    "https://wordbands.vercel.app/api/translate/$W?source=en&target=es"
-done | sort | uniq -c
-```
-
-This loop is the one burst that Calling a third party allows. It has to cross 100 requests a
-minute to test the limit, and none of its requests reaches Google.
-
-### When Google refuses our server
-
-`GATE-8` is the rule. Google refuses Vercel's egress in spells of twenty minutes or more, while
-the same calls from a local machine succeed. What Google answers decides what can be done about
-it, so the route says it.
-
-| Where | Reads |
-| --- | --- |
-| The 502's body | The command below |
-| Vercel's runtime logs, filtered on `[translate]` | The same reason, with the pair. Hobby keeps about an hour |
-
-A word looked up in the last few hours can come back 200 from the data cache, refusal or not.
-So the command asks for a new one each time. The gate takes any string without whitespace:
-
-```sh
-curl -s "https://wordbands.vercel.app/api/translate/probe$RANDOM?source=de&target=ja"
-```
-
-| Reading | Points to |
-| --- | --- |
-| `429` from `translate.googleapis.com/translate_a/single` | A rate limit on the `gtx` endpoint for our IP. Another endpoint might still answer. Untested |
-| A path on `www.google.com/sorry` | Google's abuse check, reached by a redirect. Another Google endpoint is unlikely to help |
-| A `TypeError` and a code | The call got no answer at all, such as a reset connection |
-
-Neither names the word. It is what the reader typed, and the pair is enough, because a
-refusal is per IP rather than per word.
-
-### The data cache
-
-Next's fetch cache keeps each answer of Google. `revalidate` in the route is only how long an entry
-counts as fresh.
-
-Measured on production in October 2026: nearly every entry was still there after 15 minutes,
-under a third after 50 minutes, and none after 40 hours. So the cache spares a repeat lookup
-within the hour, and rarely for longer.
-
-**Nothing may rely on it.** Vercel promises no retention: its docs call the cache ephemeral,
-and say another project's writes can evict our entries. No rule, check or design may depend on an
-entry being there, and why it drops one is not worth chasing.
-
-Next keeps only an answer with status 200 (`patch-fetch.js`), so a failed lookup is asked again.
-
-| To read the cache | How |
-| --- | --- |
-| Vercel's own count | The Runtime Cache page: hit rate, reads, writes, size and evictions, for 12 hours. It is the one view that reads the cache without changing it: `https://vercel.com/sanoodles-dev/wordbands/observability/runtime-cache` |
-| One lookup at a time | Vercel's request log gives each request's time on the server, as `functionEvents[0].durationMs` in the API `vercel logs --debug` names. A cache read takes 10–15 ms, a Google round trip 41 ms or more. Hobby keeps about an hour of it |
-| While Google refuses us | A cached word still answers 200 and an uncached one 502, so no timing is needed |
-
-| Measured and rejected | Why not |
-| --- | --- |
-| Keeping the most frequent words in the data cache with a scheduled pass | Nothing lasts a day there, so a schedule keeps nothing |
-| Committing Google's answers for the most frequent words | Filling the A1 and A2 words of the ten directions with English takes about 85 hours of calls, and no place runs that unattended. Google refuses GitHub's runners, a Vercel function cannot write into its own deployment, and a fill must not keep a developer's machine busy |
-
-### English is Google's hub
-
-Google has a scored dictionary only for pairs with English. What it returns for the others:
-
-| Pair | What Google returns |
-| --- | --- |
-| es→de, de→es | A list without scores that often lacks the main sense: "agua" gives Gänsewein, Urin and Neigung, and no "Wasser" |
-| Any other pair without English | No dictionary |
-
-The plain translation of a single word is weak there. It gets the number wrong (es→de "mujer" →
-"Frauen"), the case wrong ("feliz" → "Glücklich") or the sense wrong ("noche" → "Abend"). So the route
-goes through English first (`GATE-9`). It makes its calls one after the other, and a word needs at most
-three.
-
-## Wiktionary's translations
-
-`WIKT-1` to `WIKT-7` are the rules.
-
-Google's plain es→de answer goes through English as well, on both endpoints that a server can call
-(`gtx`, and `dict-chrome-ex`). So every translation between two of the other five languages can take the
-wrong sense of an English word:
-
-| Spanish | Through | German from Google | Right German |
-| --- | --- | --- | --- |
-| `letra` | letter | Brief, a mailed letter | Buchstabe |
-| `siesta` | nap, also the pile of cloth | Flor and Strich, beside Nickerchen | Siesta |
-| `criar` | raise | erhöhen, which raises a price | aufziehen |
-
-Each language's own Wiktionary lists translations into the others, by sense, with no English between.
-
-Measured on 2026-10-09:
-
-| Question | Answer |
-| --- | --- |
-| Can Wiktionary replace Google? | No. On 32 random Spanish words from A1 to B2, into German, it was better on 4, worse on 6 and equal on 22. The lists were judged without an order or a cap. Wiktionary is better if the English word means two things. It is worse on short lists and on another entry's table: `moretón` → Prellung alone, `global` → pauschal, `alta` → Entlassung, the noun for a hospital discharge |
-| Can it filter Google's list instead? | No. Dropping a term whose German entry lists other Spanish words removed 13 wrong terms and 14 right ones. It kept every error whose German word has no Spanish table, so `alta` showed only "high" |
-| Can an edition's entries for the other language's words serve? | No. The German edition defines 2,765 Spanish words in German: 32% of A1, 9% of B1 |
-| So | Show both, each named. The target is the reader's own language, so the reader can judge its words, and a second list beside the first makes a stray sense visible |
-
-`build-wiktionary.ts` prints how much of each band a direction covers. The French edition is the richest,
-and the Italian and Portuguese ones the thinnest.
-
-Wiktionary has a route of its own, because a part of `/api/translate` would go down with Google's 502.
-
-| Known cost | Detail |
-| --- | --- |
-| The inverted half brings odd terms | `controlar` → annehmen, `amigo` → angenehm, `libro` → Blättermagen. The list beside it is what lets a reader see past them |
-| A form the merge keeps as an entry has no table | German `gemacht` and Spanish `dime`. Following Wiktionary's form-of links would fill the line, but it would then show `machen`'s translations under `gemacht` without saying so |
-| A case-homograph gets one line | `essen` and `Essen` share the lowercase key, so the line holds `comer` and `comida` together, beside Google's line per casing |
-
-To add a language:
-
-| Step | Do |
-| --- | --- |
-| 1 | Put its extract in `data/inputs/` |
-| 2 | Add it to `LANGS` in `build-wiktionary.ts` and to `WIKTIONARY_LANGS` in `languages.ts` |
-| 3 | Add its directions to `WIKTIONARY` in `bands.ts`, English's included. `bands.test.ts` fails if this and `WIKTIONARY_LANGS` disagree |
-| 4 | Run `build:wiktionary` |
-
-### English, when Google has nothing
-
-`WIKT-6` is the rule. Google's dictionary for a pair with English is direct and scored, so its line comes
-first. Sometimes it is empty, mostly while
-[Google refuses our server](#when-google-refuses-our-server).
-
-On 120 random A1 and B1 words, Wiktionary's leading term was wrong once, and weaker than the best choice
-about seven times.
-
-### Into Latin
-
-`GATE-10`, `WIKT-6` and `WIKT-7` are the rules. `docs/translation.md` holds what Google's two answers
-were measured at.
-
-| Detail | Why |
-| --- | --- |
-| The source edition alone | Wiktextract has no extractor for the Latin Wiktionary, so there is nothing to read backwards |
-| Verbs come in two forms, a known cost | English tables write `rogo`, and French and German ones mostly `rogare` |
+Read [`docs/translation.md`](docs/translation.md) before you change a source of translations, the route, its
+cache or the firewall rule, and when Google refuses our server. It also holds what was measured and
+rejected, and how to add a language to Wiktionary's line.
 
 ## The etymology link
 
-`ETYM-1` to `ETYM-4` are the rules, and `ETYMOLOGY` in `languages.ts` holds one dictionary
-per language.
-
-Measured on 2026-10-03, on 10 random words per CEFR band from A1 to C2, 60 per language.
-The last column is the same sample against English Wiktionary, the one source that covers
-all six:
-
-| | Dictionary | What the link lands on | Sampled words with an etymology | English Wiktionary |
-| --- | --- | --- | --- | --- |
-| en | Etymonline | A dedicated etymology dictionary | 60 | 56 |
-| de | DWDS, at Pfeifer's *Etymologisches Wörterbuch* | Pfeifer's text inside the DWDS entry. A compound he lacks still shows its parts there: `Gletscher` + `Spalte` | 34, and 18 more with their parts | 39 |
-| fr | CNRTL | The TLFi's dated attestations and the etymon | 47 | 42 |
-| es | The RAE's *Diccionario de la lengua española* | One line at the head of the entry: *Del lat. aqua.* | 47 | 45 |
-| it | Nuovo De Mauro | The first attestation and the etymon: *1585; dal turco kahve* | 51 entries. A derived word can give only the date | 37 |
-| pt | Priberam | One line at the foot of the entry: *Origem: latim aqua.* | 46 | 39 |
-
-The misses are mostly what no dictionary headwords: clitic verb forms (`chantajearme`,
-`fraintendetemi`), names (`Lincoln`), and nonce compounds (`riesendeal`).
-
-| Measured and rejected | Why not |
-| --- | --- |
-| English Wiktionary for all six | It is in English like the page, and one URL fits every language. It has fewer etymologies everywhere but German, where the DWDS entry's parts still put it behind |
-| The OED for English | It has the best etymologies, behind a subscription |
-| Treccani for Italian | Its URLs number homographs (`quanto1`) and drop accents, and a miss redirects to the home page. Its search is full text: `barocca` finds `maiuscolo` first |
-| etimo.it for Italian | Pianigiani's 1907 dictionary, as scanned page images |
-| etimologias.dechile.net for Spanish | 40 of 60, against the RAE's 47 |
-| Pfeifer's own page for German | It has 32 of the 60 words. The DWDS has an entry for 55, and the link's anchor scrolls to Pfeifer's text if there is one |
-| The link on the word card | A translation of two lines pushes it to a third row, which makes the hero row taller. If nothing translates, it would also be a second pill beside Google's |
+`ETYM-1` to `ETYM-4` are the rules. Read [`docs/etymology.md`](docs/etymology.md) before you change a
+dictionary. It holds what was measured and rejected.
 
 ## Credits
 
@@ -417,73 +185,18 @@ The comments in each component say why its markup is as it is. These rules hold 
 | An English sentence names a language in English | `englishName` gives that name |
 | An abbreviation is expanded in the sentence (3.1.4) | Chrome puts the title of an `<abbr>` in no name at all, and neither touch nor the keyboard can reach it |
 
-### The lint rule, and what it cannot see
+### Checks, Fondue's corrections and target size
 
-oxlint runs `jsx-a11y`'s rules over `src`. `apps/web/.oxlintrc.json` lists them, with the reasons.
-`pnpm --filter @wordbands/web lint` runs it.
+Every control the page owns is at least 44px. Reach that with real padding, not with a pseudo-element.
 
-Each place that disables a rule gives the reason above it. Most of those places work
-around two blind spots of these rules: a composite using **roving tabindex** looks unfocusable to
-`interactive-supports-focus`, because the tabindex is on the children; and an ARIA
-combobox's options look inert to `click-events-have-key-events`, because the keys are on
-the input.
+Read [`docs/accessibility.md`](docs/accessibility.md) in these cases:
 
-oxlint's ARIA tables are newer than the plugin's. It does not know `doc-pagefooter`, and it refuses
-`aria-label` on `caption` and `code`. Nothing here uses those roles.
-
-### The transcript
-
-`scripts/a11y-transcript.txt` is the deployed page written down as what a screen reader would say.
-The comments in `scripts/check-a11y-transcript.mjs` say which pages it reads, and why it reads them so.
-
-| Command | Does |
+| Before you | It says |
 | --- | --- |
-| `pnpm a11y:check [url]` | Transcribe the page and diff it against the file. Exits 1 on any difference |
-| `pnpm a11y:update [url]` | Rewrite the file |
-
-Against a running `pnpm dev`, `pnpm a11y:check http://localhost:3000` should read
-the same as production, so you can check a change before you push it. The command is not in the pre-push
-hook, because it needs a browser and a server, and would double the hook's time.
-
-It **asserts nothing**. It only reports what changed. These are the three layers of checks:
-
-| Layer | Reads | Catches |
-| --- | --- | --- |
-| `jsx-a11y` | One element, statically | A malformed element, such as a role without its required props or an invalid `aria-*` |
-| The suite | One component, in jsdom | A named fact someone thought to assert |
-| The transcript | The whole deployed page | Any change in what a screen reader says, even one that no test covers |
-
-It catches **change, not badness**. An intended change makes it fail too. Then run it with
-`--update`, and review the diff. That reading is the whole check.
-
-### Where Fondue has to be corrected
-
-All of these depend on Fondue's internals, so read this list when Fondue is upgraded. Most are matched by
-structure, because the CSS module's class is a build hash.
-
-| Component | What it does | Corrected in |
-| --- | --- | --- |
-| `SegmentedControl.Item` | Renders the label twice, so the name reads "CEFRCEFR" | `ViewToggle` in `Workspace.tsx` |
-| `SegmentedControl.Root` | Its segments are under 44px | `globals.css` |
-| `TextInput.Root` | Paints the placeholder into a sibling div, which a screen reader then reads as text | `WordSearchBox.tsx` |
-| `TextInput.Root` | Draws a border too pale for 3:1 | `globals.css` |
-| `TextInput.Root` | Writes `aria-invalid` from its own `status` **after** spreading our props, so ours is lost | `WordSearchBox.tsx` |
-| `Select` options | Mark the option under the keyboard by a pale fill alone | `globals.css` |
-| `Select` options | Pick a row as soon as a finger touches it, even to scroll (`SELECT-1`). The menu then closes under the finger, and a second touch lands on what it covered (`SELECT-2`) | `PICK_ON_CLICK` in `select.ts` |
-| `Tooltip.Trigger` | Adds the open tooltip to its child's description | `CefrBadge.tsx`, and `SwapButton` in `Workspace.tsx` |
-| `ThemeProvider` | Sets its tokens on its own element, so a token set on `<html>` reaches nothing inside it | `globals.css` |
-| `fondue-icons` | Keeps every icon in the page's JS | `next.config.mjs` |
-| Its stylesheet | Is one large file for every component, and it blocks the first paint | `build-fondue-css.ts`. `fondue-css.test.ts` fails after an upgrade or a new import, and `build:fondue-css` is the fix. A Dependabot bump of Fondue needs that run too |
-
-| About `Select` | Detail |
-| --- | --- |
-| The pick on touch | Fondue's source calls it a workaround for a click that touch devices do not fire. Chromium fires it, and so does an iPhone, checked by hand. A report of a tap that picks nothing starts here |
-| A wrapper around `Select.Item` does not work | Fondue finds its items by element type |
-| Closing the menu moves focus nowhere | Fondue anchors Radix's popover instead of triggering it, so Radix's `triggerRef` is empty. That is why the search field can take focus after a switch of language. Only a browser shows this, and jsdom does not |
-
-The Tailwind preset replaces the outline scales with a single `DEFAULT`, 4px wide with a 2px offset. So
-`tw-outline-2` and `-tw-outline-offset-2` generate nothing, and the outline is 4px wide without any
-error. Use arbitrary values instead: `tw-outline-[length:2px] tw-outline-offset-[-2px]`.
+| Disable a `jsx-a11y` rule | What the lint rule cannot see |
+| Push a change to the markup or to a name | How `pnpm a11y:check` compares the page with its transcript |
+| Upgrade Fondue, or style or wrap one of its components | What we correct in Fondue, and which Tailwind classes generate nothing |
+| Make a control smaller than 44px | Which exceptions are accepted |
 
 ### Contrast and the focus ring
 
@@ -499,27 +212,6 @@ The colours and their reasons are in `globals.css`.
 Probes on the maintainer's machine measure the rendered page. They are in `.claude/wcag-audit/`, which is
 not in the repo, and the README there says what each one measures.
 
-### Target size
-
-Every control the page owns is at least 44px, which is WCAG 2.5.5 (Enhanced, AAA). On the word
-chips that costs about one row per screen, and the cost is accepted.
-
-What is under 44px is so on purpose, and the probe still lists it:
-
-| Under 44px | Why it is not a failure |
-| --- | --- |
-| The native `<input>` | The frame around it is the target, and that is 44px |
-| Links, terms and badges inside a sentence | 2.5.5 exempts them, and padding would space the words apart |
-| The badge in the search field | It activates the field it sits in. It has the 24px of 2.5.8 |
-| The figure's points, for a mouse | They have 44px for touch. Thousands of points cannot stand 44px apart, and the word list below the figure has the same words |
-
-Two ways of reaching 44 that do not:
-
-| Instead of | Why not |
-| --- | --- |
-| A pseudo-element hit area | Invisible to a probe reading element rectangles, so it cannot be measured. Real padding can |
-| Padding without setting the line height | Fondue's x-small token sets 1.33, so the arithmetic lands 2px short. Set the line height inline on the block, as the caption and the credits do |
-
 ### Focus in the search field
 
 The comments in `WordSearchBox.tsx` and in `Workspace.tsx` say when the field takes focus, and what is
@@ -531,7 +223,7 @@ because each lands on a word that the reader picked. On a phone a keyboard would
 
 The comments in `WordChips.tsx` and `BandBrowser.tsx` give the reasons. Three constants there depend on
 another value, which their comments name: `GAP` on `RING`, `JUMP_STRIP` on the button's size, and
-`SELECT_DEBOUNCE` on [the firewall's limit](#the-rate-limit-in-front-of-it).
+`SELECT_DEBOUNCE` on [the firewall's limit](docs/translation.md#the-rate-limit-in-front-of-it).
 
 ### The figure
 
@@ -623,44 +315,13 @@ search reports a false negative. Ask the app instead:
 | A Dependabot rebase is a force-push | `git fetch` rejects it as non-fast-forward, so it needs `--force` on the refspec |
 | A lockfile conflict | Never hand-merge `pnpm-lock.yaml`. Take the union of the manifests and run `pnpm install` to regenerate it |
 
-## Dependency updates
+## Dependencies and vendored skills
 
-Dependabot updates npm packages and the workflows' actions. Each exception states its reason beside it:
+Read [`docs/dependencies.md`](docs/dependencies.md) before you add an exception for Dependabot, move Node or
+pnpm, or touch the vendored skills.
 
-| Exception | Where | What tells you that it can go |
-| --- | --- | --- |
-| A major we ignore | `.github/dependabot.yml` | `pnpm ignores:check` |
-| A peer range we accept | `peerDependencyRules` in `pnpm-workspace.yaml` | `pnpm ignores:check` |
-| A version forced past a declared range | `overrides` in `pnpm-workspace.yaml` | Nothing. The range is in the consumer's own `package.json`, not in the lockfile, so check it whenever Dependabot moves the consumer |
-
-Write a new `uses:` line in a workflow as the others are: a commit, and its version in a comment.
-Without the comment, Dependabot cannot tell which release the line holds.
-
-### Node and pnpm
-
-Dependabot moves neither version. `pnpm versions:check` compares both with upstream, and
-`versions-freshness.yml` runs it weekly.
-
-| To move | Change |
+| Rule | Why |
 | --- | --- |
-| Node | `.node-version`, and `engines.node` in `apps/web/package.json`, because Vercel reads no version file |
-| pnpm | `packageManager` in the root `package.json`, and then the lockfile, because pnpm writes its own version and checksums into it. On a machine with no cache, the first install checks every locked package against npm's registry, about 1,000 requests in a few seconds |
-
-## Vendored skills
-
-`.claude/skills/` holds copies of skills from the upstreams in `SOURCES`, in `scripts/sync-skills.mjs`.
-
-| Command | Does |
-| --- | --- |
-| `pnpm skills:check` | Report drift from the upstreams. Writes nothing, and exits 1 on any |
-| `pnpm skills:sync` | Write the upstreams over ours |
-
-`skills-freshness.yml` runs the sync weekly and opens a PR. We keep copies instead of installing
-Vercel's Next.js plugin, because the plugin clones a repo of over 2GB for a few markdown files and pins
-nothing.
-
-| Trap | Detail |
-| --- | --- |
-| The fondue skill and the SDK can disagree | The skill names the `@frontify/fondue` version it was written for, and the SDK is whichever version `apps/web` has installed. Trust the SDK |
-| The workflow may run only our own script | Its token can write. An installer from npm in the same job could use that token |
-| The `check` it starts does not count | GitHub counts a job toward a required check only if certain events start the run: `push`, `pull_request`, `pull_request_review`, `pull_request_target`, `deployment` and `deployment_status`. A dispatch is not one of them |
+| A new `uses:` line in a workflow holds a commit, and its version in a comment | Without the comment, Dependabot cannot tell which release the line holds |
+| The skills workflow may run only our own script | Its token can write |
+| If the fondue skill and the SDK disagree, trust the SDK | The skill names the version it was written for, and the SDK is the installed one |
