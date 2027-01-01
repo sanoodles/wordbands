@@ -354,23 +354,16 @@ the other languages reuse them:
 ### How well the bands fit
 
 **Better thresholds would gain little.** An early version of the English list was compared with the
-CEFR-J Wordlist 1.5 and the Octanove C1/C2 profile 1.0 (`openlanguageprofiles/olp-en-cefrj`):
+CEFR-J Wordlist 1.5 and the Octanove C1/C2 profile 1.0 (`openlanguageprofiles/olp-en-cefrj`). Fitting
+all five thresholds to those levels put about five more words in a hundred in the right band, and left
+very few words in A2 and C1. So what limits the fit is how well frequency predicts a level.
 
-| Thresholds | Words whose band equals the profile's level |
-| --- | --- |
-| Ours | 38% |
-| All five fitted to the profile | 43%, but A2 and C1 then hold very few words |
-| The most that one band per word could reach, because the profile gives some words two levels | 92% |
+["Written text"](#written-text) holds how well today's two sources fit the same levels. This is the
+median rank of each level's words, measured on 2026-11-21:
 
-So what limits the fit is how well frequency predicts a level.
-
-On 2026-11-21 the same lists were compared with the subtitles alone and with both sources. ["Written text"](#written-text)
-holds the result. This is the median rank of each level's words:
-
-| | A1 | A2 | B1 | B2 | C1 | C2 |
-| --- | --- | --- | --- | --- | --- | --- |
-| Subtitles alone | 767 | 2,135 | 4,114 | 7,441 | 12,201 | 18,451 |
-| Both sources | 779 | 2,030 | 3,723 | 6,687 | 11,517 | 17,751 |
+| A1 | A2 | B1 | B2 | C1 | C2 |
+| --- | --- | --- | --- | --- | --- |
+| 779 | 2,030 | 3,723 | 6,687 | 11,517 | 17,751 |
 
 Octanove's C2 words have a median rank inside our C1. The ends of our C1 and C2 have no source,
 so moving them is a separate decision.
