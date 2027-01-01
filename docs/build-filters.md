@@ -353,38 +353,19 @@ the other languages reuse them:
 
 ### How well the bands fit
 
-The bands were measured against the CEFR-J Wordlist 1.5 with the Octanove C1/C2 profile 1.0
-(`openlanguageprofiles/olp-en-cefrj`). Our English list held 8,259 of its 8,690 single words:
+**Better thresholds would gain little.** An early version of the English list was compared with the
+CEFR-J Wordlist 1.5 and the Octanove C1/C2 profile 1.0 (`openlanguageprofiles/olp-en-cefrj`):
 
-| Measure | Value |
+| Thresholds | Words whose band equals the profile's level |
 | --- | --- |
-| ρ between our rank and the profile's level | 0.71 |
-| Words whose band equals the profile's level | 38% |
-| Words within one band | 84% |
-| The most that any system with one band a word could reach, because the profile gives some words two levels | 92% |
-| Words whose band equals the level, if all five thresholds are fitted to the profile | 43%, but A2 and C1 then hold very few words |
+| Ours | 38% |
+| All five fitted to the profile | 43%, but A2 and C1 then hold very few words |
+| The most that one band per word could reach, because the profile gives some words two levels | 92% |
 
-So better thresholds would gain little. What limits the fit is how well frequency predicts a
-level. The real agreement is probably higher than these figures, because errors in our rank and
-errors in the profile both lower them.
+So what limits the fit is how well frequency predicts a level.
 
-The largest differences come from the kind of text. Subtitles are about other subjects than
-textbooks:
-
-| The profile says | Our list says | Examples |
-| --- | --- | --- |
-| A1 | Rarer, past rank 6,000 | `volleyball`, `aeroplane`, `jewellery`, `seventy` |
-| C1 | More common, before rank 5,000 | `corpse`, `convict`, `trauma` |
-
-The profile marks some words with the topic of a syllabus. Its A1 words with such a mark have a
-median rank of 1,154, and its other A1 words 449.
-
-The profiles are not in the repo, so nobody can repeat this measurement from the repo alone. It
-was made before the spell gate existed.
-
-On 2026-11-21 the profiles were measured again, and the table in "Written text" holds the result.
-That time a word that our list lacks counted as past C2, so the figures for exact matches are
-lower. This is the median rank of each level's words:
+On 2026-11-21 the same lists were compared with the subtitles alone and with both sources. ["Written text"](#written-text)
+holds the result. This is the median rank of each level's words:
 
 | | A1 | A2 | B1 | B2 | C1 | C2 |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -653,8 +653,8 @@ same change. Check the change against a production build, because `pnpm dev` has
 
 ### The CDN in front of the API and the page
 
-[`docs/page-load.md`](docs/page-load.md) holds the page's budget, the order it loads in and what was
-measured.
+[`docs/page-load.md`](docs/page-load.md) says what the page's budget covers, and how to
+measure it.
 
 | Detail | Why |
 | --- | --- |

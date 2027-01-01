@@ -1,7 +1,7 @@
-# How the page loads on a phone
+# How fast the page must load on a phone
 
 The page has a budget of 0.3 seconds on a phone. `SPEC.md` holds the rules, under `LOAD`. This document
-explains what the budget covers, in which order the page loads, and how to measure it.
+explains what the budget covers, and how to measure it.
 
 ## What the budget covers
 
@@ -26,36 +26,6 @@ These terms apply:
 | Its network | Good 4G: 40 ms added to each request, 20 Mbps down and 5 Mbps up |
 | Repeat visit | A visit that opens a new connection, with the files already in the browser's disk cache |
 | Hit and miss | On a hit, Vercel's CDN has the page and sends it. On a miss, a function in the region `iad1` renders it, which takes longer. The budget holds only for a hit |
-
-## The order in which the page loads
-
-| Step | Where it happens | What to know |
-| --- | --- | --- |
-| Pick the path | Vercel's router | It reads the theme cookies and the country, and rewrites `/` to `/home/<theme>/<country>`. No function runs |
-| Answer with the HTML | Vercel's CDN, or a function in `iad1` on a miss | A hit needs the same path and the same query |
-| First paint | The browser | The stylesheets and the search field are in the HTML, so no file blocks the paint |
-| Download the scripts | The browser, from the CDN | All of them are named in the HTML, so they download at the same time |
-| Mount the Workspace | The browser | The first client render replaces what the server sent, without moving the field |
-| Look up the word that a link names | The browser, then `/api/word` and `/api/bands` | The CDN keeps both answers. Without a word, the browser asks only `/api/bands` |
-| Show the word chips | The browser, then `/api/band` | With a word, this call waits until the word's band is known. Without one, it asks for the first band |
-
-## What takes time before the first paint
-
-These round numbers come from a trace of the deployed page on the simulated phone, in headless Brave
-without a GPU. The first row and the last are moments, and the others are durations:
-
-| | First visit | Repeat visit |
-| --- | --- | --- |
-| The HTML has arrived | At about 200 ms | At about 200 ms |
-| Parse the HTML | About 30 ms | About 30 ms |
-| Work out the styles | About 30 ms | About 30 ms |
-| Lay the page out | About 50 ms | About 60 ms |
-| The first paint | At about 300 ms | At 300–400 ms |
-
-The scripts run after the first paint, so they do not delay it. Two things decide when it happens: the
-connection, which nothing in this repo controls, and the browser's work on the first frame. On the Linux
-machine that measured this, the long list of fonts took about 20 ms of the layout. An iPhone looks fonts
-up in another way, so that figure does not apply there.
 
 ## Measure it
 

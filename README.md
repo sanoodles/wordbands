@@ -18,7 +18,7 @@ The words that you meet most often are the ones to learn first. So word frequenc
 We also measured how well a word's place in a dictionary's definitions predicts the learning order.
 Frequency predicts it far better.
 
-Latin has sources and filters of its own. The next four sections are about the other six languages.
+Latin has sources and filters of its own. The next three sections are about the other six languages.
 
 ### Frequency
 
@@ -37,6 +37,11 @@ The build merges the forms of a word into its base word, so `went` counts for `g
 [lemmatization list](https://github.com/michmech/lemmatization-lists) for each language says which
 form belongs to which word.
 
+The build also filters out junk, such as names of characters and misspellings. For this it uses spell
+checkers, a [list of names](https://github.com/smashew/NameDatabases) and the
+[Leipzig Corpora](https://wortschatz.uni-leipzig.de/en/download).
+[docs/build-filters.md](docs/build-filters.md) says why each filter exists, and what was measured.
+
 ### CEFR levels
 
 A word's CEFR level comes from its frequency rank. Every language uses the same ranks:
@@ -48,22 +53,6 @@ A word's CEFR level comes from its frequency rank. Every language uses the same 
 
 So the levels are an estimate. They are roughest for the languages other than English, because none of
 them has a CEFR source of its own here.
-
-### Filters
-
-Rare words in subtitles are mostly junk: names of characters, untranslated English and misspellings.
-Past rank 25,000, only about one word in seven is in the lemmatization list. So the build filters the
-words:
-
-| Filter | What it does |
-| --- | --- |
-| The 25,000 most frequent words | A spell checker removes the words that it refuses. Most are untranslated English and names |
-| Words past rank 25,000 | A word stays if the lemmatization list holds it. It also stays if both the language's own Wiktionary and the spell checker accept it. German also keeps words that it builds from known words |
-| Personal names | A word goes only if four tests agree that it is a name. They check whether it is in a [list of names](https://github.com/smashew/NameDatabases), whether the lemmatization list lacks it, whether it mostly has a capital, and whether it rarely follows a word such as `the` |
-| Capitals | A word has a capital if it mostly has one in the middle of a sentence. The sentences come from the [Leipzig Corpora](https://wortschatz.uni-leipzig.de/en/download). So German `Wasser` has one, and Spanish `lunes` does not |
-| End of the list | No list goes past rank 50,000, where C2 ends. Each language keeps 40,000 to 50,000 words |
-
-[docs/build-filters.md](docs/build-filters.md) says why each filter exists, and what was measured.
 
 ### Defining levels
 
@@ -84,24 +73,13 @@ The method follows these works:
 
 ### Latin
 
-Latin's list has 12,000 words, so it ends at B2. The frequencies come from the
-[LatinISE corpus](http://hdl.handle.net/11372/LRT-6140). The words and their definitions come from the
-English Wiktionary. The word card shows those definitions, and no translation.
+The frequencies come from the [LatinISE corpus](http://hdl.handle.net/11372/LRT-6140), and the words and
+their definitions from the English Wiktionary.
 
 ### Translations
 
-For the other languages, the word card translates the word into a language that the reader picks:
-
-| Source | When it shows |
-| --- | --- |
-| [Google Translate](https://translate.google.com/), through its public `gtx` endpoint | For every word, if Google answers |
-| Wiktionary's translation tables, between two of Spanish, German, French, Italian and Portuguese | If they add a word to Google's line |
-| Wiktionary's translation tables, between English and one of those five, or into Latin | Only if Google has nothing |
-
-[docs/translation.md](docs/translation.md) draws the order in which the sources are tried.
-
-Google is the only outside service that the server calls while it runs. All the other data is in
-files that are built beforehand and committed.
+Translations come from [Google Translate](https://translate.google.com/) and from Wiktionary's
+translation tables. [docs/translation.md](docs/translation.md) draws the order in which they are tried.
 
 ## Layout
 
@@ -126,11 +104,10 @@ pnpm test        # run the tests
 pnpm typecheck   # check the types
 ```
 
-A push to `main` deploys the site. So `.githooks/pre-push` first checks the spec, the Dependabot
-ignores, the lint, the types and the tests. Git runs this hook only after the `git config` command
-above. `git push --no-verify` skips the hook.
+A push to `main` deploys the site. So Git first runs the checks in `.githooks/pre-push`, if you gave the
+`git config` command above. `git push --no-verify` skips them.
 
-[docs/page-load.md](docs/page-load.md) explains how the page loads on a phone, and how to measure it
+[docs/page-load.md](docs/page-load.md) explains the page's budget on a phone, and how to measure it
 with `pnpm load:check`.
 
 ## Rebuild the data
