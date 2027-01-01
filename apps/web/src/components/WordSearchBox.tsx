@@ -147,15 +147,6 @@ export default function WordSearchBox({
     onBadgeFit?.(showBadge);
   }, [showBadge, onBadgeFit]);
 
-  // Fondue paints the placeholder into a sibling div (see globals.css) and does not
-  // hide it, so a screen reader would read it as loose text. It is matched by structure, as in
-  // the stylesheet, because the CSS module's class is a build hash.
-  useLayoutEffect(() => {
-    wrapRef.current
-      ?.querySelector("div:has(> input) > div:first-child")
-      ?.setAttribute("aria-hidden", "true");
-  });
-
   // A click on the badge is a click just past the word, so it puts the caret at the end.
   const caretToEnd = () => {
     const input = wrapRef.current?.querySelector("input");

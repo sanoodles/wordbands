@@ -51,14 +51,12 @@ structure, because the CSS module's class is a build hash.
 | --- | --- | --- |
 | `SegmentedControl.Item` | Renders the label twice, so the name reads "CEFRCEFR" | `ViewToggle` in `Workspace.tsx` |
 | `SegmentedControl.Root` | Its segments are under 44px | `globals.css` |
-| `TextInput.Root` | Paints the placeholder into a sibling div, which a screen reader then reads as text | `WordSearchBox.tsx` |
 | `TextInput.Root` | Draws a border too pale for 3:1 | `globals.css` |
 | `TextInput.Root` | Writes `aria-invalid` from its own `status` **after** spreading our props, so ours is lost | `WordSearchBox.tsx` |
 | `Select` options | Mark the option under the keyboard by a pale fill alone | `globals.css` |
 | `Select` options | Pick a row as soon as a finger touches it, even to scroll (`SELECT-1`). The menu then closes under the finger, and a second touch lands on what it covered (`SELECT-2`) | `PICK_ON_CLICK` in `select.ts` |
 | `Tooltip.Trigger` | Adds the open tooltip to its child's description | `CefrBadge.tsx`, and `SwapButton` in `Workspace.tsx` |
 | `ThemeProvider` | Sets its tokens on its own element, so a token set on `<html>` reaches nothing inside it | `globals.css` |
-| `fondue-icons` | Keeps every icon in the page's JS | `next.config.mjs` |
 | Its stylesheet | Is one large file for every component, and it blocks the first paint | `build-fondue-css.ts`. `fondue-css.test.ts` fails after an upgrade or a new import, and `build:fondue-css` is the fix. A Dependabot bump of Fondue needs that run too |
 
 | About `Select` | Detail |
