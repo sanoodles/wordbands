@@ -7,7 +7,7 @@ import NewTabHelp from "./NewTabHelp";
 import WordCard from "./WordCard";
 import type { SourceLang } from "@/lib/languages";
 
-// The workspace owns the target language now; a tiny stateful host stands in for it so
+// The workspace owns the target language. A tiny stateful host stands in for it so
 // picking a language in the card re-renders with the new value, as it does in the app.
 function Host({
   word,
@@ -528,9 +528,9 @@ describe("WordCard picking a translation", () => {
     );
   });
 
-  // At 320px a long German word fills the search field and the badge there is hidden,
-  // which in Frequency and Defining view left the level showing nowhere (WCAG 1.4.10).
-  // The workspace hands it here instead, and only then.
+  // At 320px a long German word fills the search field and the badge there is hidden.
+  // In the Frequency and Defining views, the level would then show nowhere (WCAG 1.4.10). So
+  // the workspace passes it to the card, and only then.
   it("shows the word's own level beside the heading when the field cannot", async () => {
     vi.stubGlobal("fetch", mockGroups([{ pos: "noun", terms: ["speed"] }], "speed", {}));
     render(

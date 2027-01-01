@@ -314,8 +314,8 @@ function annotate(title, body) {
   if (!process.env.GITHUB_ACTIONS) return;
   const esc = (t) => t.replaceAll("%", "%25").replaceAll("\n", "%0A").replaceAll("\r", "%0D");
   // writeSync, not console.log: process.exit() below truncates a piped stdout mid-write,
-  // and in Actions stdout is always a pipe. The first attempt at this lost every
-  // annotation that way, which read as the command never having run.
+  // and in Actions stdout is always a pipe. The annotation would be lost without
+  // any error.
   writeSync(1, `::error title=${esc(title)}::${esc(body.slice(0, 4000))}\n`);
 }
 

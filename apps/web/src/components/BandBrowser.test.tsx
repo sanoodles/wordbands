@@ -54,7 +54,7 @@ describe("BandBrowser", () => {
   });
 
   // The role promises a screen reader one stop with arrow keys inside it, and a panel
-  // the tabs open. Both halves were announced long before either was true.
+  // the tabs open. The role alone provides neither.
   describe("the tabs are a real tablist", () => {
     const tabs = () => screen.getAllByRole("tab");
 

@@ -370,8 +370,8 @@ describe("names and places", () => {
   });
 });
 
-// The merge folds every inflection onto its lemma, so "branched" is not an entry — though
-// the build knew it was "branch" all along.
+// The merge folds every inflection onto its lemma, so "branched" is not an entry of
+// its own. It has to open "branch".
 // @spec FORM-1
 describe("inflected forms", () => {
   it("resolves a form to the word it was merged into", async () => {

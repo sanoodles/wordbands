@@ -190,10 +190,9 @@ describe("the caption's fold", () => {
   });
 });
 
-// A tap picked the word the *previous* tap had hovered. The click handler read the `hover`
-// state, and a tap fires its synthetic mousemove and its click in one burst — the move's
-// setState has not rendered by the time the click reads it. So the pick is hit-tested from
-// its own coordinates now, and these say so by moving to one point and clicking another.
+// A tap fires its mousemove and its click together, so at the click the `hover` state still
+// holds the word of the tap before. The pick must use the click's own position. These tests
+// move to one point and click another.
 const W = 800;
 const H = 400;
 /** Where two of the fixture's words land in an 800x400 plot, and what a pick there gets. */
@@ -268,10 +267,9 @@ function paints() {
   return drawn;
 }
 
-// The caption calls the stripes the CEFR bands, and for a while the figure never named
-// one: a reader got six shades of grey and five bare numbers that read as counts of
-// words. Both rows are labelled now, and the labels are HTML over the canvas, so this
-// lays the figure out and reads them back off the DOM.
+// The figure has to name the CEFR bands, because the ranks alone could be read as counts of
+// words. The labels are HTML over the canvas, so this lays the figure out and reads them from
+// the DOM.
 describe("the axis under the plot", () => {
   paints();
   // The ten-word fixture has no axis to speak of: every band edge falls past the end of
@@ -347,7 +345,7 @@ describe("the axis under the plot", () => {
     expect(document.querySelector("figcaption")!.textContent).toContain("Rare the words past C2");
   });
 
-  // The levels are the other axis, and they were canvas pixels too.
+  // The levels are the other axis, and their labels are HTML too.
   it("names every defining level down the gutter", async () => {
     const { written } = await axis();
     for (const l of ["D1", "D2", "D3", "D4", "D5", "D6", "D7"]) expect(written).toContain(l);

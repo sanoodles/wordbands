@@ -1,6 +1,6 @@
-# Dependency drift is a clock, not a mistake: the advisories that prompted this were a
-# lockfile left behind by a range that already allowed the fix. Weekly, grouped, so a
-# quiet week is one merge rather than a page of them.
+# The lockfile keeps an old version even if the range in package.json allows a fixed one, so
+# something has to propose the update. It runs weekly and groups the updates, so that a quiet
+# week is one merge.
 version: 2
 updates:
   - package-ecosystem: "npm"
@@ -12,8 +12,7 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    # Was 5, which is per directory — so dropping "/apps/web" halved the real budget at
-    # the same time as the majors started arriving. The root hit 5 exactly on 24 Aug.
+    # The default of 5 is too low, because each major version gets a PR of its own.
     open-pull-requests-limit: 8
     commit-message:
       prefix: "chore"

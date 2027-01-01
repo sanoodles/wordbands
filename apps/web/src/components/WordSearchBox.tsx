@@ -141,9 +141,9 @@ export default function WordSearchBox({
     onBadgeFit?.(showBadge);
   }, [showBadge, onBadgeFit]);
 
-  // Fondue paints the placeholder into a sibling div (see globals.css) and hides it from
-  // no one, so its text was read as loose content inside the search landmark. Matched by
-  // structure, like the stylesheet does — the CSS module's class is a build hash.
+  // Fondue paints the placeholder into a sibling div (see globals.css) and does not
+  // hide it, so a screen reader would read it as loose text. It is matched by structure, as in
+  // the stylesheet, because the CSS module's class is a build hash.
   useLayoutEffect(() => {
     wrapRef.current
       ?.querySelector("div:has(> input) > div:first-child")

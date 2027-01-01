@@ -650,7 +650,7 @@ const STEM_REPAIR: [RegExp, string][] = [[/á$/, "ar"], [/ê$/, "er"], [/ô$/, "
 const CASING_MIN_SHARE = 0.7;
 const CASING_MIN_COUNT = 5;
 // \p{L}, not [^\W\d_]: JavaScript's \W is ASCII even under the u flag, so that class
-// splits `Mejía` into `Mej` and `a`, and every accented word went unmeasured.
+// would split `Mejía` into `Mej` and `a`, and no accented word would be measured.
 const CASING_TOKEN = /[\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*/gu;
 
 // A word that is used with and without a capital, such as "Essen" (food) and "essen" (to eat),

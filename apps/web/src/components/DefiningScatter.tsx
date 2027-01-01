@@ -828,8 +828,8 @@ function Chart({
     const ih = h - PAD.top - PAD.bottom;
     const bottom = h - PAD.bottom;
 
-    // CEFR bands, drawn as the line between one and the next rather than as alternating
-    // fills: the fill was a 1.10:1 shade, and what it was for is the boundary.
+    // A line between each CEFR band and the next. Alternating fills would differ by only
+    // 1.10:1, which nobody can see.
     ctx.strokeStyle = ink;
     ctx.globalAlpha = dark ? ALPHA.edge.dark : ALPHA.edge.light;
     ctx.lineWidth = 1;
@@ -852,8 +852,7 @@ function Chart({
     }
     ctx.globalAlpha = 1;
 
-    // Every label is HTML over the canvas (see `Labels`): drawn here they were images of
-    // text — 2.29:1 in light, ignoring a text-spacing override, and unscalable.
+    // The labels are not drawn here. They are HTML over the canvas (see `Labels`).
 
     ctx.save();
     // Zoomed, the view cuts through the cloud, and the cut keeps it out of the label rows.

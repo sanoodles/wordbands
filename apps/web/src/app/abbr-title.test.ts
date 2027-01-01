@@ -1,6 +1,6 @@
 // An <abbr> with no title carries no expansion: the element alone says only "this is an
-// abbreviation" (WCAG 3.1.4). The prop is easy to pass to a wrapper and never put on the
-// element, which happened here once. No linter rule covers it, so this reads the source.
+// abbreviation" (WCAG 3.1.4). A wrapper can take a title and not put it on the
+// element. No linter rule covers that, so this reads the source.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

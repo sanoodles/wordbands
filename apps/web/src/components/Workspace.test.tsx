@@ -920,8 +920,8 @@ describe("Workspace", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  // Fondue builds part of this markup, and each of these was wrong until it was corrected
-  // by hand. None is visible in our own JSX, so nothing else would notice them coming back.
+  // Fondue builds part of this markup, and our code corrects each of these faults. None shows in
+  // our own JSX, so nothing else would notice if a correction stopped working.
   describe("what is said once, and only once", () => {
     it("does not let Fondue's stacked label double the view switch's name", async () => {
       render(<Workspace />);

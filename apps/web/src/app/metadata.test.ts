@@ -4,9 +4,9 @@ import robots from "./robots";
 import sitemap from "./sitemap";
 import manifest from "./manifest";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
-// Statically, not with `await import` inside the test: pulling this in drags the whole
-// page tree and the six band artifacts with it, which took 2.8s of a 5s test budget and
-// tipped over whenever the suite ran it under load. At module scope the cost is collection's.
+// A static import, not `await import` inside the test. It loads the whole page and every word
+// list, which is slow enough to exceed a test's time limit on a busy machine. Loading at the top
+// of the file does not count toward that limit.
 import { generateMetadata } from "./home/[theme]/[country]/page";
 
 describe("what names the site to a machine", () => {
