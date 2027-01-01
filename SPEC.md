@@ -1,12 +1,12 @@
 # wordbands — spec
 
-This file states what the app must do. `CLAUDE.md` covers how to work on the app, and why a rule
-is what it is. Each statement goes in only one of the two files:
+This file states what the app must do. `CLAUDE.md` and `docs/` cover how to work on the app, and why a
+rule is what it is. Each statement goes in only one place:
 
 | The statement | Goes in |
 | --- | --- |
 | It is a fact about the running app. It says "must", "never" or "always" | `SPEC.md` |
-| It is a command, a reason or a warning for whoever works on the code | `CLAUDE.md` |
+| It is a command, a reason or a warning for whoever works on the code | `CLAUDE.md` if most tasks need it, and otherwise a file in `docs/` |
 
 ## How a rule is checked
 

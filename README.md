@@ -92,7 +92,8 @@ The repo holds one Next.js app.
 | `apps/web/scripts/build-bands.ts` | The script that builds the word list of every language except Latin |
 | `apps/web/data/wordbands.<code>.json` | The committed word list of each language, with its bands |
 | `SPEC.md` | What the app must do. Each rule has an ID that its tests name |
-| `CLAUDE.md` | How to work on the app, and why it is built as it is |
+| `CLAUDE.md` | How to work on the app. It holds what most tasks need |
+| `docs/` | Why the app is built as it is, one file per topic, with what was measured and rejected |
 
 ## Develop
 
