@@ -204,7 +204,10 @@ export default function BandBrowser({
     // the one block that wants every pixel of width. It gives the chips 270 -> 296 at
     // 320px, which is 2.69 words a row rather than 2.46. The heading above keeps the
     // gutter, so only the panel runs to the edge. The negative margin has to equal the phone
-    // gutter, which is `GUTTER` in page.tsx.
+    // gutter, which is `GUTTER` in page.tsx, or the list hangs off the screen.
+    //
+    // Less padding on the chips was rejected, because 8px off each one rarely fits another in
+    // the row. So was an 8px gutter, which puts the heading against the edge of the screen.
     <div
       className={
         "BandBrowser -tw-mx-3 tw-border-y tw-border-line-subtle tw-bg-surface " +

@@ -29,7 +29,13 @@ const TEXT_INSET = 13;
 /**
  * Whether the reader has forced colours on, such as Windows High Contrast. They give the
  * badge's overlay a solid fill, which would cover the word. So the overlay is not rendered
- * then, and the card shows the level.
+ * then, and the card shows the level. `getComputedStyle` still reports a transparent fill.
+ *
+ * Three ways of keeping the overlay were rejected:
+ *
+ *   - `background-color: transparent !important` works, but only with `!important`
+ *   - `forced-color-adjust: none` takes the badge out of the colours that the reader asked for
+ *   - behind the input, the badge is covered by the input's own solid fill
  */
 function useForcedColors() {
   const [forced, setForced] = useState(false);

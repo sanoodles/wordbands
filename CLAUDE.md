@@ -6,24 +6,8 @@ learner can see the level of a word and browse the vocabulary in order.
 
 ## The spec
 
-`SPEC.md` is what this app must do. This file is how to work on it.
-
-| The statement | Goes in |
-| --- | --- |
-| It is a fact about the running app. It says "must", "never" or "always" | `SPEC.md`, under an ID |
-| It is a command, a reason or a warning for whoever works on the code | Here |
-
-Every rule there carries an ID, and an `@spec` comment names it. `SPEC.md` says how a proof
-and a mark differ.
-
-| Command | Does |
-| --- | --- |
-| `pnpm spec:check` | Fail on a rule nothing proves, on an annotation naming a rule that no longer exists, and on a rule sentence over 25 words |
-| `pnpm spec:list` | Every rule by area, with its proofs and its marks |
-| `pnpm spec:files` | The reverse: a file at a time, the rules it carries |
-
-If this file needs to mention a rule, it names the ID and says why the rule is what it is. The
-statement itself stays in `SPEC.md`.
+`SPEC.md` is what this app must do, and it says how its rules are checked. This file is how to work on
+the app. If this file needs to mention a rule, it names the ID and says why the rule is what it is.
 
 ## What the docs may say
 
@@ -371,29 +355,6 @@ were measured at.
 | The source edition alone | Wiktextract has no extractor for the Latin Wiktionary, so there is nothing to read backwards |
 | Verbs come in two forms, a known cost | English tables write `rogo`, and French and German ones mostly `rogare` |
 
-## CEFR levels on the translation
-
-Google orders the terms by confidence, not by difficulty. So "agua" gives an A1 word beside "abrevar",
-which is C2. The card shows the level of each term, so that a learner can pick one of their own level.
-
-`levelsOf` in `bands.ts` finds the levels, `Terms` in `WordCard.tsx` shows them, and `CefrBadge` draws
-each one. A phrase ("de agua") or an inflected form ("eating") is not in our lists, so it has no level
-and cannot be clicked.
-
-The level of the looked-up word shows inside the search field. In the Frequency and Defining views that
-is the only place for it. An `<input>` cannot hold other elements, so `WordSearchBox` lays the badge over
-it, and its comments say how. If the badge does not fit, the card shows the level.
-
-Under forced colours the overlay is not rendered, because the browser fills every box with a solid colour
-when it paints, and the overlay would then cover the word. `getComputedStyle` still reports a transparent
-fill, so the cause is hard to see. Three ways of keeping the overlay were measured and rejected:
-
-| Instead of dropping it | Why not |
-| --- | --- |
-| `background-color: transparent !important` | It works, but only with `!important`. Without it, the computed style is the same and the overlay still covers the word. The field should not depend on something so fragile |
-| `forced-color-adjust: none` | Opts the badge out of the forced palette, which is the one thing the reader asked for |
-| Moving the overlay or the input in z order | Puts the badge behind an input that forced colours then fill opaquely |
-
 ## The etymology link
 
 `ETYM-1` to `ETYM-4` are the rules, and `ETYMOLOGY` in `languages.ts` holds one dictionary
@@ -424,19 +385,6 @@ The misses are mostly what no dictionary headwords: clitic verb forms (`chantaje
 | etimologias.dechile.net for Spanish | 40 of 60, against the RAE's 47 |
 | Pfeifer's own page for German | It has 32 of the 60 words. The DWDS has an entry for 55, and the link's anchor scrolls to Pfeifer's text if there is one |
 | The link on the word card | A translation of two lines pushes it to a third row, which makes the hero row taller. If nothing translates, it would also be a second pill beside Google's |
-
-## Width on a phone
-
-`GUTTER` in `page.tsx` is the page's side padding. `BandBrowser` cancels it on a phone with a negative
-margin, so that the word list runs from edge to edge. **The two values have to be equal**, or the list
-hangs off the screen.
-
-Only the word list does this, because only it can use the width. Two alternatives were rejected:
-
-| Instead | Why not |
-| --- | --- |
-| Less padding on the chips | A row is bounded by whole chips, and 8px off each one rarely fits another |
-| An 8px gutter | The view toggle and the section heading then sit against the screen edge |
 
 ## Credits
 
@@ -549,14 +497,8 @@ The colours and their reasons are in `globals.css`.
 | A border or a ring that shows a state holds 3:1 (1.4.11) | The fills of the two states are too alike |
 | A colour of Fondue's is changed through its token, not through its rules | Fondue's rings all read one token, and its quiet text another. Overriding the rules would mean finding each component |
 
-Probes on the maintainer's machine measure the rendered page. They are not in the repo:
-
-| Probe | Measures |
-| --- | --- |
-| `p2-focus.mjs` | The focus ring |
-| `p3-states.mjs` | The states of the controls, and the figure. It holds copies of the figure's opacities and of the looked-up word's edge, because a canvas has no computed style. Change them together |
-| `p6-skip.mjs` | The skip link |
-| `p8-anchor.mjs` | The looked-up word in the figure, from its pixels |
+Probes on the maintainer's machine measure the rendered page. They are in `.claude/wcag-audit/`, which is
+not in the repo, and the README there says what each one measures.
 
 ### Target size
 
@@ -594,30 +536,8 @@ another value, which their comments name: `GAP` on `RING`, `JUMP_STRIP` on the b
 
 ### The figure
 
-`FIG-1` to `FIG-15` are the rules, and the comments in `DefiningScatter.tsx` give the reasons. This
-section holds what was measured.
-
-| Decision | Measured |
-| --- | --- |
-| The points are as dark as they can be | They pass 3:1 in both themes. At full opacity the dense rows turn solid, and the figure has to show density. So judge a change by eye as well |
-| The bands are lines, not fills | An alternating fill reads 1.10:1, a shade nobody can see |
-| `MAX_ZOOM` is 1,024 (`FIG-8`) | At 512, English and French cannot keep their words 10mm apart on a phone. Their bottom levels are the densest rows |
-| A word that is too close to another gets a new offset (`FIG-8`) | With the hashed offsets alone, hundreds of pairs per language are within 0.05px of each other on a phone at 1×. The rule moves about one word in twenty, and about one in six in English, so the picture is still the one the hash draws |
-| No words in a view of more than `PLACE_CAP` points (`FIG-13`) | Past that, words hardly fit. English at 16× on a phone has about 2,600 points in view, and room for 13 words |
-| Words are placed only after the view stops (`FIG-14`) | Placing them on every frame cost 6–7 ms more a frame on a desktop, and 8–15 ms on a CPU slowed 4×. In the densest views, the desktop then took more than 16.7 ms a frame |
-
-| Instead of the 10mm rule | Why not |
-| --- | --- |
-| Offsets from the golden-ratio sequence along each row | 10mm by about 100–200×, but its lattice draws vertical streaks through the dense rows at 1×, which read as structure in the data |
-| Best-candidate blue noise for every word | About 0.6s a language to lay out as prototyped, and short landscape plots still needed over 500× |
-| A zoom large enough for the hashed offsets | Over 10,000×, at which a view almost never holds a point |
-
-| About full screen | Detail |
-| --- | --- |
-| iPhone Safari has no element fullscreen | So the dialog has to stand on its own (`FIG-1`) |
-| A trackpad pinch | Chromium sends wheels with ctrl held, and their deltaY sums to −100 ln(scale), as measured in headless Brave. Safari sends `gesturechange`. A mouse wheel turned with ctrl held is read as a pinch too, so it zooms faster (`FIG-10`) |
-| No tooltip inside it | Radix puts a tooltip in `<body>`, which is under the dialog, so it would never show |
-| A pick stays full screen | The word is looked up behind it and marked in it. Leaving on every pick would lose the zoom in the middle of a search |
+`FIG-1` to `FIG-15` are the rules. The comments in `DefiningScatter.tsx` give the reasons, what was
+measured and what was rejected.
 
 ### Crawlers and link previews
 

@@ -58,7 +58,8 @@ const PAD = { top: 10, right: 12, bottom: 40, left: 38 };
 const DOT = 1.6;
 /**
  * The opacity of the points and the band edges, per theme. The points pass the 3:1 of WCAG
- * 1.4.11. They are no darker, because at full opacity the dense rows turn solid.
+ * 1.4.11. They are no darker, because at full opacity the dense rows turn solid, and the figure
+ * has to show density. So judge a change by eye as well.
  * `p3-states.mjs` holds a copy, so change both together.
  */
 const ALPHA = {
@@ -70,7 +71,10 @@ const HIT = { mouse: 7, finger: 22 };
 const CAPTION_KEY = "wordbands:defining-caption";
 
 // @spec FIG-3, FIG-8
-/** The first doubling at which the densest row fits its words 10mm apart on a phone. */
+/**
+ * The first doubling at which the densest row fits its words 10mm apart on a phone. At 512, the
+ * bottom levels of English and French do not fit.
+ */
 export const MAX_ZOOM = 1024;
 /**
  * The least distance between two points at full zoom: room for a large or a shaking fingertip.
@@ -103,7 +107,8 @@ const NAME_ROOM = { row: 16, band: 28 };
 // @spec FIG-13
 /**
  * The most points a view may hold and still have their words placed beside them. Past this, only
- * the words far from any other would fit, and they would look highlighted.
+ * the words far from any other would fit, and they would look highlighted. English at 16× on a
+ * phone has about 2,600 points in view, and room for 13 words.
  */
 export const PLACE_CAP = 300;
 /** How far a word sits off its own point, and the least room it leaves around anything else. */
@@ -238,6 +243,13 @@ interface Row {
  * A word's offset inside its level's row. It comes from a hash of the word, so it never
  * changes. If that puts the word within `CLEARANCE` of another, it tries `TRIES` more offsets,
  * and takes the first clear one or else the farthest.
+ *
+ * With the hash alone, hundreds of pairs per language are within 0.05px of each other on a phone
+ * at 1×. Only a zoom of over 10,000× would part them, and a view then almost never holds a point.
+ * Two other layouts were rejected:
+ *
+ *   - the golden-ratio sequence along each row draws vertical streaks at 1×, which look like data
+ *   - best-candidate blue noise took about 0.6s a language, and short plots still needed over 500×
  */
 // @spec FIG-8
 function offsetOf(word: string, u: number, row: Row, levelCount: number): number {
@@ -785,7 +797,8 @@ function Chart({
   }, [points, type]);
 
   // @spec FIG-14
-  // Placed once the view stops: moving the spans on every frame costs a frame's budget.
+  // Placed once the view stops. Placing on every frame added 6–7 ms a frame on a desktop, and
+  // the densest views then took more than the 16.7 ms of a frame.
   useEffect(() => {
     if (!fine || !size || !widthOf || !type) return;
     const t = setTimeout(() => {
@@ -990,7 +1003,8 @@ function Chart({
 
   /**
    * Finds the word from the click's own position, not from `hover`. On a tap, `hover` still
-   * holds the word of the tap before.
+   * holds the word of the tap before. A pick stays in full screen, because leaving would lose
+   * the zoom in the middle of a search.
    */
   const pick = ({ x, y }: Point) => {
     const hit = landsOn(x, y, reach.current);
@@ -1084,7 +1098,8 @@ function Chart({
       e.preventDefault();
       // Firefox counts lines.
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
-      // A trackpad pinch arrives as a wheel with ctrl held.
+      // A trackpad pinch arrives as a wheel with ctrl held. A mouse wheel turned with ctrl held
+      // looks the same, so it zooms faster.
       const rate = e.ctrlKey ? PINCH : WHEEL;
       const to = fraction(local(e));
       onView((v) => zoomView(v, Math.exp(-e.deltaY * unit * rate), to));

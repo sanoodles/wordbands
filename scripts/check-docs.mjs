@@ -31,7 +31,7 @@ const EXTERNAL = {
     "es_AR", "es_CO", "es_MX",
   ],
   "the accessibility probes', which are only on the maintainer's machine": [
-    "p2-focus.mjs", "p3-states.mjs", "p6-skip.mjs", "p8-anchor.mjs", "readability.py",
+    "readability.py",
   ],
 };
 const external = new Set(Object.values(EXTERNAL).flat());

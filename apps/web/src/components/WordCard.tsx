@@ -48,7 +48,10 @@ function translateHref(word: string, source: string, target: TargetLang) {
   return `https://translate.google.com/?${p}`;
 }
 
-/** Each translated term's CEFR level in the target language, keyed by the term. */
+/**
+ * Each translated term's CEFR level in the target language, keyed by the term. Google orders
+ * the terms by confidence and not by difficulty, so the levels let a learner pick one of their own.
+ */
 type Levels = Record<string, WordLevel>;
 
 // Session cache: learners check dozens of words and revisit some, so don't refetch.
