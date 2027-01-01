@@ -497,7 +497,8 @@ export default function Workspace({
   // @spec URL-13
   const openingWord = useRef(initial.word ?? "").current;
   const [query, setQueryState] = useState(typedBefore ?? openingWord);
-  // Whether the field holds what the user typed, which a switch of language keeps.
+  // Whether the field holds what the user typed, which a switch of language keeps. Only the
+  // field's own input sets it. Any other code that fills the field must call `setQuery`.
   const typed = useRef(typedBefore !== null);
   const setQuery = (word: string) => {
     typed.current = false;
@@ -672,7 +673,8 @@ export default function Workspace({
     if (l === target) setTarget(source);
     setSource(l);
     // The switch is a prelude to looking a word up in the new language. A word nobody
-    // typed for it goes, and the field takes focus empty.
+    // typed for it goes, and the field takes focus empty. Kept, it could open an unrelated
+    // word: `water` is Italian for a toilet.
     const land = () => {
       setQuery("");
       clear();
@@ -681,7 +683,13 @@ export default function Workspace({
     // @spec LANG-2, LANG-3
     const word = typed.current ? query.trim() : "";
     if (!word) return land();
-    // A word the language just left found is kept only where the new one has it too.
+    // A word the language just left found is kept only where the new one has it too. A word it
+    // did not find was probably typed for the new one, so it stays even on a miss, which can
+    // offer the right spelling: `Mädchen` for `madchen`.
+    //
+    // The spelling is kept, not translated. Typeahead opens the English verb for a German `die`,
+    // and its translation would be `sterben`. The cost is that English `gift` opens German
+    // `Gift`, poison.
     const found = info?.source === source && info.word.toLowerCase() === word.toLowerCase();
     setRefocused((n) => n + 1);
     void lookup(word, l, null, found ? land : undefined);

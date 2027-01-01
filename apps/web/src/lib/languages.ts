@@ -29,7 +29,11 @@ export type TargetLang = string;
 export const DEFAULT_SOURCE: SourceLang = "en";
 
 /**
- * How many defining levels each language has. `bands.test.ts` compares this with the data.
+ * How many defining levels each language has, for the glossary, which has no data to count them
+ * in. `bands.test.ts` compares this with the data.
+ *
+ * The counts differ because a dictionary with longer definitions peels further. With one count
+ * for all, levels would be merged or split, and a level would not be one round of the peel.
  * @spec BAND-11, BAND-15
  */
 export const DEFINING_LEVEL_COUNT: Record<DefiningLang, number> = {
@@ -44,7 +48,10 @@ export const DEFINING_LEVEL_COUNT: Record<DefiningLang, number> = {
 /** A word's defining level from its one-character code: a base-36 digit, or "-" for none. */
 export const definingLevel = (c: string): number | null => (c === "-" ? null : parseInt(c, 36));
 
-/** An A1 word at the bottom level of each language, named by the caption. */
+/**
+ * An A1 word at the bottom level of each language, named by the caption. French and English have
+ * no A1 greeting at that level.
+ */
 export const DEFINING_EXAMPLE: Record<DefiningLang, string> = {
   pt: "olá",
   it: "ciao",

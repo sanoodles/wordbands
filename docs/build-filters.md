@@ -6,7 +6,7 @@ This page explains each filter of that build, what was measured, and what was re
 explains where the CEFR bands come from. Latin has a build of its own, `build-latin.ts`, which
 this page does not cover.
 
-`SPEC.md` holds the rules, under `FILTER` and `BAND`. `CLAUDE.md` lists the build's inputs and
+`SPEC.md` holds the rules, under `FILTER` and `BAND`. `README.md` lists the build's inputs and
 its commands. The build prints how many words each filter drops, with examples.
 
 These terms appear throughout:
@@ -240,6 +240,7 @@ set a later `dictGate` would still stop the spell checker at 25,000.
 | --- | --- |
 | A word is refused only if the checker refuses **both casings** | The list compares words in lowercase, and the checker refuses a German noun in lowercase |
 | Other spellings are settled first | `FILTER-15` adds `coeur` to `cœur` and `daß` to `dass` before this gate. So the gate does not drop their counts |
+| English and Portuguese have two dictionaries each | Each has two standard spellings, and a word stays if either dictionary holds it. `en_US` alone refuses `honour` and `realise`. `pt_PT` alone refuses `objectivo`, and `pt_BR` alone refuses `direcção` |
 | It cannot remove names | The Portuguese dictionaries hold `john`, `jack` and `michael`. So those three stay in the list |
 | In German, about 11% of what it drops are real words | `Viech` and `Nobelpreisträger` are two that the dictionary lacks |
 
@@ -267,6 +268,7 @@ filter spared. The languages differ in the rest:
 
 | Measured and rejected | Why |
 | --- | --- |
+| Adding the Spanish dictionaries `es_MX`, `es_AR` and `es_CO` to `es_ES` | They rescue 218 words, and about ten of those are Spanish, such as `tenés` and `papi`. The rest are names, such as `lincoln`, and misspellings, such as `corazon` |
 | Asking the checker about the spelling in capitals too | It would keep real abbreviations: `tv`, `gps`, `dvd`, `OTAN`, `IVA`. But it would also keep French `ok` and `ca`, and German's old `bewußt` and `anschluß`, because the capital of `ß` is `SS` |
 
 ## Which word a form belongs to

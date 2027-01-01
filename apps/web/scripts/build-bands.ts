@@ -10,7 +10,7 @@
 // The CEFR limits come from the median ranks of the English CEFR-J Wordlist. Every language
 // uses the same limits. docs/build-filters.md holds the measured agreement.
 //
-// CLAUDE.md lists the input files of each language, and where each one comes from.
+// README.md lists the input files of each language, and where each one comes from.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { gunzipSync } from "node:zlib";
@@ -144,7 +144,7 @@ function unpack(buf: Buffer): unknown {
  */
 function readWritten(code: string): Map<string, number> {
   const file = data(WRITTEN(code));
-  if (!existsSync(file)) throw new Error(`${WRITTEN(code)} is missing from data/ (see the build inputs table)`);
+  if (!existsSync(file)) throw new Error(`${WRITTEN(code)} is missing from data/ (see README.md)`);
   const bins = unpack(gunzipSync(readFileSync(file))) as unknown[];
   const pm = new Map<string, number>();
   bins.forEach((words, i) => {
@@ -378,6 +378,7 @@ const LANGS: Record<string, LangConfig> = {
       barracks>barracks corps>corps mars>mars
     `),
     dictGate: DICT_GATE,
+    // In `en/` of LibreOffice/dictionaries.
     spellDict: ["en_US", "en_GB"],
     singleLetterOk: new Set(["a", "i"]),
     fragments: new Set(["re", "ll", "ve", "em", "im", "n", "st", "nd", "rd", "th"]),
@@ -408,6 +409,7 @@ const LANGS: Record<string, LangConfig> = {
       salidas>salida subidas>subida jugadas>jugada vistas>vista
     `),
     dictGate: DICT_GATE,
+    // In `es/`, which has one file per country. docs/build-filters.md says why only this one.
     spellDict: "es_ES",
     singleLetterOk: new Set(["a", "y", "o", "e", "u"]),
     fragments: new Set(),
@@ -438,6 +440,7 @@ const LANGS: Record<string, LangConfig> = {
       reprises>reprise revues>revue vues>vue communes>commune boite>boîte fonde>fonder
     `),
     dictGate: DICT_GATE,
+    // In `fr_FR/dictionaries/`. It is Dicollecte's *classique* list.
     spellDict: "fr",
     // Not `ae` for `æ`: French writes `supernovae` and `personae`, though its checker takes
     // only the ligature.
@@ -494,6 +497,7 @@ const LANGS: Record<string, LangConfig> = {
       blaue>blau dunkle>dunkel
     `),
     dictGate: DICT_GATE,
+    // In `de/`. It is igerman98.
     spellDict: "de_DE_frami",
     respell: { pairs: [["ss", "ß"]], rarer: true },
     morphology: {
@@ -542,6 +546,7 @@ const LANGS: Record<string, LangConfig> = {
       milhares>milhar entradas>entrada completa>completo bilhões>bilhão
     `),
     dictGate: DICT_GATE,
+    // In `pt_PT/` and `pt_BR/`.
     spellDict: ["pt_PT", "pt_BR"],
     singleLetterOk: new Set(["a", "o", "e", "é", "à", "á"]),
     fragments: new Set(["pt-subs", "pt-pt"]),
@@ -589,6 +594,7 @@ const LANGS: Record<string, LangConfig> = {
       alimenti>alimento entrate>entrata passi>passo
     `),
     dictGate: DICT_GATE,
+    // In `it_IT/`.
     spellDict: "it_IT",
     singleLetterOk: new Set(["a", "e", "è", "i", "o"]),
     fragments: new Set(["srt"]),
@@ -826,7 +832,7 @@ function spellRejects(words: string[], dictBase: string | string[]): Set<string>
   for (const base of bases) {
     for (const ext of [".dic", ".aff"]) {
       if (existsSync(data(base) + ext)) continue;
-      throw new Error(`${base}${ext} is missing from data/ (see the build inputs table)`);
+      throw new Error(`${base}${ext} is missing from data/ (see README.md)`);
     }
   }
   // hunspell takes several dictionaries comma-separated and accepts a word any of them

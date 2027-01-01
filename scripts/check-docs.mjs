@@ -26,7 +26,7 @@ const EXTERNAL = {
     "./.next-build/types/routes.d.ts",
   ],
   "an upstream download's": [
-    "_full.txt", "<code>_full.txt", "<code>_50k.txt", "large_<code>.msgpack.gz", "<base>.dic",
+    "<code>_full.txt", "<code>_50k.txt", "large_<code>.msgpack.gz", "<base>.dic",
     "<base>.aff", "latin14.txt", "kaikki.org-dictionary-Latin.jsonl.gz", "deu_news_2022_1M",
     "es_AR", "es_CO", "es_MX",
   ],

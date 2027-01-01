@@ -117,101 +117,31 @@ link and the browser's history hold the whole page. `URL-1` to `URL-13` are the 
 | The country rides in the HTML | A request for it would answer after the first lookup had already gone out under the wrong language |
 | Off Vercel the page opens on English | Vercel sets the header that names the country, so it is absent there |
 
-## What a switch of source language keeps
-
-`LANG-2` and `LANG-3` are the rules. A learner often types a word and only then sees that
-the source language is wrong.
-
-| Detail | Why |
-| --- | --- |
-| Only a word the user typed is kept | A link, a chip and a swap put words in the field that nobody typed for the new language. Kept, they land on whatever the new list holds under that spelling: `water` is Italian for a toilet, and `agua` redirects to the Portuguese verb `aguar` |
-| A typed word the old language found is kept only if the new one has it | Then the switch was about the language, not the word. `water` typed under English leaves the field empty in Spanish, not on a miss |
-| A word that is not kept leaves the field empty | No word of the new language is one the learner asked for. The page opens empty for the same reason (`URL-13`) |
-| A typed word the old language did not find is kept even if the new one lacks it | It was probably typed for the new language, and is misspelt or half-typed. The miss then offers the folded spelling: `madchen` under German offers `Mädchen` |
-| The spelling is kept, not translated | The typeahead looks a word up once it matches one exactly, so a German `die` typed under English is on the card as the English verb. Translated, it would arrive in German as `sterben` |
-| `typed` is set by the field's own input alone | Every other writer of the field goes through `setQuery`, which clears it. A new way to put a word in the field has to use it too |
-
-| Known cost | Detail |
-| --- | --- |
-| A typed word both lists hold keeps its spelling and changes its meaning | `gift` typed under English becomes German `Gift`, which is poison. The card translates it, so the change shows |
-
 ## Build inputs
 
-All inputs are gitignored and live in `apps/web/data/`. The build reads them and writes
-one committed artifact per language, `wordbands.<code>.json`: a lemma-merged word ranking
-from two frequency sources, subtitles and wordfreq, plus the band definitions.
+[README.md](README.md#rebuild-the-data) lists the inputs, where each one comes from, and the commands.
+They are gitignored and live in `apps/web/data/`. CI and Vercel read the committed artifacts and never
+run a build.
 
-| Input | Languages | Source | Notes |
-| --- | --- | --- | --- |
-| `subtlex.csv` | en | SUBTLEX-US | Curated. Its column is per-million, not a raw count |
-| `freq-<code>.txt` | es fr de pt it | hermitdave/FrequencyWords, OpenSubtitles 2018 | Take `<code>_full.txt`, not `<code>_50k.txt` |
-| `lemma-<code>.txt` | all | michmech/lemmatization-lists | Also the dictionary the build's filters consult |
-| `casing-<code>.txt` | all | Leipzig Corpora *sentences* file, from `downloads.wortschatz-leipzig.de` | Named by `casingFile`. **Nobody recorded which corpus each language took.** See below |
-| `names.txt` | shared | `smashew/NameDatabases` | Personal-name gazetteer, one name a line |
-| `<base>.{dic,aff}` | all | `LibreOffice/dictionaries` | Hunspell spell checkers. Named by `spellDict`, one base per file, listed below |
-| `wordfreq-<code>.msgpack.gz` | all | wordfreq 3.1.1, the `large_<code>.msgpack.gz` files in its PyPI wheel's `wordfreq/data/`, renamed | The ranking's other half, beside the subtitles above. One `pip download wordfreq==3.1.1 --no-deps` fetches all six. Its data is CC BY-SA 4.0 |
-| `wiktextract-<code>.jsonl.gz` | es de fr it pt en | kaikki.org, Wiktextract's extract of that language's own Wiktionary | Read by `build:wiktionary` and `build:lexicon`. The same files the defining-vocabulary repo downloads, so a symlink to them serves. About 2GB for the six. That repo's README records which kaikki dump each one is |
-| `wiktextract-la.jsonl.gz` | la | `kaikki.org-dictionary-Latin.jsonl.gz`, from https://kaikki.org/dictionary/Latin/ | Read by `build:latin`. The Latin entries of the English Wiktionary |
-| `latinise-6.txt` | la, and Latin as a target | LatinISE version 6, `latin14.txt` at http://hdl.handle.net/11372/LRT-6140, renamed | Read by `build:latin` and `build:wiktionary`. 227MB, CC BY-SA 4.0. Version 4 was licensed non-commercial, so do not take that one |
-| `lexicon.<code>.json` | all | Written by `build:lexicon` from the extract above | Wiktionary's lemma headwords, names, abbreviations, places, inflections and invariable words, for `build:bands`. Rebuild it when an extract is replaced |
-
-Take `_full.txt`, because the build makes its own cut. That cut is then in version control, and does not
-depend on which file someone downloaded.
-
-Nobody recorded which Leipzig corpus each casing file came from. The files are gitignored,
-while the casings they produced are committed. So a rebuild from another corpus moves display
-casing and the name filter, with nothing in the repo to compare against. All six files hold 1M
-sentences. The years those sentences mention suggest `deu_news_2022_1M` and five 2023 siblings.
-Write the download name here when next replacing one.
-
-Which dictionary each language takes, and from which directory of that repo:
-
-| Language | `spellDict` | Upstream path |
-| --- | --- | --- |
-| en | `["en_US", "en_GB"]` | `en/` |
-| es | `es_ES` | `es/`. It is the RLA set, which has one file per country |
-| fr | `fr` | `fr_FR/dictionaries/`. It is Dicollecte's *classique* list |
-| de | `de_DE_frami` | `de/`. It is igerman98 |
-| pt | `["pt_PT", "pt_BR"]` | `pt_PT/` and `pt_BR/` |
-| it | `it_IT` | `it_IT/` |
-
-**English and Portuguese take two dictionaries, because each has two standard spellings.** hunspell
-accepts a word if any of its dictionaries holds it. With one dictionary, the spell gate would drop the
-spellings of one country. `pt_PT` alone refuses `objectivo`, and `pt_BR` alone refuses `direcção`.
-`en_US` alone refuses `honour`, `favourite`, `realise` and `licence`.
-
-Spanish takes one dictionary on purpose. Adding `es_MX`, `es_AR` and `es_CO` to `es_ES` was
-measured and **rejected**. It rescues 218 words, and about ten of them are Spanish, such as
-`tenés` and `papi`. The rest are names, such as `lincoln` and `facebook`, and misspellings, such
-as `corazon` and `dificil`.
-
-`spellDict` shells out to `hunspell`, so no language builds without it on `PATH`. Only
-`build:bands` needs it. CI and Vercel read the committed artifact and never run the build.
-
-These dictionaries are the one input under the GPL (GNU General Public License). Whether the
-committed artifact is a derived work of them is an open question.
-
-wordfreq's data is under CC BY-SA 4.0. Its terms ask for three credits, and `CREDIT-6`
-holds them. Whether the committed ranking must then be share-alike is an open question
-too.
-
-| Command | Does |
+| Warning | Detail |
 | --- | --- |
-| `pnpm --filter @wordbands/web build:lexicon [code]` | Read each language's Wiktionary extract into `lexicon.<code>.json`. Run it before `build:bands`, and again when an extract is replaced. Seconds for Spanish, and several minutes for French and English |
-| `pnpm --filter @wordbands/web build:bands` | Rebuild every language |
-| `pnpm --filter @wordbands/web build:bands <code>` | Rebuild one |
-| `pnpm --filter @wordbands/web build:latin` | Rebuild Latin. About half a minute |
-| `pnpm --filter @wordbands/web build:wiktionary` | Rebuild Wiktionary's translations, all 36 directions. It takes about four minutes, at a few GB |
+| A new Wiktionary extract needs `build:lexicon` first | `build:bands` reads the lexicon, not the extract |
+| Nobody recorded which Leipzig corpus each casing file came from | A rebuild from another corpus moves display casing and the name filter, with nothing in the repo to compare against. All six files hold 1M sentences. The years those sentences mention suggest `deu_news_2022_1M` and five 2023 siblings. Write the download name here when next replacing one |
+
+| Open licence question | Why it arises |
+| --- | --- |
+| Is the committed artifact a derived work of the Hunspell dictionaries? | They are the one input under the GPL (GNU General Public License) |
+| Must the committed ranking be share-alike? | wordfreq's data is under CC BY-SA 4.0. Its terms also ask for three credits, which `CREDIT-6` holds |
 
 To add a language:
 
 | Step | Do |
 | --- | --- |
-| 1 | Put its inputs in `data/`, with its wordfreq list and its Wiktionary extract |
+| 1 | Put its inputs in `data/` |
 | 2 | Add it to `LANGS` in `build-lexicon.ts`, and run `build:lexicon <code>` |
-| 3 | Add an entry to `LANGS` in `build-bands.ts` |
-| 4 | Add it to `SOURCE_LANG_META` and to `ETYMOLOGY` in `languages.ts` |
-| 5 | Import its artifact in `bands.ts` |
+| 3 | Add an entry to `LANGS` in `build-bands.ts`, and run `build:bands <code>` |
+| 4 | Add it to `SOURCE_LANGS` in `languages.ts`. `pnpm typecheck` then names every table that lacks it |
+| 5 | Emit its defining levels in the defining-vocabulary repo, and add them to the digest test in `artifacts.test.ts` |
 
 ## Build filters
 
@@ -223,50 +153,26 @@ lowering `minCount`.
 ## Latin as a source
 
 `BAND-22`, `BAND-23`, `FILTER-16` to `FILTER-19`, `CREDIT-7`, `WIKT-8` and `WIKT-9` are the rules.
-`build-latin.ts` is separate from `build-bands.ts`, because Latin has no subtitles, wordfreq list,
-lemma list or Leipzig file.
-
-| Detail | Why |
-| --- | --- |
-| The list ends at 12,000 | Below that, the corpus's lemma errors outnumber the rare words. The bands past B2 would also claim a precision the counts lack |
-| LatinISE gives the counts, and Wiktionary the words | LatinISE's lemmas are guessed by a program. The build keeps one only if Wiktionary agrees that the form can belong to it |
-| `lemmaOf` holds the corrections (`FILTER-16`) | LatinISE files `vero` under `verus` and `sedis` under `sedum`, a plant. Each correction names its example. Read the first 300 words after a change there |
-| Definitions, not Google | `docs/translation.md` holds the sample. The definitions are in English for every reader |
-| No defining view | The levels need a dictionary that explains Latin in Latin. `hasDefining` is the test, and `DefiningLang` the type |
-| No country opens on it | Nobody speaks it daily, so `sourceLang` cannot return it |
-| `asListed` takes the language | `jam`, `vīta` and `cælum` are how textbooks print words that the list holds as `iam`, `vita` and `caelum` |
-| `u` is a stand-in for `v` | Many editions print `uideo`. It goes through the same table as German's `ue` for `ü` |
+The comments in `build-latin.ts` give the reasons for the list. `docs/translation.md` says why the card
+shows definitions and not Google's translation.
 
 | Known cost | Detail |
 | --- | --- |
 | The list mixes periods | LatinISE runs from antiquity to modern times and holds much Christian Latin, so `deus` ranks high |
 | A participle or a plural folds into its base word | `maiores` opens `maior`. Wiktionary's choice of headword decides, so `epistula` opens `epistola` |
-| A form of two words opens one of them | The corpus's more frequent reading wins |
+| A form of two words opens only one of them | It is the word that the corpus means more often |
 
 ## Defining levels
 
 `BAND-11` to `BAND-13`, `BAND-15` and `BAND-17` are the rules. The levels are not built here. The
 defining-vocabulary repo builds them from each language's own Wiktionary and writes
-`data/defining.<code>.json`.
+`data/defining.<code>.json`. After a rebuild of `wordbands.<code>.json`, emit them again there.
 
-| Detail | Why |
+| Known cost | Detail |
 | --- | --- |
-| A level count per language (`BAND-15`) | The count is how far the peel goes, and a dictionary whose definitions use more words peels further. Links per word run from about 11 in German to about 26 in English, and the counts run from 5 to 20 with them. One count for every language would mean merging or splitting levels, and then a level stops being one round of the peel |
-| `DEFINING_LEVEL_COUNT` holds the count for the client | The glossary names the bottom level and has no data to read it from. `bands` reads the count off the artifact instead, and `bands.test.ts` proves the two agree |
-| One base-36 digit per level | The artifact keeps one character per word, so D10 to D20 are `a` to `k`, and a language under ten levels reads as plain digits. `definingLevel` decodes it |
-| A word whose own entry defines nothing still has a level (`BAND-17`) | A level counts the definitions that use a word, not the word's own definition. The Spanish Wiktionary leaves `proliferar` and `introducir` empty. The German and French editions file `anderen` and `aux` only as forms of another word. Such a word adds no link to the graph. So no other word's level moves |
-| The six languages | From 80% to nearly all of each list has a level. Spanish's D2 holds about twenty words, the smallest tab of any language, and `BAND-15` keeps it rather than merging it into D1 |
-| German's D5 | It holds about 60% of the words with a level, against 40% to 55% at the bottom elsewhere, because German definitions link the fewest words |
-| Forms in the no-level tab | German, Portuguese, Italian and Spanish each have hundreds of entries that Wiktionary files only as forms of another word, such as Spanish `cállate`. No definition uses them. The fix belongs to the merge, not the peel. In German, `FILTER-23` is that fix |
-| English's 20 rows | On a 320×568 phone the row labels clear each other by 3.7px. Full screen on a phone held sideways, 740×340, they clear by 0.7px and touch, until one zoom step gives 9.7px. French clears by 4.7px there. Accepted: the labels never overlap, and only that one view crowds them |
-| D1 repeats the merge's mistakes | German D1's `ich` takes the uses of `du`, `sie`, `er`, `es`, `wir` and `ihr`. The fix belongs to the merge, not the peel |
-| The artifact is positional | It holds one level per word of `ranked`, in order. A rebuild of `wordbands.<code>.json` needs the levels emitted again, and `artifacts.test.ts` fails on the digest until they are |
-| Each language names its own example | The figure's caption names an A1 word at the bottom level from `DEFINING_EXAMPLE`. `bands.test.ts` checks that the claim holds. French takes `demain`, as English takes the same word, because `bonjour` sits at D12, `salut` at D10, and `allô` is A2. English takes `tomorrow`, because `hello` sits at D17 and `bye` at D18 |
-| `caecum` has the level of `cæcum` | The dictionary writes only the ligature. `FILTER-15` sums `coeur` into `cœur`, but leaves `ae` alone, since French writes `supernovae`. So the list holds both `caecum` and `cæcum`, and the emitter gives `caecum` its twin's level |
-
-To add a language: emit its levels in the defining-vocabulary repo, add it to
-`DEFINING_LEVEL_COUNT` with its count and to `DEFINING_EXAMPLE`, and import its artifact in
-`bands.ts` and `artifacts.test.ts`.
+| Hundreds of inflected forms have no level | In Portuguese, Italian and Spanish, the list holds entries that Wiktionary files only as forms of another word, such as Spanish `cállate`. No definition uses them. The fix belongs to the merge, not to the levels. In German, `FILTER-23` is that fix |
+| D1 repeats the merge's mistakes | German `ich` takes the uses of `du`, `sie`, `er`, `es`, `wir` and `ihr`. The fix belongs to the merge here too |
+| English's rows are crowded on a phone held sideways | In the full-screen figure at 740×340, the row labels touch until one zoom step. They never overlap, and only that view crowds them |
 
 ## Typing a word without its diacritics
 

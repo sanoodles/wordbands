@@ -142,15 +142,15 @@ the table, "all" means every language except Latin:
 | Input | Languages | Source |
 | --- | --- | --- |
 | `subtlex.csv` | en | SUBTLEX-US |
-| `freq-<code>.txt` | es fr de pt it | FrequencyWords' `<code>_full.txt`. Do not take `<code>_50k.txt`, because the build makes its own cut |
-| `wordfreq-<code>.msgpack.gz` | all | wordfreq 3.1.1's `large_<code>.msgpack.gz`, from its PyPI wheel |
-| `lemma-<code>.txt` | all | michmech's lemmatization lists |
-| `casing-<code>.txt` | all | A Leipzig Corpora sentences file |
-| `names.txt` | shared | `smashew/NameDatabases` |
-| `<base>.dic` and `<base>.aff` | all | LibreOffice's Hunspell dictionaries, named by `spellDict` in the build's `LANGS` table |
-| `wiktextract-<code>.jsonl.gz` | all | kaikki.org's extract of the language's own Wiktionary |
-| `wiktextract-la.jsonl.gz` | Latin | kaikki.org's extract of the English Wiktionary's Latin entries |
-| `latinise-6.txt` | Latin, as a source and as a target | The LatinISE corpus, version 6, from http://hdl.handle.net/11372/LRT-6140 |
+| `freq-<code>.txt` | es fr de pt it | `hermitdave/FrequencyWords`, the 2018 list. Take `<code>_full.txt`, not `<code>_50k.txt`, because the build makes its own cut |
+| `wordfreq-<code>.msgpack.gz` | all | wordfreq 3.1.1's `large_<code>.msgpack.gz`, from `wordfreq/data/` in its PyPI wheel. `pip download wordfreq==3.1.1 --no-deps` fetches all six |
+| `lemma-<code>.txt` | all | `michmech/lemmatization-lists` |
+| `casing-<code>.txt` | all | A Leipzig Corpora *sentences* file, from `downloads.wortschatz-leipzig.de` |
+| `names.txt` | shared | `smashew/NameDatabases`, one name a line |
+| `<base>.dic` and `<base>.aff` | all | `LibreOffice/dictionaries`. `spellDict` in the `LANGS` table of `build-bands.ts` names each file, and a comment there names its directory |
+| `wiktextract-<code>.jsonl.gz` | all | kaikki.org's extract of the language's own Wiktionary. The six are about 2GB. The defining-vocabulary repo reads the same files, so a symlink to them works |
+| `wiktextract-la.jsonl.gz` | Latin | `kaikki.org-dictionary-Latin.jsonl.gz`, from https://kaikki.org/dictionary/Latin/ |
+| `latinise-6.txt` | Latin, as a source and as a target | The LatinISE corpus, version 6: `latin14.txt` at http://hdl.handle.net/11372/LRT-6140. Do not take version 4, whose license is non-commercial |
 
 `build:bands` also runs `hunspell`, so install that program. Then run:
 

@@ -1,6 +1,10 @@
 // Builds Latin's files: `wordbands.la.json`, `forms.la.json` and `definitions.la.json`.
 // LatinISE gives each word's count and lemma. The English Wiktionary says which lemmas are
-// words, and what they mean.
+// words, and what they mean. A program guessed LatinISE's lemmas, so the build keeps one only if
+// Wiktionary agrees that the form can belong to it.
+//
+// This is not part of build-bands.ts, because Latin has no subtitles, wordfreq list, lemma list
+// or Leipzig file.
 //
 //   tsx scripts/build-latin.ts
 import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -12,7 +16,8 @@ import { jsonLines } from "./json-lines";
 const here = dirname(fileURLToPath(import.meta.url));
 const data = (f: string) => resolve(here, "../data", f);
 
-// Where B2 ends. Below it the corpus's own lemma errors outnumber the rare words.
+// Where B2 ends. Below it the corpus's own lemma errors outnumber the rare words, and C1 and C2
+// would claim a precision that the counts lack.
 // @spec BAND-22
 const LIST_END = 12000;
 // A lemma whose unambiguous forms are this many times rarer than another candidate's is the
@@ -229,6 +234,7 @@ async function main() {
   const fixed = (l: string) => FIXED.some((p) => heads.get(l)!.pos.has(p));
   const only = (l: string, pos: string) => heads.get(l)!.pos.size === 1 && heads.get(l)!.pos.has(pos);
   const stem = (l: string) => l.replace(/(us|um|ae|a)$/, "");
+  // After a change here, read the first 300 words of the list.
   // @spec FILTER-16
   const lemmaOf = (f: string, l: string, tagged: boolean, share: number): string | null => {
     // The enclitic `ve`, which LatinISE writes apart, is no form of any word.
