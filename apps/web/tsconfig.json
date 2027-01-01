@@ -9,7 +9,6 @@
     "allowJs": true,
     "incremental": true,
     "plugins": [{ "name": "next" }],
-    "baseUrl": ".",
     "paths": { "@/*": ["./src/*"] }
   },
   "include": ["next-env.d.ts", "src", "scripts", ".next/types/**/*.ts"],

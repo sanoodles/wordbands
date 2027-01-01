@@ -4,24 +4,26 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import { parseSync, Visitor } from "vite";
 import { describe, expect, it } from "vitest";
 
 const SRC = fileURLToPath(new URL("../", import.meta.url));
 
 /** The lines of every `<abbr>` in a TSX source that has no `title` attribute of its own. */
 function untitledAbbrs(source: string): number[] {
-  const file = ts.createSourceFile("x.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const { program, errors } = parseSync("x.tsx", source);
+  // A file that does not parse comes back empty, which would read as having no <abbr>.
+  const [error] = errors;
+  if (error) throw new Error(error.message);
   const lines: number[] = [];
-  const visit = (node: ts.Node) => {
-    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && node.tagName.getText(file) === "abbr") {
+  new Visitor({
+    JSXOpeningElement(node) {
+      if (node.name.type !== "JSXIdentifier" || node.name.name !== "abbr") return;
       // A spread may or may not carry a title, so only the attribute itself counts.
-      const titled = node.attributes.properties.some((a) => ts.isJsxAttribute(a) && a.name.getText(file) === "title");
-      if (!titled) lines.push(file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(file);
+      const titled = node.attributes.some((a) => a.type === "JSXAttribute" && a.name.name === "title");
+      if (!titled) lines.push(source.slice(0, node.start).split("\n").length);
+    },
+  }).visit(program);
   return lines;
 }
 
@@ -40,8 +42,13 @@ describe("<abbr> titles", () => {
       "export const C = (p: { title: string }) => <abbr {...p}>WCAG</abbr>;",
       "export const D = () => <p>A <abbr />, then <span title=\"x\">a span</span>.</p>;",
       "export const E = () => <Abbr>a component, not the element</Abbr>;",
+      'export const F = () => <abbr className="x">WCAG</abbr>;',
     ].join("\n");
-    expect(offenders([["fixture.tsx", source]])).toEqual(["fixture.tsx:1", "fixture.tsx:3", "fixture.tsx:4"]);
+    expect(offenders([["fixture.tsx", source]])).toEqual(["fixture.tsx:1", "fixture.tsx:3", "fixture.tsx:4", "fixture.tsx:6"]);
+  });
+
+  it("refuses a source it cannot parse", () => {
+    expect(() => offenders([["broken.tsx", "export const A = () => <abbr>WCAG</p>;"]])).toThrow();
   });
 
   it("finds none in the app's components", () => {
