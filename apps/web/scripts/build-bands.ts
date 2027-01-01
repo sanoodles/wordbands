@@ -243,6 +243,12 @@ interface LangConfig {
    */
   spellDict?: string | string[];
   /**
+   * Keeps a word that `spellDict` refuses, if the lemma list and Wiktionary both head it and
+   * these dictionaries do not hold it. Only Spanish gains from it: in the other languages, such
+   * words are mostly foreign words or an old spelling.
+   */
+  spareUnless?: string[];
+  /**
    * Pairs of letters that one spelling of the language writes for the other: `ss` for `ß`, `oe`
    * for `œ`. See `respellings`.
    *
@@ -325,6 +331,9 @@ const LANGS: Record<string, LangConfig> = {
     fragments: new Set(),
     spotChecks: ["de", "ser", "agua", "gobierno", "filosofía", "entropía"],
     casingFile: "casing-es.txt",
+    // The checker lacks `dislexia` and `pescadería`. Without the English dictionaries, `country`
+    // and `light` would pass too.
+    spareUnless: ["en_US", "en_GB"],
     joined: {
       pronouns: ["me", "te", "se", "lo", "la", "los", "las", "le", "les", "nos", "os"],
       first: ["me", "te", "se", "nos", "os"],
@@ -1276,6 +1285,17 @@ function buildLang(cfg: LangConfig) {
   const misspelt = cfg.spellDict
     ? spellRejects(namedKeys.slice(0, spellGate), cfg.spellDict)
     : new Set<string>();
+  // @spec FILTER-26
+  if (cfg.spareUnless) {
+    // `dolar` is only `dólar` without its accent, and `dólar` is more frequent.
+    const seen = new Set<string>();
+    const headed: string[] = [];
+    for (const w of namedKeys.slice(0, spellGate)) {
+      if (misspelt.has(w) && own.has(w) && wiktHeads.has(w) && !seen.has(bare(w))) headed.push(w);
+      seen.add(bare(w));
+    }
+    for (const w of hunspellRefuses(headed, cfg.spareUnless)) misspelt.delete(w);
+  }
   // @spec FILTER-10
   // Past the gate the lemma list is not the only judge: a word the language's own
   // word-formation accounts for is vocabulary whether or not anyone listed it.

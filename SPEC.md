@@ -164,7 +164,7 @@ The "dictionary gate" is rank 25,000. Different filters apply on each side of it
 | FILTER-6 | A word has a capital if it mostly has one in the middle of a sentence. So German nouns and all proper nouns have one. Spanish and Italian weekdays and months do not. A word too rare to tell has one if the spell checker demands it, except a German verb |
 | FILTER-7 | A word that is mostly lowercase in the middle of a sentence is stored in lowercase, in every language |
 | FILTER-8 | The lemma list files some forms under a base word that is not a word. Such a base word has no entry. Its frequency counts for a form that people write |
-| FILTER-9 | Before the dictionary gate, a list holds no word that the spell checker refuses both with a capital and without one |
+| FILTER-9 | Before the dictionary gate, a list holds no word that the spell checker refuses both with a capital and without one. `FILTER-26` holds the exception |
 | FILTER-10 | Past the dictionary gate, German keeps a word that its rules for compounds, prefixes and suffixes can build from known words. It still drops names, noises and misspellings |
 | FILTER-11 | A word ranks by the mean of two frequencies, one in the subtitles and one in wordfreq. A proper noun, an abbreviation and a hyphenated word rank by the subtitles alone |
 | FILTER-12 | Past the dictionary gate, a list can keep a word that the lemma list lacks. It keeps the word if the language's own Wiktionary holds it and the spell checker accepts it |
@@ -181,6 +181,7 @@ The "dictionary gate" is rank 25,000. Different filters apply on each side of it
 | FILTER-23 | In German, the lemma list gives an entry to some words that Wiktionary files only as forms. Such a word merges into its base word, so `gesagt` counts for `sagen`. It keeps its entry if Wiktionary gives two base words of similar frequency, or if it is also a name |
 | FILTER-24 | In English, Spanish, French, German and Portuguese, nearly every common form opens the base word that people gave it in a treebank. Pronouns and articles are not checked |
 | FILTER-25 | In Spanish and Italian, a verb with a pronoun written onto it counts for the verb, such as `matarlos` for `matar`. It keeps its entry if Wiktionary heads it, such as `jactarse` |
+| FILTER-26 | In Spanish, a word that the spell checker refuses stays if the lemma list and Wiktionary both head it, such as `dislexia`. It does not stay if it is also an English word, or a more frequent word without its accent |
 
 ## FORM — looking a word up by an inflected form
 

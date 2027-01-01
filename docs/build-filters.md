@@ -39,7 +39,7 @@ These terms appear throughout:
 | Clitics | `declitic` | `FILTER-1`, `FILTER-2` | Every pair of a verb and a pronoun makes another form, and none is a word to learn |
 | Joined pronouns | `joinedVerb` | `FILTER-25` | The same, in the languages that write no hyphen. Without `hosts`, real words such as `pasarela` would merge into a verb |
 | Personal names | `isName` | `FILTER-5`, `FILTER-14` | [Names are frequent in subtitles](#personal-names) |
-| Spell gate | `spellRejects` | `FILTER-9` | [The frequent junk is untranslated English and names](#the-spell-gate) |
+| Spell gate | `spellRejects`, `spareUnless` | `FILTER-9`, `FILTER-26` | [The frequent junk is untranslated English and names](#the-spell-gate) |
 | Dictionary gate | `dictGate` | `FILTER-12` | [The rare junk is misspellings and noise](#the-dictionary-gate) |
 | Morphology | `makeVouchMorphology` | `FILTER-10` | [No list can hold every German compound](#morphology) |
 | List end | `LIST_END` | `BAND-16` | C2 ends there |
@@ -206,7 +206,7 @@ filter spared. The languages differ in the rest:
 | Language | Other junk it drops | Real words it drops |
 | --- | --- | --- |
 | en | Pieces of contractions: `didn`, `doesn`, `isn`, `wouldn`, `hasn` | Abbreviations such as `tv` |
-| es | Spellings without the accent: `aqui`, `asi`, `estan`, `habia` | Verbs with attached pronouns (`llevémoslo`, `págame`), diminutives (`amiguito`, `bolsitas`) and loanwords (`picnic`, `surf`, `beicon`) |
+| es | Spellings without the accent: `aqui`, `asi`, `estan`, `habia` | Diminutives (`amiguito`, `bolsitas`), and loanwords that are also English (`glaucoma`, `surf`) |
 | fr | Spellings without the accent: `ca`, `plait`, `ecoutez`, `etais` | Spellings of the 1990 reform, which our dictionary refuses: `diner`, `entrainement`, `traitres` |
 | pt | Portugal's spellings from before the 1990 agreement: `exactamente`, `acção`, `directo`, `correcto`, `acto` | A word loses its entry if the sources write only its old spelling. The common words hold an entry under the new one: `exatamente`, `ação`, `direto`, `correto`, `ato` |
 | it | Spellings without the accent: `perche`, `piu`, `gia`, `citta`, `realta`, `verita` | Almost none |
@@ -214,6 +214,7 @@ filter spared. The languages differ in the rest:
 | Measured and rejected | Why |
 | --- | --- |
 | Adding the Spanish dictionaries `es_MX`, `es_AR` and `es_CO` to `es_ES` | They rescue 218 words, and about ten of those are Spanish, such as `tenés` and `papi`. The rest are names, such as `lincoln`, and misspellings, such as `corazon` |
+| `spareUnless` in the other languages | The words that both the lemma list and Wiktionary head are mostly foreign words there, such as French `stone`. In Portuguese, many are the old spelling, such as `acção` |
 | Asking the checker about the spelling in capitals too | It would keep real abbreviations: `tv`, `gps`, `dvd`, `OTAN`, `IVA`. But it would also keep French `ok` and `ca`, and German's old `bewußt` and `anschluß`, because the capital of `ß` is `SS` |
 
 ## Which word a form belongs to

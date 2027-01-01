@@ -291,6 +291,14 @@ describe("spell gate", () => {
     ] as const) for (const w of words) expect(held(lang, w), `${lang} ${w}`).toBe(false);
   });
 
+  // @spec FILTER-26
+  it("keeps a Spanish word that the checker lacks and both dictionaries head", () => {
+    for (const w of ["dislexia", "pescadería", "champiñón"]) expect(held("es", w), w).toBe(true);
+    // An English word, one that Wiktionary alone heads, one that the lemma list alone heads, and
+    // one without its accent.
+    for (const w of ["country", "talvez", "fallir", "dolar"]) expect(held("es", w), w).toBe(false);
+  });
+
   it("keeps the ordinary vocabulary sitting at the same ranks", () => {
     for (const [lang, ...words] of [
       ["de", "Wasser", "Regierung", "Dach", "denken", "Brot", "Liebe"],
