@@ -1,4 +1,4 @@
-# How the page's accessibility is checked, and what had to be corrected
+# Accessibility: the checks, Fondue's corrections and target size
 
 [`CLAUDE.md`](../CLAUDE.md#what-the-page-says-to-a-machine) holds the rules for the markup. Its section on
 contrast says where the probes are.
