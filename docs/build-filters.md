@@ -110,7 +110,6 @@ such as `retirándose`. The clitic filter does not catch those, because it looks
 
 | Known cost | Detail |
 | --- | --- |
-| Many words change band | Of the words that the subtitles alone put in A1 to B2, about 60% keep their band and most others move by one. Up to 2.9% leave the list, mostly because they now merge into a lemma. Words of written text rise, such as `notamment` and `publicación`, and so do web words such as `etc` |
 | A German proper noun can rank too high | German capitalizes every noun, so capitals do not show which nouns are proper. Wiktionary also files `Bayern` as the plural of `Bayer`. So `Bayern` ranks by both sources, and too high |
 | A noun used mostly in the plural shows its singular | `Windpocken` appears as `Windpocke`, and `Innereien` as `Innerei`. The lemma list does the same to the words it holds |
 | wordfreq is no longer updated | The build uses version 3.1.1. Vocabulary changes slowly, so this matters little |
