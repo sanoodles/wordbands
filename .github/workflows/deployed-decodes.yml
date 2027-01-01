@@ -1,6 +1,6 @@
 name: Deployed route-param decoding
 
-# CLAUDE.md's table under "API route params" has two columns, and only one of them is
+# The route-param decode table in SPEC.md has two columns, and only one of them is
 # reachable from the suite. hostile-input.test.ts and routes.test.ts call handlers directly
 # with params already decoded, which is the right unit to test — so nothing in the repo
 # would notice the deployed column moving. This is the only thing that looks at it.

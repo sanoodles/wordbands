@@ -167,9 +167,9 @@ looked up, and `FILTER-10` is the result.
 | The split is a yes/no vouch and is never shown | So a wrong analysis of a real word costs nothing: `gaststube` splits as gasts+tube and is admitted anyway |
 | Only German supplies `morphology` | The Romance five compound phrasally (`arc-en-ciel`), so there is nothing for them to re-derive |
 
-**This is the one thing in the build that is not language-agnostic**, against a script whose
-design is "per language this is pure data". It is the first place to look when the build
-stops generalising.
+**Morphology is code for one language.** So is `foldForms`, which merges German's inflected
+forms. Most other differences between languages are data in `LANGS`. Look at these two first
+when a new language does not fit the build.
 
 Hunspell alone past the gate is about 2:1, because it accepts inflections wholesale: it is a
 spell checker, and an inflected form is spelt correctly.
@@ -202,9 +202,8 @@ opposite tool, so `spellDict` runs a Hunspell dictionary over everything *below*
 25,000 and drops what it refuses. `FILTER-9` is the rule, and every language has one.
 
 The bound is `DICT_GATE`, but it is not the dictionary gate's to set: 25,000 is where a
-checker stops being right about a corpus, which is a property of the checker. English has
-no `dictGate` and still has a head worth cleaning, so `spellGate` takes the lower of the
-two rather than reading `cfg.dictGate`.
+checker stops being right about a corpus, which is a property of the checker. So
+`spellGate` takes the lower of `DICT_GATE` and the language's own `dictGate`.
 
 Measured against German at rank 25,000, the two sources' blind spots are mirror images:
 

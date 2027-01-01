@@ -3,8 +3,8 @@
 // CEFR-band definitions the UI browses by. One artifact per language,
 // `data/wordbands.<code>.json`, all sharing the same band thresholds.
 //
-// One scalable data source per language — a subtitle word-frequency list — with a
-// lemmatization list to merge inflections onto their base form (go/goes/going/went
+// Each language's ranking is the mean of two sources, a subtitle word-frequency list and
+// wordfreq's list (see `WRITTEN`). A lemmatization list and Wiktionary merge inflections onto their base form (go/goes/going/went
 // -> "go"). Frequency ordering is the whole signal (it dominates AoA and the
 // definition graph for learn-order; we measured it on English). CEFR bands are
 // frequency-rank thresholds calibrated once against the CEFR-J Wordlist, English (median
@@ -15,11 +15,12 @@
 //
 //   tsx scripts/build-bands.ts [lang]   # one language, or all when omitted
 //
-// Sources. Frequency: en = SUBTLEX-US (Brysbaert & New 2009); es/fr/de/pt/it =
-// OpenSubtitles frequency lists (hermitdave/FrequencyWords, 2018). Lemmatization lists
+// Sources. Subtitle frequency: en = SUBTLEX-US (Brysbaert & New 2009); es/fr/de/pt/it =
+// OpenSubtitles frequency lists (hermitdave/FrequencyWords, 2018). Written frequency:
+// wordfreq 3.1.1. Lemmatization lists
 // from github.com/michmech/lemmatization-lists. Display casing from the Leipzig Corpora
-// sentences files. The name gazetteer from github.com/smashew/NameDatabases. German's
-// spell check from LibreOffice/dictionaries (igerman98). CLAUDE.md tabulates which file
+// sentences files. The name gazetteer from github.com/smashew/NameDatabases. The
+// spell checkers from LibreOffice/dictionaries. CLAUDE.md tabulates which file
 // each language takes, and what is not recorded.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -54,10 +55,8 @@ const FREQ_BANDS: BandDef[] = [
 // swallowing the rest of the list.
 //
 // `rare` is the open-ended last band, which is what lets `getWord` assert a band exists
-// at every rank. German reaches it: the morphology vouch buys back ~18k compounds the
-// lemma list never held, and the list runs past 50k. The other five stop inside C2,
-// because `dictGate` removes their junk tail at its source rather than banding it. Bands
-// with no words are filtered per language, so an unreached `rare` renders no empty tab.
+// at every rank. No list reaches it, because `LIST_END` is where C2 ends. Bands with no
+// words are filtered per language, so an unreached `rare` renders no empty tab.
 // @spec BAND-1, BAND-2
 const CEFR_BANDS: BandDef[] = [
   { key: "A1", label: "A1 · Beginner", min: 1, max: 1000 },
@@ -71,8 +70,7 @@ const CEFR_BANDS: BandDef[] = [
 
 // Where the subtitle tail stops being vocabulary and the lemma list takes over as the
 // arbiter (see `dictGate`). Chosen from measured dictionary coverage, which runs ~45%
-// at 12k–25k and then halves to 26% by 40k. It lands the five subtitle languages at
-// 33–40k words each, about where English's curated SUBTLEX ends on its own.
+// at 12k–25k and then halves to 26% by 40k.
 // @spec FILTER-4
 const DICT_GATE = 25000;
 
@@ -367,8 +365,7 @@ interface LangConfig {
    * tell those from rare words, and neither can the name gazetteer, which has no entry
    * for "ryûji" or "rrr"; the dictionary can. Costs the real words michmech happens to
    * lack ("préventivement", "raticide"), which is the price of dropping ~9 in 10 junk.
-   * Omitted for English, whose SUBTLEX source is curated and whose lemma list is the
-   * smallest by far — gating it would cut 11k mostly-real words.
+   * Every language sets it.
    */
   dictGate?: number;
   /**
@@ -941,10 +938,8 @@ function spellRejects(words: string[], dictBase: string | string[]): Set<string>
 // same thing as three words and needs three entries; German needs one per combination,
 // forever. A list cannot enumerate an open set, so the rule is re-derived instead.
 //
-// This is the one thing in the build that is not language-agnostic, and it earns that by
-// being the difference between 33k and 53k German words. The Romance five supply no
-// `morphology` and are untouched: their compounds are phrasal, so there is nothing here
-// for them to re-derive.
+// Only German supplies `morphology`, because the other languages write most compounds as
+// separate or hyphenated words.
 // @spec FILTER-10
 const MORPH_MIN_PART = 4;
 const MORPH_MAX_PARTS = 3;
@@ -1365,9 +1360,8 @@ function buildLang(cfg: LangConfig) {
   // of the language is the better judge, and answers the other half of the same list
   // (see `spellRejects`).
   const gate = cfg.dictGate ?? Infinity;
-  // The spell gate stops at `DICT_GATE` whether or not this language has a `dictGate`.
-  // The rank is where a checker stops being right about a corpus, which is a property of
-  // the checker; English has no dictionary gate and still has a head worth cleaning.
+  // The spell gate stops at `DICT_GATE` even if a language sets a later `dictGate`,
+  // because past that rank the checker rejects too many real words.
   const spellGate = Math.min(gate, DICT_GATE);
   const misspelt = cfg.spellDict
     ? spellRejects(namedKeys.slice(0, spellGate), cfg.spellDict)

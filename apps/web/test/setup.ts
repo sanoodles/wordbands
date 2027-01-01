@@ -45,8 +45,8 @@ if (typeof window !== "undefined" && !window.HTMLDialogElement.prototype.showMod
     this.dispatchEvent(new Event("close"));
   };
 }
-// jsdom's canvas returns no 2d context; GraphView measures label widths through
-// one. Hand back a minimal stub with approximate text metrics.
+// jsdom's canvas returns no 2d context; the figure and the word cloud measure
+// text through one. Hand back a minimal stub with approximate text metrics.
 if (typeof window !== "undefined") {
   window.HTMLCanvasElement.prototype.getContext = (() => ({
     font: "",

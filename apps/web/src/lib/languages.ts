@@ -141,10 +141,6 @@ export const wiktionaryHref = (title: string, source: SourceLang) =>
   `https://${source}.wiktionary.org/wiki/${encodeURIComponent(title)}`;
 
 /**
- * A language named in English, for the app's English prose. `SOURCE_LANG_META.name` is
- * the endonym instead, which is what the picker shows.
- */
-/**
  * A typed word as the lists write it: composed, and with the straight apostrophe. Phones
  * type `’` for `'`, as Apple's Smart Punctuation does, and French writes `quelqu'un`.
  *
@@ -189,6 +185,10 @@ export function lettersStoodIn(source: SourceLang, word: string, typed: string):
   return Object.keys(STAND_INS[source] ?? {}).filter((ch) => count(word, ch) > count(typed, ch));
 }
 
+/**
+ * A language named in English, for the app's English prose. `SOURCE_LANG_META.name` is
+ * the endonym instead, which is what the picker shows.
+ */
 export function englishName(code: string): string {
   const fallback = isSourceLang(code) ? SOURCE_LANG_META[code].name : code;
   try {

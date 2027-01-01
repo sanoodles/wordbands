@@ -17,7 +17,7 @@ const BADGE =
 
 /**
  * A word's CEFR level, with the band name and rank a hover or focus away. Focusable so
- * that detail is reachable by keyboard too, following the `Abbr` pattern in Workspace.
+ * that detail is reachable by keyboard too.
  *
  * `role="img"` carries the whole thing as the badge's name — a bare "A1" says nothing read
  * aloud, and the alternative, hidden text, would ride along into anything copied out of the

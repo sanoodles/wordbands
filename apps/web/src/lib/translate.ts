@@ -1,5 +1,5 @@
 // The source-language word → the target language via Google Translate's public gtx
-// endpoint. Single words, so we only ask for the translation segments (dt=t).
+// endpoint. It asks for the translation (dt=t), and on request the dictionary block (dt=bd).
 
 const ENDPOINT = "https://translate.googleapis.com/translate_a/single";
 

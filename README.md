@@ -93,8 +93,8 @@ pnpm test        # run tests
 pnpm typecheck   # type-check everything
 ```
 
-A push to `main` deploys, so `.githooks/pre-push` type-checks and runs the suite first,
-in about forty seconds. Git only looks in `.githooks` once `core.hooksPath` points there,
+A push to `main` deploys, so `.githooks/pre-push` runs the checks first: the spec, the
+Dependabot ignores, the lint, the types and the tests. They take about forty seconds. Git only looks in `.githooks` once `core.hooksPath` points there,
 hence the one-time setup above. `git push --no-verify` skips it.
 
 [docs/page-load.md](docs/page-load.md) explains how the page loads on a phone, and how to
@@ -103,7 +103,8 @@ measure it with `pnpm load:check`.
 ## Rebuild the data
 
 The artifacts in `apps/web/data/` are committed, so the app runs without a build step.
-Rebuilding them needs gitignored inputs in that directory:
+Rebuilding them needs gitignored inputs in that directory. In the table, "all" means every
+language except Latin, which has its own sources:
 
 | Input | Languages | Source |
 | --- | --- | --- |
@@ -115,14 +116,16 @@ Rebuilding them needs gitignored inputs in that directory:
 | `names.txt` | shared | `smashew/NameDatabases` |
 | `<base>.dic` and `<base>.aff` | all | LibreOffice's Hunspell dictionaries, named by `spellDict` in the build's `LANGS` table |
 | `wiktextract-<code>.jsonl.gz` | all | kaikki.org's extract of the language's own Wiktionary |
-| `latinise-6.txt` | Latin, as a target | The LatinISE corpus, version 6, from http://hdl.handle.net/11372/LRT-6140 |
+| `wiktextract-la.jsonl.gz` | Latin | kaikki.org's extract of the English Wiktionary's Latin entries |
+| `latinise-6.txt` | Latin, as a source and as a target | The LatinISE corpus, version 6, from http://hdl.handle.net/11372/LRT-6140 |
 
 The spell gate also needs the `hunspell` binary on `PATH`. Then run:
 
 ```sh
 pnpm --filter @wordbands/web build:lexicon      # Wiktionary's headwords, which build:bands reads
-pnpm --filter @wordbands/web build:bands        # every language
+pnpm --filter @wordbands/web build:bands        # every language except Latin
 pnpm --filter @wordbands/web build:bands es     # one language
+pnpm --filter @wordbands/web build:latin        # Latin's words, forms and definitions
 pnpm --filter @wordbands/web build:wiktionary   # Wiktionary's translations
 ```
 
