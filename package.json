@@ -19,6 +19,7 @@
     "spec:check": "node scripts/check-spec.mjs",
     "spec:list": "node scripts/check-spec.mjs --list",
     "spec:files": "node scripts/check-spec.mjs --file",
+    "docs:check": "node scripts/check-docs.mjs",
     "ignores:check": "node scripts/check-dependabot-ignores.mjs",
     "versions:check": "node scripts/check-versions.mjs",
     "decode:check": "node scripts/check-deployed-decodes.mjs",

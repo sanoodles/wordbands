@@ -25,6 +25,22 @@ and a mark differ.
 If this file needs to mention a rule, it names the ID and says why the rule is what it is. The
 statement itself stays in `SPEC.md`.
 
+## What the docs may say
+
+This holds for this file, `README.md` and `docs/`. The test is one question: if the code changed,
+could the sentence become wrong without anyone noticing?
+
+| The sentence | Do |
+| --- | --- |
+| Says what the code does, or repeats a value from it | Leave it out. Name the file or the symbol instead, and never a line number |
+| Says why, or what was measured and rejected | Keep it. If it concerns one place in the code, put it in a comment there |
+| Is about something outside the repo, such as Google or Vercel's dashboard | Keep it, with a date if it can change |
+| Shows how several files work together | Keep it short, and without values |
+
+`pnpm docs:check` fails if a doc names a file, symbol, command, API route, rule or heading that does
+not exist. It cannot tell whether a sentence is true. It skips a symbol that looks like an ordinary
+word, such as `bands`.
+
 ## Calling a third party
 
 **Read every outside source slowly.** This holds for build scripts, for probes and for
@@ -152,22 +168,13 @@ which caps the word, since a deeplink's has not been looked up.
 
 ## Which languages a first-time visitor lands on
 
-The client's country seeds the source. The browser seeds the target.
+`src/lib/geo.ts` chooses them: the source from the client's country, and the target from the browser.
+`URL-5` says what comes before that choice.
 
-| Step | Rule | Example |
-| --- | --- | --- |
-| Read the country | Vercel sets `x-vercel-ip-country`. The rewrite of `/` writes it into the path, and `page.tsx` passes it to `Workspace` as a prop | |
-| Pick the source | `sourceLang` maps the country to one of the six, en/es/fr/de/pt/it | DE → study German |
-| Multilingual country | `CH`, `BE`, `CA` and `LU` list several. The browser locale picks; the first listed is the fallback | CH + fr browser → French |
-| Unlisted country | English. `Exclude<SourceLang, "en" | "la">` on the table enforces that English and Latin have no entries | JP + ja browser → en → ja |
-| Pick the target | The browser language | ES + en browser → es → en |
-| Same-language clash | `targetLang` returns English instead, or Spanish when English is the source | ES + es browser → es → en; US + en browser → en → es |
-| Explicit pick | Never overridden. The clash rule applies only to the derived value | A deeplink or stored pick is used as given |
-| Live switch | `chooseSource` moves the target to the language just left when you pick the one it was translating into | en → es, pick Spanish → es → en |
-
-The country rides in the HTML because an `/api/geo` round trip would answer after the first
-lookup had already gone out under the wrong language. Off Vercel the header is absent, the
-path says `none`, and English is the fallback.
+| Detail | Why |
+| --- | --- |
+| The country rides in the HTML | A request for it would answer after the first lookup had already gone out under the wrong language |
+| Off Vercel the page opens on English | Vercel sets the header that names the country, so it is absent there |
 
 ## What a switch of source language keeps
 
@@ -1230,9 +1237,9 @@ start returning 500s.
 | `pnpm --filter @wordbands/web build:check` | Yes. It builds into `.next-build` |
 | `pnpm build`, `next build` | No. Stop the dev server first |
 
-`.githooks/pre-push` runs `pnpm spec:check`, `pnpm ignores:check`, the lint, the typecheck and the
-suite before a push. It does not build, because a build would corrupt a running dev server.
-It needs `git config core.hooksPath .githooks` once per clone, and `--no-verify` skips it.
+`.githooks/pre-push` runs before a push, and its file lists the checks. It does not build, because a
+build would corrupt a running dev server. It needs
+`git config core.hooksPath .githooks` once per clone, and `--no-verify` skips it.
 
 The hook is opt-in, so `pr.yml` also runs on pushes to `main`. There it reports after the deploy,
 and on a PR it reports before the merge. A direct push to `main` bypasses branch protection with a

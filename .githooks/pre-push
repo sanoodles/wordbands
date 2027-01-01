@@ -6,8 +6,9 @@
 # Skip with `git push --no-verify`.
 set -euo pipefail
 
-echo "pre-push: spec"
+echo "pre-push: spec and docs"
 node scripts/check-spec.mjs
+node scripts/check-docs.mjs
 node scripts/check-dependabot-ignores.mjs
 
 echo "pre-push: lint"

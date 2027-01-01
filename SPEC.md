@@ -65,7 +65,7 @@ These parts of the app have no rules here, on purpose:
 | --- | --- |
 | Visual design, wording and component layout | |
 | Accessibility | `pnpm a11y:check` reports what changed in what a screen reader says. It cannot tell whether the change is good |
-| The languages that a first visit opens with | `CLAUDE.md` describes how the country and the browser choose them |
+| The languages that a first visit opens with | `apps/web/src/lib/geo.ts` chooses them from the country and the browser |
 
 ## GATE — what /api/translate agrees to relay
 
