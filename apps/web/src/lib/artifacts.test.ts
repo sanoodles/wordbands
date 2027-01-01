@@ -45,8 +45,7 @@ describe("clitics", () => {
   });
 });
 
-// The load-bearing detail is that segments match whole: "guarda-chuva" ends in "chuva",
-// not "a", and "arc-en-ciel" in "ciel", not "en".
+// Segments have to match whole: "guarda-chuva" ends in "chuva", not in "a".
 // @spec FILTER-2
 describe("hyphenated vocabulary", () => {
   it("keeps a compound whose last segment merely ends in a clitic", () => {
@@ -61,9 +60,8 @@ describe("hyphenated vocabulary", () => {
   });
 });
 
-// The lists are lemma-sorted, so first-wins hands a shared surface form to whichever
-// lemma is alphabetically first — which deletes common words and floats the absorber
-// into the beginner bands.
+// The lemma lists are sorted by lemma. So without this rule, a form that two lemmas share goes
+// to the first one in the alphabet, and a common word disappears.
 // @spec FILTER-3
 describe("own-entry", () => {
   it("keeps a word that heads its own lemma entry, alongside the lemma that claims it", () => {
@@ -180,9 +178,8 @@ describe("display casing", () => {
   });
 });
 
-// michmech headwords German determiners and adjectives on a bare stem, and the own-entry
-// rule then hands every inflection to it — which put "jed" at rank 107 with no "jeder"
-// in the list at all.
+// The lemma list files some German words under a stem that is not a word, such as "jed" for
+// "jeder".
 // @spec FILTER-8
 describe("truncated lemma stems", () => {
   it("holds the word that is written, not the stem that heads its lemma entry", () => {
@@ -233,10 +230,7 @@ describe("truncated lemma stems", () => {
   });
 });
 
-// The head of the list and its tail need different judges. Past the gate a spell checker
-// rejects the colloquial tail wholesale, but below it the corpus's junk is untranslated
-// English, the personal names the gazetteer's four-way test spared, and the accents a
-// subtitle typist left off.
+// Before the gate, the words to drop are foreign words, names and words without their accents.
 // @spec FILTER-9
 describe("spell gate", () => {
   it("holds no untranslated English, no name the gazetteer spared, and no misspelling", () => {
@@ -280,9 +274,7 @@ describe("spell gate", () => {
   });
 });
 
-// German spells compounding inside one word, and compounding is productive, so no lemma
-// list will ever hold "Gletscherspalte". The gate asked the list to vouch and German lost
-// most by it; re-deriving the rule is what buys those words back.
+// German writes compounds as one word, so no list holds them all, such as "Gletscherspalte".
 // @spec FILTER-10
 describe("morphology past the gate", () => {
   it("keeps a compound or derivation the lemma list does not hold", () => {
@@ -297,9 +289,8 @@ describe("morphology past the gate", () => {
   });
 });
 
-// Subtitles are dialogue, so a word of written text hardly occurs in them, and the lists
-// used to end before reaching it. A proper noun keeps the subtitles' rank, or Wikipedia's
-// places would stand in the first bands.
+// Subtitles hardly hold the words of written text. A name keeps its subtitle rank, or Wikipedia
+// would put places in the first bands.
 // @spec FILTER-11
 describe("written text", () => {
   it("ranks a word of written text in C1 or C2", () => {
@@ -324,9 +315,9 @@ describe("written text", () => {
   });
 });
 
-// Past the gate the lemma list is thin on exactly what written text adds, so Wiktionary
-// vouches too. Its French edition alone holds words no one else does, which the spell
-// checker refuses.
+// The lemma list lacks many words of written text, so a Wiktionary headword also passes the
+// gate. The spell checker has to accept it too, because the French edition holds many obscure
+// words.
 // @spec FILTER-12
 describe("Wiktionary's vouch past the gate", () => {
   it("keeps a word the lemma list lacks where Wiktionary and the spell checker agree", () => {
@@ -394,8 +385,8 @@ describe("inflected forms", () => {
   });
 
   it("chases a lemma the build dropped down to the form that survived", async () => {
-    // michmech heads jede/jeden/jedes on the bare stem "jed", which FILTER-8 removes.
-    // Pointing at the headword would name a word no longer in the list.
+    // The lemma list files these under "jed", which FILTER-8 removes, so they have to open
+    // "jeder".
     for (const f of ["jede", "jeden", "jedes", "jedem"]) {
       expect(await resolveForm("de", f), f).toBe("jeder");
     }
@@ -494,11 +485,9 @@ describe("Latin", () => {
   });
 });
 
-// The defining levels are one character per ranked word, positional. A rebuild of a
-// wordbands.<code>.json that dropped or reordered a single word would slide every level onto
-// its neighbour and break nothing loudly, so the artifact carries a digest of the ranking
-// it was cut against. Regenerate both together with pipeline/emit_artifact.py in the
-// defining-vocabulary repo.
+// The levels are one character per word of the ranking, in order. So a changed ranking would
+// give words the wrong levels without any error. The file therefore holds a digest of its
+// ranking. To rebuild it, run pipeline/emit_artifact.py in the defining-vocabulary repo.
 describe("defining levels", () => {
   it("is keyed to the ranking it was built against", () => {
     for (const [ranked, defining] of [

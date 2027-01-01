@@ -4,11 +4,11 @@ import type { TouchEvent } from "react";
 const QUIET_MS = 500;
 
 /**
- * Spread onto every `Select.Item`. Fondue calls the row's click handler on touchstart, before
- * a finger can become a scroll. The flag stops downshift's handler for that one event, so
- * only a real click picks. The pick closes the menu, so a lifted finger also drops clicks
- * outside the menu for a moment, or a second touch lands on what the menu covered. It is an
- * object because neither handler is on Item's typed surface. @spec SELECT-1, SELECT-2
+ * Spread onto every `Select.Item`. Fondue picks a row as soon as a finger touches it, even if the
+ * finger is about to scroll. This leaves the pick to the click. It also drops clicks outside the
+ * menu for a moment after a touch, or a second touch would hit what the menu covered.
+ *
+ * It is an object, because Item's types lack both handlers. @spec SELECT-1, SELECT-2
  */
 export const PICK_ON_CLICK = {
   onTouchStart: ({ nativeEvent }: TouchEvent) =>

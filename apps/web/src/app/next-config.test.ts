@@ -124,9 +124,8 @@ describe("the page at the CDN", () => {
 
 describe("the content security policy", () => {
   /**
-   * The whole policy rests on the page loading nothing off-origin. This is the assertion
-   * that notices when that stops being true: a webfont stylesheet, a CDN script or an
-   * outbound beacon has to name a host, and a host is not one of these.
+   * Fails if the policy names a host, which a webfont, a CDN script or an analytics call would
+   * need.
    * @spec HEAD-2
    */
   it("names no host anywhere", async () => {

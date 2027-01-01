@@ -153,9 +153,8 @@ const SOURCE_NAMES = SOURCE_LANGS.map((c) => SOURCE_LANG_META[c].name).join(", "
 const NEAR_MATCH = "tw-cursor-pointer tw-font-medium tw-underline tw-underline-offset-4";
 
 /**
- * Study what you were translating into. Only the indexed languages can be a source,
- * so a target outside them leaves this inert rather than absent — a control that vanishes
- * as the target changes is harder to understand than one that explains.
+ * Swaps the source and the target. Only an indexed language can be a source. For any other
+ * target the button stays, disabled, and says why.
  */
 function SwapButton({ enabled, onSwap }: { enabled: boolean; onSwap: () => void }) {
   const reason = `Only ${SOURCE_NAMES} can be a source language`;
@@ -200,11 +199,9 @@ function ViewToggle({
   return (
     <div>
       <SegmentedControl.Root aria-label="Band view" value={view} onValueChange={(v) => onChange(v as BandView)}>
-        {/* Tooltip wraps the item itself — nesting a focusable inside the radio would
-            be invalid, so we follow Fondue's SegmentedControl + Tooltip pattern.
-            `aria-label` is not on Item's typed surface but is spread onto the button;
-            without it the name doubles, since Fondue stacks an active and an inactive
-            copy of the label to reserve the bold width and hides neither from AT. */}
+        {/* The Tooltip wraps the item, because a focusable element inside a radio is invalid. Item's
+            types lack `aria-label`, but it reaches the button. Without it the name is read twice,
+            because Fondue renders the label twice. */}
         <Tooltip.Root>
           <Tooltip.Trigger asChild>
             <SegmentedControl.Item value="cefr" {...({ "aria-label": "CEFR" } as object)}>
@@ -242,12 +239,8 @@ function ViewToggle({
   );
 }
 
-// Data sources credited beneath the browser. All of them, in full, so the attribution
-// stays complete regardless of the active view — the ranking (frequency +
-// lemmatization), the CEFR calibration, display casing, the defining levels with
-// the works their method follows, and the word translations.
-// Same tab, not a new one: the whole scenario rides in the query string, so Back
-// restores the word, view and band the reader left.
+// The credits always name every source, whichever view is open. Their links open in the same
+// tab, because the URL holds the word, the view and the band, so Back restores them.
 const CORPUS_LINK = "tw-underline hover:tw-text-primary";
 
 function DefiningTerms({ source }: { source: DefiningLang }) {
@@ -270,9 +263,8 @@ function DefiningTerms({ source }: { source: DefiningLang }) {
 }
 
 /**
- * The terms the page uses that a learner has no reason to know (WCAG 3.1.3). Folded,
- * because it answers a question most readers never ask, and sitting under the credits
- * because that is the block the terms come from.
+ * Explains the terms that a learner may not know (WCAG 3.1.3). It is folded, because most
+ * readers do not need it.
  */
 function Glossary({ source }: { source: SourceLang }) {
   // Line height inline, on the whole block: Fondue's x-small token sets 1.33 and a
@@ -611,10 +603,9 @@ export default function Workspace({
   // The query string of the entry on screen.
   const shown = useRef(window.location.search);
 
-  // Mirror the scenario into the URL so learners can exchange deeplinks and step back
-  // through it. Keyed on the looked-up word (not the in-progress query), and only pins a
-  // band when it differs from the word's own — an unchanged band is already implied by
-  // the word + view.
+  // Write the word, the languages and the view into the URL, for links and for Back. The word
+  // is the one that was found, not the text in the field. The band is written only if it is not
+  // the word's own.
   // @spec URL-8, URL-12
   useEffect(() => {
     // Mid-lookup, the params pair a new choice with the old word: a page nobody saw.
@@ -637,8 +628,8 @@ export default function Workspace({
     document.title = pageTitle(info?.word);
   }, [info]);
 
-  // Back and Forward land on an entry this page wrote, which names the whole scenario.
-  // Once restored, the URL the page writes is the one it landed on, so it adds no entry.
+  // Back and Forward restore the state from the URL. The restored state gives the same URL, so
+  // this adds no history entry.
   // @spec URL-9
   const restore = useEffectEvent(() => {
     const { search } = window.location;
@@ -734,9 +725,8 @@ export default function Workspace({
     await study(to, from, word);
   };
 
-  // The same move, aimed: the alternative that was clicked becomes the word being studied.
-  // Unlike the swap above this needs no probe — the card only offers a term the target
-  // language's own list vouched for, which is what gave it a level to show.
+  // Look up the clicked translation in its own language. This needs no check first, because the
+  // card only offers terms that the language's list holds.
   const pickTerm = (term: string) => {
     if (!canSwap || !isSourceLang(target)) return;
     void study(target, source, term);
@@ -835,10 +825,8 @@ export default function Workspace({
               {/* The card's source links point at it too, so it stays when the link below goes. */}
               <NewTabHelp />
               {/* @spec ETYM-1, ETYM-4
-                  The word's history rather than its meaning, so it sits with the word and not
-                  on the card: no target changes it. It follows the card's word and goes while
-                  an error says the field's word is not one. A new tab, like the card's source
-                  links. hreflang says which language the dictionary is written in. */}
+                  Under the field and not on the card, because the target does not change a word's history.
+                  It is hidden while an error shows, because the field's word then has no entry. */}
               {(info || loading) && !error && (
                 // Flex, so the row is the pill's 44px with no line box under it.
                 <div className="tw-mt-3 tw-flex">
@@ -884,18 +872,10 @@ export default function Workspace({
             </p>
           )}
           {/* @spec FORM-5, FORM-6, FORM-8
-              The field is rewritten to the word that was found, so without this the
-              typed word would simply vanish. It also keeps a wrong redirect legible as
-              a redirect: the lemma lists lump some pronouns, so es "usted" answers
-              "tú", and that is worth showing rather than presenting as the answer.
+              Says which word was typed, because the field now holds the word that was found.
 
-              Always rendered, empty or not. A live region inserted in the same commit as
-              its text is announced by some screen readers and not others, so the region
-              has to be sitting there before the redirect happens. Preflight zeroes `p`
-              margins, so the empty one takes no space, and the margin rides on the text.
-
-              `status`, not `alert`: the card beside it is about to be read out anyway,
-              and the word was found — there is nothing here to interrupt for. */}
+              Always rendered, even empty, because some screen readers ignore a live region that
+              appears together with its text. `status` and not `alert`, because the word was found. */}
           <p role="status">
             {!error && info?.from && (
               <span className="tw-mt-3 tw-block tw-body-medium tw-text-weak">

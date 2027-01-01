@@ -64,9 +64,7 @@ describe("case-homographs", () => {
   });
 });
 
-// The thresholds are the one number in the app a learner is told to trust. They are
-// English-derived and reused unchanged, so a language that disagreed would be a build
-// that had quietly diverged.
+// Every language uses the same limits, so a difference is a build error.
 // @spec BAND-1, BAND-2
 describe("band definitions", () => {
   const LANGS = ["en", "es", "fr", "de", "pt", "it"] as const;
@@ -103,9 +101,8 @@ describe("band definitions", () => {
   });
 });
 
-// C2 ends at rank 50,000 and `rare` past it is open-ended, which is what lets `getWord`
-// assert that a band exists at every rank. Every list now ends where C2 ends, so no list
-// reaches `rare`. See CEFR_BANDS and LIST_END in scripts/build-bands.ts.
+// Every list ends at rank 50,000, where C2 ends. `rare` starts after it, so no list reaches it.
+// See `CEFR_BANDS` and `LIST_END` in scripts/build-bands.ts.
 describe("CEFR tail", () => {
   // @spec BAND-1
   it("bounds C2 instead of letting it swallow the list", () => {
@@ -144,8 +141,7 @@ describe("CEFR tail", () => {
     }
   });
 
-  // The dictionary gate's whole point: the deep tail was names and OCR debris, so the
-  // last word of every list should now be something its own dictionary vouches for.
+  // The last words of a list are where names and misspellings would be.
   it("keeps the deepest word inside C2", () => {
     for (const lang of ["fr", "it"] as const) {
       const c2 = getBand(lang, "cefr", "C2")!;

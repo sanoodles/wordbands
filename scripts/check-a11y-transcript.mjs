@@ -1,21 +1,11 @@
 #!/usr/bin/env node
-// Renders the deployed page as what a screen reader would say, and diffs that against a
-// committed transcript.
-//
-// The other two checks each read one thing at a time. The linter reads one element, so it
-// cannot see a name computed from two of them. The suite reads one component in jsdom, so
-// it cannot see the assembled page, real CSS, or Fondue's own markup. Both also only catch
-// what someone thought to assert — and the two real problems found here were both things
-// nobody had thought of: a name said four times over, and six tab stops announcing a CEFR
-// level with no word attached.
-//
-// So this asserts nothing. It writes the page down in a form a person reads in ten
-// seconds, and fails when that changes. A change is usually intended: re-run with --update
-// and let the diff be the thing reviewed.
+// Writes down what a screen reader would say on the deployed page, and compares it with
+// scripts/a11y-transcript.txt. It fails on any change. If the change is intended, run it with
+// --update and review the diff.
 //
 //   node scripts/check-a11y-transcript.mjs [url] [--update]
 //
-// Needs a Chromium-family browser on PATH; set CHROME to name one. lib/browser.mjs drives it.
+// It needs a Chromium-based browser on PATH, or its path in CHROME.
 
 import { readFileSync, writeFileSync, writeSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -107,12 +97,10 @@ async function transcribe(send, on) {
   const say = (s = "") => out.push(s);
   const rule = (t) => { say(); say(t); say("-".repeat(72)); };
 
-  // Names and descriptions come from Chrome, because they are computed and half of this
-  // page's markup is Fondue's — there is no reading them off the source.
+  // Chrome computes the names and descriptions, so they come from Chrome.
   //
-  // Roles and states do not. Both are authored, and Chrome has renamed roles between
-  // versions ("img" became "image"), which would make this a transcript of whichever
-  // Chrome the runner shipped that week rather than of the page.
+  // Roles and states come from the HTML, because Chrome renames roles between versions ("img"
+  // became "image").
   const speak = async () => {
     // Focus resting on <body> is the page having none — where a tab walk ends up once it
     // has passed the last control and been round the browser's own chrome.
@@ -190,16 +178,13 @@ async function transcribe(send, on) {
 
   // Tab moves focus and activates nothing, so this leaves the page as it found it.
   rule("TAB THROUGH THE PAGE");
-  // The walk has to start above the first stop, and blurring the autofocused field does not
-  // put it there: Chrome leaves its sequential-focus starting point on the blurred element,
-  // so the first Tab lands on what follows the field and the four stops before it go
-  // unwalked. `#main` is where a click on empty page space lands, since it covers the whole
-  // page, and the skip link is the one focusable the body holds before it — so stepping back
-  // once from `#main` reaches the top of the page whatever else moves.
+  // Start from the top of the page. After a blur, Chrome would continue from the search field
+  // and miss the stops before it. Only the skip link comes before `#main`, so one Shift+Tab
+  // from there reaches it.
   await val(`(document.getElementById("main").focus(), window.scrollTo(0, 0), true)`);
   await press(send, "Shift+Tab");
   for (let i = 0, stop = 0; i < 40; i++) {
-    // The step back above already landed on the first stop, so a stop is read and then left.
+    // Focus is already on the first stop, so read each stop before pressing Tab.
     if (i) await press(send, "Tab");
     // `next dev` serves its own dev-tools overlay as a focusable custom element that
     // production never has, so without this a local run differs from the deployed page by

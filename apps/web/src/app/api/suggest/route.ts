@@ -8,8 +8,8 @@ const DEFAULT_LIMIT = 8;
 const MAX_LIMIT = 50;
 
 /**
- * How many suggestions to return. Clamped, because the count is only ever a dropdown's
- * worth: unbounded, one lookup hands back the query's whole prefix bucket instead.
+ * How many suggestions to return. Without a limit, one request could return every word that
+ * starts with the query.
  * @spec ROUTE-11
  */
 function limitOf(raw: string | null): number {

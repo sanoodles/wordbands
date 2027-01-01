@@ -29,21 +29,16 @@ import Loading from "@/components/Loading";
 import { DEFINING_EXAMPLE, definingLevel, type DefiningLang } from "@/lib/languages";
 
 /**
- * The defining view's figure: every levelled word as a point, frequency across, defining
- * level up. The tabs below are the browse surface and the accessible one; this says the
- * thing the tabs cannot, which is that the two axes come apart. Read one vertical slice —
- * one CEFR stripe, words of near-equal frequency — and the points still spread over every
- * level. That separation is the whole claim the view rests on.
+ * The defining view's figure. Each word with a level is a point: frequency across, defining
+ * level up. It shows that words of similar frequency are spread over every level.
  *
- * In the page it is one static picture, because the wheel and a finger there scroll the
- * page. Full screen it zooms and pans, which is where one word in the crowd can be found.
+ * In the page it is a still picture, because the wheel and a finger scroll the page there. Full
+ * screen it zooms and pans.
  */
 
 /**
- * The CEFR bands as `cefrBands` cuts them, each with the rank it tops out at. Marked by the
- * vertical lines and named under them, because a band nobody can name is just a gap
- * between two lines. A copy, since `bands.ts` is server-only; the tests hold it to the
- * artifacts.
+ * A copy of the limits in `bands.ts`, which only the server can import. A test compares the
+ * two.
  */
 // @spec FIG-11
 const CEFR_BANDS: { name: string; max: number }[] = [
@@ -62,10 +57,8 @@ const PAD = { top: 10, right: 12, bottom: 40, left: 38 };
 /** Point radius, and the hit radius around the pointer, in CSS pixels. */
 const DOT = 1.6;
 /**
- * Ink alphas, per theme. A point is the one thing here that cannot simply be darkened to
- * 3:1 (1.4.11): the cloud is the message, and at full ink the dense rows fill in solid.
- * These are the darkest that leave the spread readable, checked by eye in both themes.
- * `p3-states.mjs figure` recomputes its numbers from them — change both together.
+ * The opacity of the points, per theme. They are below the 3:1 of WCAG 1.4.11, because at full
+ * opacity the dense rows turn solid. `p3-states.mjs` holds a copy, so change both together.
  */
 const ALPHA = {
   point: { dark: 0.5, light: 0.72 },
@@ -79,9 +72,8 @@ const CAPTION_KEY = "wordbands:defining-caption";
 /** The first doubling at which the densest row fits its words 10mm apart on a phone. */
 export const MAX_ZOOM = 1024;
 /**
- * How far apart two points stand at full zoom, at the least: room for a large or a shaking
- * fingertip. Measured on the least plot full screen leaves a phone — 320px wide in portrait,
- * 340px tall in landscape — at Android's 160px an inch.
+ * The least distance between two points at full zoom: room for a large or a shaking fingertip.
+ * `plot` is the smallest plot that full screen leaves on a phone, at Android's 160px an inch.
  */
 const CLEARANCE = { mm: 10, pxPerMm: 160 / 25.4, plot: { w: 254, h: 183 } };
 /** How many further offsets a crowded word tries before it settles for the farthest. */
@@ -188,18 +180,16 @@ export function panView(view: View, du: number, dv: number): View {
 }
 
 /**
- * Where a rank falls across the figure, 0 to 1. Square root, not log: log gives ranks
- * 1-1,000 two thirds of the width. Sqrt gives each CEFR band a roughly equal share of it,
- * which is what makes a stripe readable.
+ * Where a rank falls across the figure, from 0 to 1. A square root gives each CEFR band about
+ * the same width. A logarithm would give the first 1,000 ranks two thirds of it.
  */
 export function uOf(rank: number, total: number): number {
   return Math.sqrt(rank) / Math.sqrt(total);
 }
 
 /**
- * The bands a list of `total` words reaches, as the CEFR view offers them. `max` is the rank
- * a band tops out at, and `end` is where its stripe ends, in ranks. The last band runs to
- * the end of the list, so it has no `max`.
+ * The CEFR bands that a list of `total` words reaches. `max` is a band's last rank, and `end`
+ * is where its stripe ends. The last band has no `max`, because it runs to the end of the list.
  */
 // @spec FIG-11, FIG-12
 export function stripesOf(total: number): { name: string; max: number | null; end: number }[] {
@@ -241,10 +231,9 @@ interface Row {
 }
 
 /**
- * A word's offset inside its level's band. Hashed from the word, so it never moves between
- * repaints — but random offsets put some pairs closer than full zoom can pull apart. So an
- * offset within `CLEARANCE` of a word already in the row gives way to the first clear one of
- * `TRIES` more, or failing that the farthest.
+ * A word's offset inside its level's row. It comes from a hash of the word, so it never
+ * changes. If that puts the word within `CLEARANCE` of another, it tries `TRIES` more offsets,
+ * and takes the first clear one or else the farthest.
  */
 // @spec FIG-8
 function offsetOf(word: string, u: number, row: Row, levelCount: number): number {
@@ -303,9 +292,8 @@ export function layoutOf(points: Points): Layout {
 }
 
 /**
- * The ranks labelled along the bottom: every band edge in view, and in full screen the round
- * numbers between them wherever there is room. Exported, like `nearestWord`, because jsdom
- * lays nothing out.
+ * The ranks labelled along the bottom: each band edge in view, and in full screen the round
+ * numbers between them that fit. Exported for the tests, because jsdom has no layout.
  */
 // @spec FIG-5
 export function rankTicks(
@@ -338,9 +326,8 @@ export function rankTicks(
 }
 
 /**
- * Where to name a row or stripe running from `a` to `b` in a window from `lo` to `hi`: its
- * middle while it is wholly in view, else the middle of the part in view. Null when that part
- * is too small to carry a name.
+ * Where to name a row or stripe that runs from `a` to `b`, if `lo` to `hi` is in view: the
+ * middle of the part that shows. Null if that part is too small for a name.
  */
 function nameAt(a: number, b: number, lo: number, hi: number, room: number): number | null {
   if (a >= lo - 0.5 && b <= hi + 0.5) return (a + b) / 2;
@@ -350,13 +337,8 @@ function nameAt(a: number, b: number, lo: number, hi: number, room: number): num
 }
 
 /**
- * Every label the figure carries, as HTML over the canvas: the levels down the gutter, and
- * under the plot the ranks the bands break at and the band names. Drawn into the canvas
- * these were images of text — 2.29:1 in light, blind to a text-spacing override, and gone
- * at any zoom the browser does in text alone.
- *
- * Positioned from the same geometry the points are, so a label sits on its own row or
- * column whatever the figure is resized or zoomed to.
+ * The figure's labels. They are HTML over the canvas, because text drawn into a canvas is an
+ * image: it ignores the reader's text spacing and text size.
  */
 // @spec FIG-5
 function Labels({
@@ -439,9 +421,8 @@ function Labels({
 }
 
 /**
- * The plotted word nearest a point, within `r` px, or null. Pure and exported for the
- * same reason `tipStyle` is: jsdom has no layout, so the figure never paints in a test and
- * this is the only way to prove what a pointer lands on.
+ * The word nearest to a point, within `r` px, or null. Exported for the tests, because jsdom
+ * has no layout.
  */
 // @spec FIG-4
 export function nearestWord(
@@ -502,9 +483,9 @@ function* cellsOf(x0: number, y0: number, x1: number, y1: number, by: number) {
 }
 
 /**
- * The words that fit beside their points in `view`: the anchor's first, then in rank order,
- * each on the first side of its point where it covers no other point, no word placed before
- * it and nothing in `avoid`. None when the view holds more than `PLACE_CAP` points.
+ * The words that fit beside their points in `view`. The anchor comes first, then the others by
+ * rank. A word covers no point, no other word and nothing in `avoid`. Returns none if the view
+ * holds more than `PLACE_CAP` points.
  */
 // @spec FIG-13
 export function placeWords(
@@ -587,8 +568,8 @@ interface Placement {
 }
 
 /**
- * How far the view has panned since its words were placed, so they can move with their
- * points. Null once it has zoomed or the plot has changed size, since then they no longer fit.
+ * How far the view has panned since its words were placed, so that they move with their points.
+ * Null after a zoom or a resize, because the words then need new places.
  */
 // @spec FIG-14
 function driftOf(placement: Placement | null, view: View, plot: Plot | null): Point | null {
@@ -619,9 +600,8 @@ interface Hover {
 const TIP_GAP = 8;
 
 /**
- * Where the hover label sits: above the cursor at every height, since a cursor hangs below
- * its hotspot by however large it is set. On the top row that runs the label past the plot.
- * Across, on whichever side of the pointer it fits, else centred inside the figure.
+ * Where the hover label sits. It is always above the cursor, because a large cursor would cover
+ * it below. It takes the side of the pointer where it fits, or else the middle of the figure.
  */
 // @spec FIG-9
 export function tipStyle(
@@ -962,7 +942,7 @@ function Chart({
     return () => document.removeEventListener("keydown", onKey);
   }, [showing]);
 
-  /** Where in the plot an event landed. */
+  /** Where in the plot an event happened. */
   const at = (e: { clientX: number; clientY: number }): Point => {
     const r = canvasRef.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -1002,10 +982,8 @@ function Chart({
   const hoverAt = ({ x, y }: Point) => setHover(landsOn(x, y, HIT.mouse));
 
   /**
-   * Hit-tested from the pick's own coordinates, never from `hover`. A tap fires its
-   * synthetic mousemove and its click in one burst, and the state that move sets has not
-   * rendered by the time the click handler would read it — so reading `hover` here picked
-   * whatever the *previous* tap had left in it.
+   * Finds the word from the click's own position, not from `hover`. On a tap, `hover` still
+   * holds the word of the tap before.
    */
   const pick = ({ x, y }: Point) => {
     const hit = landsOn(x, y, reach.current);
@@ -1542,11 +1520,9 @@ export default function DefiningScatter({
             <IconArrowExpand size={20} aria-hidden />
           </Tool>
         </Chart>
-        {/* 60ch and a 1.5 line height for a block of prose (WCAG 1.4.8): the caption ran the
-            panel's full width, 247 characters a line. `ch` is the width of "0", so it
-            measures wider than the prose it caps — 65ch still came out at 85 characters.
-            The line height is inline, because Fondue's type token sets 1.33 and a utility
-            class loses to it. */}
+        {/* WCAG 1.4.8 limits the line length and sets the line height. `ch` is the width of "0", so
+            60ch holds more than 60 letters. The line height is inline, because Fondue's type token
+            overrides a class. */}
         <figcaption
           className="tw-mt-1 tw-max-w-[60ch] tw-px-1 tw-body-x-small text-muted-aaa"
           style={{ lineHeight: 1.5 }}
@@ -1556,10 +1532,8 @@ export default function DefiningScatter({
             onToggle={(e) => setCaptionOpen(e.currentTarget.open)}
             className="[&[open]_summary]:tw-mb-1"
           >
-            {/* The axes and the one thing a reader gets wrong stay out of the fold: a figure
-                that silently reads as easy-to-hard is worse than one nobody expands. */}
-            {/* 13px of padding on an 18px line is 44, the target of 2.5.5 — set as padding
-                rather than a height so it stays centred and a wrapped line still grows. */}
+            {/* This sentence is always visible, because a reader could take the figure for easy-to-hard. */}
+            {/* 13px of padding on an 18px line makes the 44px target of WCAG 2.5.5. */}
             <summary className="tw-cursor-pointer tw-py-[13px] marker:tw-text-current">
               Common words are on the left, and D1 is at the top. This is not a scale of difficulty.
             </summary>

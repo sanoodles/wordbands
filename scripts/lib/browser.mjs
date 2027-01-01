@@ -103,13 +103,10 @@ export function killOnExit({ child, profile, kept }) {
   for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(sig, () => process.exit(1));
 }
 
-// A pipe, not a TCP port: any process on the machine can connect to a debugging port on
-// 127.0.0.1 and drive the browser. Only the process that started the browser holds the
-// pipe, and a pipe cannot collide with whatever else is debugging on this machine. Each
-// message is JSON ended by a NUL byte.
+// Uses a pipe and not a TCP port, because any program on the machine could connect to the port
+// and control the browser. Each message is JSON that ends with a NUL byte.
 //
-// The pipe leads to the browser itself, which carries no Page domain. The tab is reached
-// through Target, over this same pipe.
+// The pipe leads to the browser, so commands reach the tab through Target.
 function connect({ child, log }) {
   const [, , , toBrowser, fromBrowser] = child.stdio;
   let id = 0;
@@ -197,7 +194,7 @@ export function evaluator(send) {
   return { js, val, until };
 }
 
-// Enter and Space carry text, which is what makes Chrome fire their default actions.
+// Enter and Space need their text, or Chrome does not run their default actions.
 const KEYS = {
   Escape: [27], Enter: [13, "\r"], Tab: [9], Space: [32, " "], Backspace: [8], Delete: [46],
   ArrowUp: [38], ArrowDown: [40], ArrowLeft: [37], ArrowRight: [39],
@@ -220,9 +217,8 @@ export async function press(send, name) {
 }
 
 /**
- * Answers every `/api/translate` call in the browser, so a reading never reaches Google.
- * `respond` gets the word and returns the body to send, or null to fail the request the
- * way an unreachable server would.
+ * Answers every `/api/translate` call in the browser, so that none reaches Google. `respond`
+ * gets the word and returns the answer, or null to make the request fail.
  */
 export async function interceptTranslate(send, on, respond) {
   await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/translate/*" }] });

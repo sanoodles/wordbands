@@ -15,11 +15,7 @@ import { PICK_ON_CLICK } from "@/components/select";
 import WordChips from "@/components/WordChips";
 import type { Band, BandSummary, BandView } from "@/lib/types";
 
-// Word pills, painted with Fondue tokens; the anchor variant marks the looked-up word.
-// 44px, the pointer target of WCAG 2.5.5 (Enhanced, AAA). The cost is real and was
-// taken on purpose: a taller chip shows fewer words per screen, and this is the one
-// control the page has hundreds of. Width needs no minimum — tw-px-4 alone puts the
-// narrowest German chip ("hi", "je") at 46px.
+// The word chips. They are 44px tall (WCAG 2.5.5), at the cost of fewer words on the screen.
 const CHIP_BASE =
   "tw-inline-flex tw-items-center tw-min-h-[44px] tw-rounded-full tw-border tw-px-4 tw-py-2 " +
   "tw-body-large tw-transition-colors";
@@ -40,12 +36,8 @@ const STEP =
   "aria-disabled:hover:tw-border-line-subtle aria-disabled:hover:tw-text-secondary";
 
 /**
- * Walk the band one word at a time, for phones — where reaching the next word
- * otherwise means hunting for its chip in the cloud. Mobile-only; on a desktop
- * the cloud is fully visible and the chips are the faster route.
- *
- * With no current word (the band was picked by hand, so it holds no anchor),
- * Next enters at the band's first word.
+ * Previous and Next, for phones, where the next chip is hard to find. If the band does not hold
+ * the current word, Next goes to the band's first word.
  */
 function StepButtons({
   words,
@@ -87,9 +79,8 @@ function StepButtons({
 }
 
 /**
- * Browse the whole vocabulary split into bands for the active view. The band
- * holding the looked-up word (`anchorBandKey`) opens automatically and spotlights
- * it; picking any chip looks that word up via `onSelect`.
+ * The vocabulary in bands, for the current view. It opens the band that holds the looked-up
+ * word (`anchorBandKey`) and marks the word there. Picking a chip looks its word up.
  */
 export default function BandBrowser({
   view,
@@ -183,9 +174,8 @@ export default function BandBrowser({
     onBandChange?.(key);
   };
 
-  // A tablist is one tab stop with arrow keys inside it, not a row of separate stops —
-  // which is what the role promises a screen reader. Activation follows focus, since the
-  // band is already fetched or cached by the time the next key lands.
+  // A tablist is one tab stop, with arrow keys inside it. The focused tab is also the selected
+  // one, because its band loads quickly.
   const onTabsKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!summary) return;
     const keys = summary.map((b) => b.key);

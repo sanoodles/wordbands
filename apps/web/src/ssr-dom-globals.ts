@@ -1,12 +1,9 @@
-// Fondue's components (shipped without a "use client" directive) reference DOM
-// constructors like `HTMLButtonElement` at module scope for `instanceof` checks.
-// Under Next's server prerender/SSR there is no DOM, so evaluating those modules
-// throws `ReferenceError: HTMLButtonElement is not defined`. Provide inert
-// stand-ins on the server so the modules can load; `instanceof` against them is
-// simply always false there, which is fine because the server has no real nodes.
+// Fondue's components use browser classes such as `HTMLButtonElement` as soon as they load, and
+// the server has none. This adds empty ones on the server, so that the components can load
+// there.
 //
-// Imported first thing in the root layout and from `instrumentation.ts`, so it runs
-// before any Fondue module is evaluated. No-ops in the browser, where these exist.
+// It has to run before any Fondue module, so the root layout imports it first, and
+// `instrumentation.ts` does too. It does nothing in the browser.
 if (typeof globalThis.HTMLElement === "undefined") {
   class ServerHTMLElement {}
   const names = [

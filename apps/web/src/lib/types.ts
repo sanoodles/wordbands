@@ -28,9 +28,8 @@ export interface Definition {
 export interface WordBands {
   word: string;
   /**
-   * Casings to translate. Usually just `[word]`; a case-homograph (German "Essen" the
-   * noun vs "essen" the verb) carries both casings, most frequent first, so the card
-   * can show a translation for each.
+   * The spellings to translate. Usually one. German "Essen" (food) and "essen" (to eat) share
+   * an entry, so it has both, the more frequent first.
    */
   forms: string[];
   /** 1-based frequency rank (1 = most frequent). */
@@ -42,9 +41,8 @@ export interface WordBands {
   /** The word's meanings in English, in a language whose card shows them for a translation. */
   definitions?: Definition[];
   /**
-   * The word asked for, when the answer is another — "branched" on the card for "branch".
-   * Absent when the word was found as typed, so its presence is what says a redirect
-   * happened and the card should say so rather than swap words silently.
+   * The word that was asked for, if the answer is another: "branched" for "branch". Absent if
+   * the word was found as typed. The card uses it to say so.
    */
   from?: string;
   /**

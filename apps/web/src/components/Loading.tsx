@@ -5,12 +5,8 @@ import { LoadingCircle } from "@frontify/fondue/components";
 type Size = "xx-small" | "x-small" | "small" | "medium" | "large";
 
 /**
- * The app's one loading indicator: a Fondue spinner with a low-contrast caption,
- * so every waiting state reads the same. The caption doubles as the accessible
- * name — `role="status"` announces it politely when the region appears. Set
- * `announce={false}` inside a live region, which announces the caption already.
- *
- * Alignment is the caller's: add `tw-justify-center` to centre it in a panel.
+ * The app's one loading indicator: a spinner with a caption, which a screen reader announces.
+ * Set `announce={false}` inside a live region, which already announces it.
  */
 export default function Loading({
   label = "Loading…",

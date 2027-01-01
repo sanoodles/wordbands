@@ -1,10 +1,8 @@
-// What one language's own Wiktionary says about its words, for build-bands.ts: its lemma
-// headwords, its proper nouns, its abbreviations, and which lemma each inflected form
-// belongs to. One gitignored file per language, `data/lexicon.<code>.json`, read from
-// `data/wiktextract-<code>.jsonl.gz`, so the build reads a dump of several hundred MB once
-// rather than on every run.
+// Reads each language's own Wiktionary into a small file for build-bands.ts, because the
+// extract is too large to read on every build. Input: `data/wiktextract-<code>.jsonl.gz`.
+// Output: `data/lexicon.<code>.json`.
 //
-//   tsx scripts/build-lexicon.ts [lang]   # one language, or all when omitted
+//   tsx scripts/build-lexicon.ts [lang]   # one language, or all if omitted
 import { writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";

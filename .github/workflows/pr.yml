@@ -1,18 +1,12 @@
 name: PR checks
 
-# Pull requests, and pushes to main.
+# Runs on pull requests and on pushes to main.
 #
-# A PR is where this earns its keep, because it reports before the merge. The gap it
-# fills there is the Dependabot PR merged from the GitHub UI, which never touches
-# .githooks/pre-push, and a dependency bump is exactly where a silent behaviour change
-# hides.
+# On a pull request it reports before the merge. This covers a Dependabot PR that is merged on
+# GitHub, where the pre-push hook does not run.
 #
-# Pushing to main reports after the deploy, which is worse than a PR and better than the
-# nothing that was here before. Branch protection's required `check` only reports from a
-# pull_request event, so a direct push to main is bypassed with a warning and gets no run
-# at all. The hook is the only other gate, and it is opt-in per clone
-# (`git config core.hooksPath .githooks`) and skipped by --no-verify — so on a fresh clone
-# or a second machine, untested code reached production with nothing run.
+# On a push to main it reports after the deploy. This covers a clone without the hook, and a
+# push with --no-verify.
 on:
   pull_request:
   push:
@@ -30,10 +24,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # `check` is load-bearing beyond this file: branch protection on main requires a status
-  # check by that exact name. Renaming the job does not fail anything — the required check
-  # simply never reports again, which leaves every PR waiting on a gate that cannot pass.
-  # Rename it only together with the rule in Settings → Branches.
+  # Do not rename this job alone. Branch protection on main requires a check named `check`, and
+  # without it every PR would wait forever. Change the rule in Settings → Branches at the same
+  # time.
   check:
     runs-on: ubuntu-latest
     steps:

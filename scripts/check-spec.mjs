@@ -1,17 +1,9 @@
 #!/usr/bin/env node
-// Checks that SPEC.md and the code still agree about what this app must do.
+// Checks that SPEC.md and the code agree. It fails in three cases:
 //
-// The spec is written from prompts and the code is written from the spec, both by the
-// same hand. That hand can restate its own mistake in both places and notice nothing, so
-// an unchecked spec is worse than none — it is a second document that can lie with
-// authority. This is the thing that stops it.
-//
-// Two directions, because a spec rots from either end:
-//   - a rule nothing asserts is a wish, not a rule
-//   - an annotation naming a rule the spec no longer defines is a leftover
-//
-// And one on the text itself: a sentence past MAX_WORDS has packed several facts into
-// one, which is how a rule comes to need two readings.
+//   - no test or check proves a rule
+//   - an annotation names a rule that SPEC.md does not define
+//   - a sentence of a rule has more than MAX_WORDS words
 //
 //   node scripts/check-spec.mjs [--list | --file]
 
@@ -34,10 +26,8 @@ const SENTENCE_END = /(?<=[.;!?])\s+/;
 // `/` between band names and a lone `·` are not words.
 const isWord = (t) => /[\p{L}\p{N}]/u.test(t);
 
-// Two kinds of annotation, and only one of them is proof. A rule cannot be proven by the
-// code implementing it — that is the tautology this whole file exists to prevent. An
-// annotation in the source says "this rule governs this code", which is what you want to
-// see when you open the file to change it, and nothing more.
+// An annotation in a test or a check is a proof. An annotation in the source only marks the
+// code that a rule governs, because code cannot prove itself.
 const SELF = "scripts/check-spec.mjs";
 const isProof = (p) => /\.test\.tsx?$/.test(p) || (p.startsWith("scripts/") && p.endsWith(".mjs"));
 const isCode = (p) =>
@@ -78,8 +68,7 @@ function readRules() {
 }
 
 const { rules, dupes } = readRules();
-// A reformatted table must fail loudly rather than silently assert nothing, which is the
-// same trap check-deployed-decodes.mjs guards against reading the same file.
+// Fail if the format of the tables changed. Otherwise the script would check nothing and pass.
 if (rules.size < 10) {
   console.error(`spec: parsed ${rules.size} rules from SPEC.md — expected a | ID | Rule | table per section`);
   process.exit(1);

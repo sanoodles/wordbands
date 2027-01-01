@@ -18,9 +18,9 @@ import Workspace from "@/components/Workspace";
 const nothingToWatch = () => () => {};
 
 /**
- * What the server sends: the hero of the Workspace, laid out the same with the same heights, so
- * the search field is in the first paint and nothing moves when the Workspace replaces it. It
- * works with no script: Enter loads the word through the URL. @spec LOAD-4
+ * The HTML that the server sends: the search field and the card, in the Workspace's own layout, so
+ * nothing moves when the Workspace replaces them. Enter works without a script, through the URL.
+ * @spec LOAD-4
  */
 function ServerField({ form, word }: { form: RefObject<HTMLFormElement | null>; word: string }) {
   return (

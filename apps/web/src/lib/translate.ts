@@ -14,9 +14,8 @@ export function baseLang(tag: string | null | undefined): string {
 const MAX_WORD = 64;
 
 /**
- * Whether a lookup param is one word. What reaches this endpoint is forwarded to Google,
- * so it has to be something we would look up rather than arbitrary text to relay. No
- * artifact holds a word with whitespace in it, and the card only ever asks for one.
+ * Whether the text is one word. We pass it on to Google, so this stops anyone from using the
+ * route to translate other text.
  * @spec GATE-1, GATE-2
  */
 export function isSingleWord(word: string): boolean {
@@ -24,9 +23,8 @@ export function isSingleWord(word: string): boolean {
 }
 
 /**
- * Whether a tag is shaped like the base language code `baseLang` yields — "es", "haw".
- * The target is any language Google takes, not one of the indexed ones, so shape is all there is
- * to check; it is still what separates a language code from a string to hand upstream.
+ * Whether the text looks like a language code: "es", "haw". Google takes many languages, so
+ * there is no list to check it against.
  * @spec GATE-4
  */
 export function isLangCode(tag: string): boolean {
@@ -44,9 +42,8 @@ export function gtxUrl(word: string, source: string, target: string, dict = fals
 }
 
 /**
- * Pull the translated text out of the gtx response. Its shape is
- * `[[[<translated>, <source>, …], …], …]`; we concatenate the first-column
- * segments. Returns "" for any shape we don't recognize.
+ * Reads the translation from Google's answer, which has the shape `[[[<translated>, <source>,
+ * …], …], …]`. Returns "" for any other shape.
  */
 export function parseGtx(data: unknown): string {
   const segments = Array.isArray(data) ? (data as unknown[])[0] : undefined;
@@ -96,15 +93,11 @@ function confidentTerms(entries: Entry[]): string[] {
 }
 
 /**
- * Dictionary senses from a `dt=bd` response — second element, shaped
- * `[[<pos>, [<terms>…], [[<term>, [<reverse>…], null, <score>], …]], …]` — keeping the
- * part-of-speech grouping. Empty groups are dropped; [] when there's no dictionary block.
+ * Reads the dictionary senses from Google's answer, grouped by part of speech. They are its
+ * second element: `[[<pos>, [<terms>…], [[<term>, [<reverse>…], null, <score>], …]], …]`.
  *
- * Google only ranks the dictionary for pairs involving English, and marks that by scoring
- * the entries. Other pairs come back empty, or — es→de, de→es — as an unscored reverse
- * lookup that routinely omits the primary sense ("agua" yields Gänsewein/Urin/Neigung, no
- * Wasser; "libro" yields only Blättermagen). Unranked we can't tell a good sense from a
- * marginal one, so we drop the block; `pivotSenses` covers those pairs instead.
+ * Returns [] if the senses have no scores, as between Spanish and German, because such a list
+ * often lacks the main sense: "agua" gives no "Wasser". `pivotTerm` covers those pairs.
  */
 export function parseSenseGroups(data: unknown, limit = 4): SenseGroup[] {
   const groups = Array.isArray(data) ? (data as unknown[])[1] : undefined;
@@ -135,8 +128,8 @@ export function needsPivot(source: string, target: string): boolean {
 }
 
 /**
- * Whether only Google's dictionary is good enough to show. Its plain translation of a lone
- * word into Latin is often the English word unchanged, or an inflected form.
+ * Whether to show only Google's dictionary. Its plain translation of a single word into Latin
+ * is often wrong.
  * @spec GATE-10
  */
 export function dictionaryOnly(target: string): boolean {
@@ -155,10 +148,9 @@ export interface Pivot {
 const MIN_PIVOT_SCORE = 0.05;
 
 /**
- * The English term to pivot on, from a source→English `dt=bd` response: the best-scoring
- * sense of the *first* group. Google orders groups by importance, and going by score alone
- * crosses readings — "verde" scores adjective "green" and noun "green" identically, and
- * the noun sends the translation to Grün/Rasen/Wiese, a lawn.
+ * The English word to translate through: the best sense of the first group. The score alone
+ * could pick the wrong group: "verde" scores the same as an adjective and as a noun, and the
+ * noun is a lawn.
  */
 export function pivotTerm(data: unknown): Pivot | null {
   const groups = Array.isArray(data) ? (data as unknown[])[1] : undefined;
@@ -175,9 +167,8 @@ export function pivotTerm(data: unknown): Pivot | null {
 }
 
 /**
- * The English→target groups narrowed to the reading the source word actually had. The
- * English word carries readings the source word doesn't — "escuela" is never the verb
- * "to school" — so a miss yields nothing rather than a translation of a different word.
+ * Keeps the group with the source word's part of speech, because the English word can have
+ * others: "escuela" is never the verb "to school". Without such a group it returns none.
  */
 export function alignGroup(groups: SenseGroup[], pos: string): SenseGroup[] {
   const match = groups.find((g) => g.pos === pos);

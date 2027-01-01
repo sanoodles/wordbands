@@ -228,10 +228,8 @@ describe("the hit-test", () => {
 });
 
 /**
- * jsdom has no layout and no canvas, so the figure never paints: nothing can be picked
- * and nothing is drawn. Give it just enough of both — and only inside the block that
- * calls this, since the tests above are the ones proving the figure stands up with
- * nothing ever drawn. Returns every string the figure writes and where it wrote it.
+ * jsdom has no layout and no canvas, so the figure never paints there. This fakes enough of
+ * both, for the tests that call it. Returns every string the figure writes, and where.
  */
 function paints() {
   const drawn: { text: string; x: number }[] = [];
@@ -673,9 +671,9 @@ describe("full screen", () => {
   /** Where a rank label sits across and a row label sits down. Both stay in view at 2×. */
   const marks = (dialog: Element) => [labelsIn(dialog).at("6k"), labelsIn(dialog).top("D4")];
   /**
-   * That zooming `k` times carried what lay at `from` to `to`, so both labels sit `k` times
-   * as far from `to` as they sat from `from`. jsdom puts the canvas at the window's corner,
-   * so a pointer's position is a label's.
+   * Checks that a zoom by `k` moved the point at `from` to `to`, so each label is `k` times as
+   * far from it. jsdom puts the canvas at the window's corner, so pointer and label positions
+   * are the same.
    */
   const carried = (dialog: Element, before: number[], k: number, from: number[], to = from) => {
     const after = marks(dialog);

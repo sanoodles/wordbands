@@ -1,6 +1,6 @@
-// Writes src/app/fondue.css: Fondue's stylesheet cut down to the components the app imports.
-// Fondue ships one 361KB stylesheet for every component, and it blocks the first paint.
-// `fondue-css.test.ts` fails when a Fondue upgrade or a new import leaves the file stale.
+// Writes src/app/fondue.css: Fondue's stylesheet with only the components that the app imports.
+// The full file blocks the first paint for longer. `fondue-css.test.ts` fails if the result is
+// stale.
 //
 //   pnpm --filter @wordbands/web build:fondue-css
 

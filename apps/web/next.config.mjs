@@ -1,10 +1,8 @@
 const dev = process.env.NODE_ENV === "development";
 
-// Everything the page loads is same-origin — no CDN, no webfont host, no analytics — so
-// the policy can name 'self' and stop. `unsafe-inline` stays for scripts because Next
-// streams the RSC payload through inline <script> tags; nonces would need middleware,
-// which is a bigger surface than the one this buys. Dev additionally evals (HMR) and
-// opens a websocket back.
+// Everything the page loads comes from our own site, so the policy is 'self'. Scripts need
+// `unsafe-inline`, because Next sends its data in inline <script> tags. In development, hot
+// reload also needs eval and a websocket.
 // @spec HEAD-2, HEAD-3, HEAD-4
 const csp = [
   "default-src 'self'",

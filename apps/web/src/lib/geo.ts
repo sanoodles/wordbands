@@ -32,10 +32,8 @@ const BY_COUNTRY = new Map<string, SourceLang>(
 );
 
 /**
- * The source language to open on: the indexed language spoken where the client is.
- * Null when there's no country to go on — off Vercel, or behind a VPN Vercel can't
- * place — or when nothing we index is spoken there, both of which leave the caller
- * on its own default.
+ * The source language to open on: the indexed language of the client's country. Null if the
+ * country is unknown, or if we index none of its languages.
  */
 export function sourceLang(
   country: string | null | undefined,
@@ -49,10 +47,8 @@ export function sourceLang(
 }
 
 /**
- * The target language to open on: the reader's own, per the browser. It steps aside
- * when that is the language being studied, since a word translated into itself says
- * nothing — the case of a local browsing their own vocabulary. Spanish backs English
- * off as the second language an anglophone most often has.
+ * The target language to open on: the browser's own language. If that is also the source, it is
+ * English, or Spanish if the source is English.
  */
 export function targetLang(source: SourceLang, browser: string): TargetLang {
   if (browser !== source) return browser;

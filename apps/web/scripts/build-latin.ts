@@ -1,7 +1,6 @@
-// Build Latin's artifacts: `wordbands.la.json`, `forms.la.json` and `definitions.la.json`.
-// Latin shares no input with the languages of build-bands.ts: no subtitles, no wordfreq, no
-// lemmatization list and no spell checker. LatinISE gives each word's count and lemma, and
-// the English Wiktionary's Latin entries say which lemmas are words and what they mean.
+// Builds Latin's files: `wordbands.la.json`, `forms.la.json` and `definitions.la.json`.
+// LatinISE gives each word's count and lemma. The English Wiktionary says which lemmas are
+// words, and what they mean.
 //
 //   tsx scripts/build-latin.ts
 import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -61,7 +60,7 @@ const LETTERS = /^\p{L}+$/u;
 const bare = (w: string) => w.normalize("NFD").replace(/\p{M}/gu, "").replaceAll("æ", "ae").replaceAll("œ", "oe").replaceAll("Æ", "Ae").replaceAll("Œ", "Oe");
 // Editors write `video` or `uideo`, and `iam` or `jam`, for one word.
 const norm = (w: string) => bare(w).toLowerCase().replaceAll("j", "i").replaceAll("v", "u");
-// The list writes no `j`, which is what `asListed` looks a word up by.
+// The list holds no `j`, and `asListed` turns a typed `j` into `i`.
 const title = (w: string) => bare(w).replaceAll("j", "i").replaceAll("J", "I");
 const upsert = <K, V>(m: Map<K, V>, k: K, make: () => V): V => {
   let v = m.get(k);

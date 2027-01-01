@@ -5,8 +5,8 @@ import { keptAtCdn } from "@/lib/cdn";
 export const dynamic = "force-dynamic";
 
 /**
- * Wiktionary's translations of a word, which the word card shows beside Google's. Read
- * from committed data, so it calls no one and answers whether Google does or not.
+ * Wiktionary's translations of a word. They come from committed data, so this answers even if
+ * Google does not.
  * @spec WIKT-5
  */
 export async function GET(

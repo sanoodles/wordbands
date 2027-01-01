@@ -1,21 +1,13 @@
-// Build the Wiktionary translation artifacts the word card shows beside Google's. For every
-// language in LANGS into every other, each word of the source list that the two languages'
-// own Wiktionaries translate into the target, with at most four terms. One artifact per
-// direction, `data/wiktionary.<source>-<target>.json`.
-//
-// Both editions are read. The source edition's entry for a word lists its translations;
-// the target edition's entries list theirs back, and inverting those finds the target words
-// whose translations include it. Neither goes through English, which is the point.
-//
-// Latin is a target only, so each direction into it has the source edition alone, held to
-// words the LatinISE corpus attests.
+// Builds `data/wiktionary.<source>-<target>.json`: up to four translations of each source word,
+// from the two languages' own Wiktionaries.
 //
 //   tsx scripts/build-wiktionary.ts
 //
-// Inputs: `data/wiktextract-<code>.jsonl.gz`, Wiktextract's extract of that language's own
-// edition, from kaikki.org — the files the defining-vocabulary repo already downloads.
-// `data/latinise-6.txt` is the LatinISE corpus, version 6, CC BY-SA 4.0.
-// Wiktionary's text is CC BY-SA 4.0. CLAUDE.md holds the measurements behind the choices.
+// The source edition lists the translations of the source word. The target edition lists the
+// translations of its own words, and the build reads those backwards. A direction into Latin
+// has the source edition alone, and keeps only words that the LatinISE corpus holds.
+//
+// CLAUDE.md lists the input files and the measurements behind the choices.
 import { createReadStream, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { resolve, dirname } from "node:path";
@@ -202,8 +194,8 @@ function build(source: string, target: string, own: Edition, other: Edition): Ar
 }
 
 /**
- * One direction into Latin, from the source edition alone. A term LatinISE hardly holds is
- * dropped, and the rest keep the order of the table, which starts from the main sense.
+ * One direction into Latin, from the source edition alone. It drops a term that LatinISE hardly
+ * holds, and keeps the order of the table, which starts from the main sense.
  * @spec WIKT-4, WIKT-7
  */
 function buildLatin(source: string, own: Edition, count: (term: string) => number): Artifact {

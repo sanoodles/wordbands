@@ -1,28 +1,26 @@
 #!/usr/bin/env node
-// Opens one page in a headless browser, runs steps against it in the order given, and
-// prints what they read. A quick look at the deployed page, or at `pnpm dev`, without
-// writing a script for it.
+// Opens a page in a headless browser, runs the steps in the order given, and prints what they
+// read.
 //
 //   node scripts/probe.mjs <url | path> [step ...] [--size WxH]
 //
 //   --wait <js>    wait until the expression is truthy, for up to 30s
 //   --eval <js>    print the expression's value as JSON
-//   --click <css>  click the first element the selector matches, once one does
+//   --click <css>  wait for an element that matches, then click the first one
 //   --key <key>    press a key: Escape, Enter, Tab, Shift+Tab, ArrowDown …
 //   --type <text>  type the text into whatever has focus
 //   --shot <file>  save the viewport as a PNG
 //   --size <WxH>   the window's size, 1440x1200 unless given
 //
-// For example, the order of the source picker's languages:
+// This example prints the source picker's languages in order:
 //
 //   pnpm probe '/?source=en&word=water' \
 //     --click '[aria-label="Source language"]' \
 //     --wait 'document.querySelector("[role=option] .lang-code")' \
 //     --eval '[...document.querySelectorAll("[role=option] .lang-code")].map((e) => e.textContent)'
 //
-// A path is read against WORDBANDS_URL, or against the production site. Every
-// /api/translate call fails in the browser, so a probe never reaches Google, and the card
-// shows what it shows when Google cannot be reached.
+// A path is read from WORDBANDS_URL, or from the production site. Every /api/translate call
+// fails in the browser, so a probe never reaches Google.
 
 import { writeFileSync } from "node:fs";
 import { evaluator, interceptTranslate, killOnExit, launch, openPage, press, stop } from "./lib/browser.mjs";

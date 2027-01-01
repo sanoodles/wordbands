@@ -4,11 +4,9 @@
 version: 2
 updates:
   - package-ecosystem: "npm"
-    # One entry, and it is the root. This is a pnpm workspace, so the lockfile lives there
-    # and an update from it rewrites apps/web/package.json and pnpm-lock.yaml together.
-    # Listing "/apps/web" as well opened a second PR per dependency that edited the
-    # manifest alone — there is no lockfile in that directory to update — and every one of
-    # those failed `pnpm install --frozen-lockfile`, in CI and on Vercel alike.
+    # Only the root, because the lockfile is there. A second entry for "/apps/web" would open a
+    # second PR for each dependency, without the lockfile, and `pnpm install --frozen-lockfile`
+    # would fail on it.
     directories:
       - "/"
     schedule:
@@ -20,13 +18,10 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
-    # Majors that cannot install here, because something else pins the peer range. Left
-    # alone Dependabot re-proposes them on every patch release — a red PR a week for a
-    # bump that fails `pnpm install` before anything runs.
+    # Major versions that we cannot take yet, because another package does not accept them.
     #
-    # Each entry states the peer that blocks it, and `pnpm ignores:check` reads that claim
-    # out of this file and compares it against pnpm-lock.yaml. So when the peer widens,
-    # the check fails and says so; without it an ignore is a thing nothing pulls on.
+    # Each entry names that package in a `blocked-by` line. `pnpm ignores:check` compares the
+    # line with pnpm-lock.yaml, and fails when the entry may no longer be needed.
     ignore:
       # blocked-by: @frontify/fondue-tokens peers tailwindcss ^3.4.17
       - dependency-name: "tailwindcss"

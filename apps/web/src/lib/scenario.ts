@@ -42,8 +42,7 @@ export interface Scenario {
 export const cappedWord = (word: string | null | undefined) => word?.trim().slice(0, 40) ?? "";
 
 /**
- * The document title for a scenario's word — the other place the scenario surfaces.
- * Shared so the server-rendered title and the client's agree word for word.
+ * The page's title for a word. The server and the client both use it, so that the two agree.
  * @spec URL-6
  */
 export function pageTitle(word: string | null | undefined): string {
@@ -72,9 +71,8 @@ export function readScenario(): Partial<Scenario> {
 }
 
 /**
- * Reflect the scenario into the URL. `push` adds a history entry for a step the reader
- * took; `replace` rewrites the entry the page is already on. A URL that would not change
- * is left alone either way.
+ * Writes the scenario into the URL. `push` adds a history entry, and `replace` rewrites the
+ * current one. It does nothing if the URL would stay the same.
  * @spec URL-4, URL-8
  */
 export function writeScenario(s: Scenario, entry: "push" | "replace"): void {

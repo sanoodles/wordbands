@@ -100,9 +100,8 @@ function mockFetch(levels?: Record<string, Level>) {
     }
     if (u.includes("/api/suggest")) {
       const q = new URL(u, "http://localhost").searchParams.get("q") ?? "";
-      // The real index folds diacritics off its entries, which is what lets a word
-      // typed without them be found (BAND-14).
-      // It also reads a typed `’` as `'` (BAND-19).
+      // The real index ignores accents that were not typed (BAND-14), and reads a typed `’` as
+      // `'` (BAND-19).
       const fold = (w: string) => w.normalize("NFD").replace(/\p{M}/gu, "").replaceAll("’", "'").toLowerCase();
       const matches = ["care", "cat", "carbon", "cordón", "quelqu'un"].filter((w) =>
         fold(w).startsWith(fold(q)),
@@ -560,8 +559,8 @@ describe("Workspace", () => {
     expect(box).not.toHaveFocus();
   });
 
-  // jsdom's navigator.language is en-US, so the browser is a reader of English
-  // throughout — which is what the corporate-laptop case looks like abroad.
+  // In jsdom, navigator.language is en-US, so the reader's language is English in all of these
+  // tests.
   describe("the languages a first-time visitor lands on", () => {
     // The mirrored URL, not the translate fetch: the word card caches translations across
     // renders, so an earlier test having asked for the same pair spares the request.
@@ -571,7 +570,7 @@ describe("Workspace", () => {
         expect([p.get("source"), p.get("target")]).toEqual([source, target]);
       });
 
-    // A first visit opens on no word, so the URL it writes is what says where it landed.
+    // A first visit opens without a word, so the tests read the two languages from the URL.
     beforeEach(() => window.history.replaceState(null, "", "/"));
 
     it("studies the language of the country the client is in", async () => {
@@ -584,8 +583,7 @@ describe("Workspace", () => {
       await settlesOn("en", "es");
     });
 
-    // The pair the app used to open on for an English browser, which translated a word
-    // into its own language.
+    // An English browser must not open on English into English.
     it("never translates a word into the language being studied", async () => {
       render(<Workspace />);
       await settlesOn("en", "es");
@@ -1005,7 +1003,7 @@ describe("Workspace", () => {
     expect(screen.getByRole("region", { name: "Meaning" })).toBeInTheDocument();
   });
 
-  // The leading term of a word no longer on the card is nothing to swap onto.
+  // The card shows no word now, so the swap must not use the term of an earlier one.
   it("swaps onto an empty field from a page with no word on the card", async () => {
     window.history.replaceState(null, "", "/?source=de&word=wasser&target=en");
     const user = userEvent.setup();
@@ -1083,7 +1081,8 @@ describe("Workspace", () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(translations()).not.toContain("luna es→en");
 
-    // Asked once the word has landed in Spanish, so the request above was not just missed.
+    // The request goes out once the word is found in Spanish, so the check above did not just
+    // miss it.
     await act(async () => {
       release();
       await new Promise((resolve) => setTimeout(resolve, 0));

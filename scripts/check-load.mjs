@@ -1,14 +1,12 @@
 #!/usr/bin/env node
-// Loads the page on a simulated phone and fails when it is slower than SPEC.md allows.
+// Loads the page on a simulated phone, and fails if it is slower than SPEC.md allows.
 //
 //   pnpm load:check [url]
 //
-// A run is a first visit in a new browser, then a repeat visit in a browser restarted on the same
-// profile. That keeps the disk cache and the cookies, and loses the open connection and the
-// memory cache, as a visit on another day does. A reload in one session keeps both, so it reads
-// sooner than any reader will see. A deployed page counts only where the CDN answered, since the
-// rules are about a page the CDN holds. `/api/translate` is stubbed, so a run never reaches Google.
-//
+// Each run is a first visit in a new browser and a repeat visit after a restart of that
+// browser. The restart keeps the disk cache and closes the connection, as on another day. On a
+// deployed page, only visits that the CDN answered count. `/api/translate` is stubbed, so a run
+// never reaches Google.
 // @spec LOAD-1, LOAD-2
 
 import { mkdtempSync, rmSync } from "node:fs";

@@ -66,14 +66,12 @@ describe("scrollToRow", () => {
   });
 
   it("lands a row below the fold flush with the bottom while no button shows", () => {
-    // An anchor at 80 is still in view at the 40 this lands on, so nothing floats
-    // over the chip and it takes the whole viewport.
+    // An anchor at 80 is still in view at 40, so the "Back to" button does not show.
     expect(to(200, 0, 80)).toBe(40);
   });
 
   it("insets the step that scrolls the anchor out from under the reader", () => {
-    // Landing flush at 40 is exactly where an anchor at 0 stops being visible, so the
-    // button arrives over the chip that just landed. It has to clear it in the same move.
+    // At 40 the anchor at 0 is out of view, so the button shows. The same move has to clear it.
     expect(to(200, 0)).toBe(240 - (200 - 56));
   });
 

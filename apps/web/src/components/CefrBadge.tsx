@@ -3,31 +3,22 @@
 import { Tooltip } from "@frontify/fondue/components";
 import type { WordLevel } from "@/lib/types";
 
-// Deliberately quiet: a translation can carry six of these, and they annotate the terms
-// rather than compete with them. Spacing is a margin, not a space character, and the band
-// itself is unselectable, so a copied line is the translation and nothing else
-// ("water, aqua") rather than "waterA1, aquaB2".
-// 24px around a 15x14 badge. The left padding is the gap between the word and the badge,
-// and the right is given back as margin. Vertical padding on an inline box overflows the
-// line without moving anything.
+// Quiet, because one translation can have six badges. The gap is a margin and the badge cannot be
+// selected, so a copied line holds only the translation.
+// The padding makes a 24px target. The negative margin takes back the padding on the right.
 const PADDED = "tw-px-[5px] tw-py-[5px] -tw-mr-[5px]";
 
 const BADGE =
   "tw-cursor-help tw-select-none tw-align-baseline tw-tabular-nums tw-body-x-small text-muted-aaa";
 
 /**
- * A word's CEFR level, with the band name and rank a hover or focus away. Focusable so
- * that detail is reachable by keyboard too.
+ * A word's CEFR level. Hover or focus shows the band's name and the rank.
  *
- * `role="img"` carries the whole thing as the badge's name — a bare "A1" says nothing read
- * aloud, and the alternative, hidden text, would ride along into anything copied out of the
- * translation. The name is the only channel that survives browse mode, where nothing is
- * focused and no tooltip is open, so it holds the detail rather than the tooltip.
+ * `role="img"` lets the badge's name hold all of that, because "A1" alone means little when
+ * read aloud. Hidden text would be copied with the translation.
  *
- * `describedBy` names the word this level belongs to. Reading the line, the two arrive
- * next to each other and it is not needed; tabbing lands on the badge alone, where the
- * level would otherwise have no subject. A description is the right channel for exactly
- * that reason — it is announced on focus, and not while reading the line.
+ * `describedBy` is the id of the word. A screen reader says it when the badge gets focus, and
+ * not while it reads the line, where the word is just before the badge.
  */
 export default function CefrBadge({
   level,
@@ -38,9 +29,8 @@ export default function CefrBadge({
   /** Id of the element holding the word this level is for. */
   describedBy?: string;
   /**
-   * Pad the hit area out to 24px (WCAG 2.5.8). For a badge standing on its own; one
-   * inside a sentence takes the inline exception, and the padding would space the words
-   * around it. The right padding is cancelled by margin.
+   * Pad the badge to a 24px target (WCAG 2.5.8). Not for a badge inside a sentence, which the
+   * rule exempts, because the padding would push the words apart.
    */
   padded?: boolean;
 }) {

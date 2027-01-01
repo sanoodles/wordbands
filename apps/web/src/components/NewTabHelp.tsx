@@ -2,10 +2,9 @@
 export const NEW_TAB_HELP = "new-tab-help";
 
 /**
- * What activating a new-tab link does, said once for all of them: the etymology link
- * under the search field and the source links on the card. A description, not part of a
- * name, so it is announced on focus while the name stays what the link is for.
- * aria-hidden so browse mode does not meet it again as loose content.
+ * Says once, for all links that need it, that the link opens a new tab. Each link points at it
+ * as its description, so a screen reader says it on focus. aria-hidden keeps it from being read
+ * on its own.
  */
 export default function NewTabHelp() {
   return (

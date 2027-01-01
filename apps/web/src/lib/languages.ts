@@ -6,32 +6,30 @@ export const SOURCE_LANGS = ["en", "es", "fr", "de", "pt", "it", "la"] as const;
 export type SourceLang = (typeof SOURCE_LANGS)[number];
 
 /**
- * The languages with defining levels. Latin has none: a level is computed from a dictionary
- * that defines words in their own language, and no such Latin dictionary is at hand.
+ * The languages with defining levels. Latin has none, because the levels need a dictionary that
+ * explains Latin in Latin.
  * @spec BAND-11
  */
 export type DefiningLang = Exclude<SourceLang, "la">;
 export const hasDefining = (source: SourceLang): source is DefiningLang => source !== "la";
 
 /**
- * Whether the word card shows a dictionary's definitions in English in place of translations.
- * Google's Latin often picks the wrong word: `saepe`, often, comes back as "fence".
+ * Whether the word card shows English definitions instead of translations. Google often
+ * translates Latin wrongly: `saepe`, often, becomes "fence".
  * @spec WIKT-8
  */
 export const hasDefinitions = (source: SourceLang) => source === "la";
 
 /**
- * The language a word is translated into. Anything Google translates to, not only the
- * ones we index, so it stays a plain code — `isSourceLang` is what asks whether this
- * one also has a word list behind it (CEFR levels on the translation, and the swap).
+ * The language a word is translated into: any language that Google takes. `isSourceLang` says
+ * whether we also index it, which the CEFR levels and the swap need.
  */
 export type TargetLang = string;
 
 export const DEFAULT_SOURCE: SourceLang = "en";
 
 /**
- * How many levels each language's dictionary peels into. `bands` answers from the loaded
- * artifact instead; `bands.test.ts` proves the two agree.
+ * How many defining levels each language has. `bands.test.ts` compares this with the data.
  * @spec BAND-11, BAND-15
  */
 export const DEFINING_LEVEL_COUNT: Record<DefiningLang, number> = {
@@ -95,8 +93,8 @@ export const latinEntryHref = (word: string) =>
 const bare = (w: string) => w.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
 /**
- * Each language's etymology, in a dictionary written in that language, keyed the way that
- * dictionary looks a word up. Latin's is in English, since no Latin one covers its list.
+ * The address of a word's etymology, in a dictionary of its own language. Latin's is in
+ * English.
  * @spec ETYM-2, ETYM-3
  */
 const ETYMOLOGY: Record<SourceLang, (word: string) => string> = {
@@ -115,8 +113,8 @@ export const etymologyHref = (word: string, source: SourceLang) => ETYMOLOGY[sou
 export const etymologyLang = (source: SourceLang) => (source === "la" ? "en" : source);
 
 /**
- * The languages Wiktionary's line shows between, each into every other, beside Google's.
- * `bands` loads one artifact per direction, English's too; `bands.test.ts` proves they agree.
+ * The card shows Wiktionary's line between any two of these languages. `bands.test.ts` checks
+ * that `bands` has the data for each direction.
  * @spec WIKT-1
  */
 export const WIKTIONARY_LANGS: readonly SourceLang[] = ["es", "de", "fr", "it", "pt"];
@@ -127,8 +125,8 @@ export const hasWiktionary = (source: SourceLang, target: TargetLang) =>
   (WIKTIONARY_LANGS as readonly string[]).includes(target);
 
 /**
- * English and one of `WIKTIONARY_LANGS`, either way round, and anything into Latin. There
- * Wiktionary's line stands in only where Google's has nothing.
+ * Whether Wiktionary's line shows only if Google's has nothing: between English and one of
+ * `WIKTIONARY_LANGS`, and from any source into Latin.
  * @spec WIKT-6
  */
 export const hasWiktionaryFallback = (source: SourceLang, target: TargetLang) =>
@@ -141,11 +139,9 @@ export const wiktionaryHref = (title: string, source: SourceLang) =>
   `https://${source}.wiktionary.org/wiki/${encodeURIComponent(title)}`;
 
 /**
- * A typed word as the lists write it: composed, and with the straight apostrophe. Phones
- * type `’` for `'`, as Apple's Smart Punctuation does, and French writes `quelqu'un`.
- *
- * Latin's list has no length marks, no ligatures and no `j`, which editions and textbooks
- * print: `vīta`, `cælum`, `jam`.
+ * A typed word, spelled as the lists spell it: composed letters and a straight apostrophe,
+ * because phones type `’`. Latin also loses its length marks, ligatures and `j`: `vīta`,
+ * `cælum`, `jam`.
  * @spec BAND-19, BAND-23
  */
 export function asListed(s: string, source: SourceLang): string {
@@ -157,10 +153,9 @@ export function asListed(s: string, source: SourceLang): string {
 }
 
 /**
- * Letters some keyboards lack, and what the language writes in their place. German writes
- * `ue` for `ü` and `ss` for `ß`, and Swiss German always writes `ss`. Italian writes the
- * vowel and an apostrophe for a final accented vowel: `perche'`, `citta'`. French writes
- * `oe` for `œ` and `ae` for `æ`. Many Latin editions write `u` for `v`: `uideo`.
+ * Letters that some keyboards lack, and what people type instead: German `ue` for `ü` and `ss`
+ * for `ß`, Italian `perche'` for `perché`, French `oe` for `œ`. Many Latin editions print `u`
+ * for `v`.
  * @spec BAND-18, BAND-20, BAND-21, BAND-23, FORM-7
  */
 export const STAND_INS: Partial<Record<SourceLang, Readonly<Record<string, string>>>> = {
@@ -185,10 +180,7 @@ export function lettersStoodIn(source: SourceLang, word: string, typed: string):
   return Object.keys(STAND_INS[source] ?? {}).filter((ch) => count(word, ch) > count(typed, ch));
 }
 
-/**
- * A language named in English, for the app's English prose. `SOURCE_LANG_META.name` is
- * the endonym instead, which is what the picker shows.
- */
+/** A language's name in English. `SOURCE_LANG_META.name` is its name in the language itself. */
 export function englishName(code: string): string {
   const fallback = isSourceLang(code) ? SOURCE_LANG_META[code].name : code;
   try {

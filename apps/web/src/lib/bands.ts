@@ -37,15 +37,12 @@ interface DefiningBand {
 }
 
 /**
- * D1 to Dn plus the words the dictionary graph never placed, where n is however many levels
- * the language's dictionary peels into. Unlike `freq` and `cefr` this is not a rank window —
- * a level is a property of the word, so a band here is a set. D1 is the core the dictionary
- * explains everything else with; Dn is never used to define a word outside Dn. `none` is not
- * a level, it is the absence of one, and in Portuguese it is a fifth of the list.
+ * The levels D1 to Dn, and `none` for the words without a level. Unlike a frequency or CEFR band, a
+ * level is a set of words, not a range of ranks. D1 is the core that the dictionary explains
+ * everything else with. Dn is never used to define a word outside Dn.
  * @spec BAND-15
  */
-// `name` spells the tab out (WCAG 3.1.4): the defining tabs fit only as abbreviations, and
-// the glossary under the credits carries the expansion for everyone else.
+// `name` is the full name, for a screen reader, because the tabs show only "D1" (WCAG 3.1.4).
 function definingBands(levelCount: number): Map<string, DefiningBand> {
   const bands: DefiningBand[] = Array.from({ length: levelCount }, (_, i) => ({
     key: `D${i + 1}`,
@@ -73,9 +70,8 @@ interface DefiningData {
 }
 
 /**
- * A rebuild of `wordbands.pt.json` that changed the ranking would slide every level onto
- * the wrong word, silently. The length is the free half of the guard and runs here;
- * `artifacts.test.ts` carries the digest, which is the half that actually proves identity.
+ * Checks that there is one level per word. `artifacts.test.ts` checks that they belong to this
+ * ranking.
  */
 function loadDefining(ranked: string[], raw: { count: number; levels: string }): DefiningData {
   if (raw.count !== ranked.length || raw.levels.length !== ranked.length) {
@@ -206,11 +202,9 @@ export function getWord(source: SourceLang, word: string): WordBands | null {
   };
 }
 
-// The form -> base word maps, one per language. Imported dynamically rather than with the
-// artifacts above: together they are several times their size, and they are read only when
-// an exact lookup has already missed. A static import would parse them all at module load,
-// on every route, to answer a question most requests never ask. The specifiers are literal
-// so the bundler still traces each file into the deployment.
+// The maps from an inflected form to its base word. They are large and only needed if a word is
+// not in the list, so each one loads on first use. The paths are literal, so that the bundler
+// finds the files.
 const FORMS: Record<SourceLang, () => Promise<{ default: Record<string, string> }>> = {
   en: () => import("../../data/forms.en.json"),
   es: () => import("../../data/forms.es.json"),
@@ -251,9 +245,7 @@ async function formsOf(source: SourceLang): Promise<Forms> {
 }
 
 /**
- * The indexed word an inflected form belongs to, or null. The build merges every
- * inflection onto its lemma, so "branched" and "jede" are not entries of their own though
- * the build knew all along that they are "branch" and "jeder".
+ * The word in the list that an inflected form belongs to ("branched" -> "branch"), or null.
  * @spec FORM-4
  */
 export async function resolveForm(source: SourceLang, word: string): Promise<string | null> {
@@ -267,10 +259,9 @@ export interface Resolved {
 }
 
 /**
- * What a word that is not an entry as typed answers with: the word its form belongs to, or
- * the word its stand-ins reach, as `ss` for `ß`. When both answer, the more frequent word wins.
- * `busse` is a form of `Bus`, and its stand-in reaches `Buße`, so buses win. `massen` is a
- * form of `Masse`, and its stand-in reaches `Maßen`.
+ * The answer for a word that is not in the list: the word it is a form of, or the word it
+ * spells with stand-ins, as `ss` for `ß`. If both exist, the more frequent word wins. `busse`
+ * is a form of `Bus` and also spells `Buße`, and it opens `Bus`.
  * @spec FORM-4, FORM-7
  */
 export async function resolveMiss(source: SourceLang, word: string): Promise<Resolved | null> {
@@ -294,11 +285,8 @@ export async function resolveMiss(source: SourceLang, word: string): Promise<Res
 }
 
 /**
- * A word's CEFR placement, keyed case-insensitively — what the word card's level badges
- * show. This is the one lookup taken against the *target* language, so the caller checks
- * `isSourceLang` first — only the indexed languages have levels. Unlike `getWord` it
- * is asked about a translated term, which is often a phrase or a word the language doesn't
- * have; a miss is ordinary, and simply goes unbadged.
+ * A word's CEFR level, in any casing, or null. It looks in the target language, so the caller
+ * checks `isSourceLang` first. A miss is normal, because a translation can be a phrase.
  * @spec BAND-7, BAND-8
  */
 export function getLevel(target: SourceLang, word: string): WordLevel | null {
@@ -310,9 +298,8 @@ export function getLevel(target: SourceLang, word: string): WordLevel | null {
 }
 
 /**
- * Each term's CEFR level in the language it is written in, keyed by the term as given. A
- * learner tells the alternatives apart by it, since neither source orders them by
- * difficulty. A phrase, or a word the list lacks, is simply absent.
+ * The CEFR level of each term, keyed by the term as given. A term that the list lacks is
+ * absent.
  * @spec BAND-9
  */
 export function levelsOf(target: string, terms: readonly string[]): Record<string, WordLevel> {
@@ -400,9 +387,8 @@ const wiktionaryCache = new Map<string, { terms: Map<string, string[]>; titles: 
 export const WIKTIONARY_PAIRS = Object.keys(WIKTIONARY);
 
 /**
- * Wiktionary's translations of a word into the target, with the title of the page they
- * link to — null where the source edition has no page for it. Null where the pair or the
- * word has no translations.
+ * Wiktionary's translations of a word, and the title of the page to link to. The title is null
+ * if the source edition has no page. The result is null if there are no translations.
  * @spec WIKT-1, WIKT-5
  */
 export async function getWiktionary(
@@ -428,11 +414,9 @@ export async function getWiktionary(
 }
 
 /**
- * Everything the defining figure plots: the level of every ranked word, and the words
- * themselves so a point can name itself.
- *
- * This is the one place the whole ranking goes to the client — about 165KB gzipped — so it
- * is served on its own route and fetched only when the defining view is opened.
+ * What the defining figure plots: every ranked word and its level. It is the only answer that
+ * holds the whole ranking, so it has its own route, and the page asks for it only in the
+ * defining view.
  * @spec BAND-13, BAND-15
  */
 export function getDefiningPoints(
@@ -505,11 +489,9 @@ function matchesPrefix(
 }
 
 /**
- * Words starting with `prefix`, most frequent first, for typeahead. An exact match
- * leads, ahead of frequency: commoner words sharing the prefix would otherwise crowd
- * it past `limit` — "ban" trails bank, band, bang, banana, bandit and banker — and
- * the search box reads the head of this list to decide whether what was typed is
- * itself a word, and so worth looking up unasked.
+ * The words that start with `prefix`, the most frequent first. An exact match comes before all
+ * others, because the search box looks up the first word if it is what was typed. By frequency
+ * alone, "ban" would come after "bank" and "band".
  * @spec BAND-10, BAND-14, BAND-18, BAND-19, BAND-23
  */
 export function getSuggestions(source: SourceLang, prefix: string, limit = 8): string[] {

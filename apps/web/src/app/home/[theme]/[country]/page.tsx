@@ -6,12 +6,10 @@ import { cappedWord, pageTitle } from "@/lib/scenario";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { themeOf } from "@/lib/theme";
 
-// A shared deeplink names its word in the tab and in link previews, before any client
-// JS runs. `Workspace` recases it to the corpus's spelling once the lookup lands.
+// Puts a link's word in the tab and in link previews before any script runs.
 //
-// `openGraph` and `twitter` are restated rather than inherited: Next merges metadata
-// shallowly, so a child that names either one replaces the layout's whole object. Left
-// to `title` alone the preview would keep saying "wordbands" while the tab said the word.
+// It repeats the `openGraph` and `twitter` fields, because Next replaces the layout's whole
+// object instead of merging it.
 // @spec URL-7
 export async function generateMetadata({
   searchParams,
@@ -34,14 +32,9 @@ export async function generateMetadata({
   };
 }
 
-// Same gutter for the footer as for the content it sits under. The footer is outside
-// <main> so it lands in its own contentinfo landmark rather than inside the content.
-//
-// 1,760px because every laptop is wider than the 1,400 this used to be — 1,470 on a 13"
-// Air, 1,512 on a 14", 1,536 on a 1920 Windows panel at 125%, 1,728 on a 16" — and the cap
-// was protecting nothing. Line length is held where it belongs, on the prose itself: the
-// strapline at 60ch and the credits at 80ch. What the cap actually squeezed was the two
-// things that want width, the chip cloud and the defining figure.
+// Shared with the footer, which is outside <main> so that it is a landmark of its own. The page
+// may be wide, because the word chips and the figure use the width. The prose has its own
+// limits.
 const GUTTER = "tw-mx-auto tw-max-w-[1760px] tw-px-3 min-[700px]:tw-px-6 min-[900px]:tw-px-10";
 
 export default async function Home({

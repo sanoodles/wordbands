@@ -1,14 +1,10 @@
 name: Vendored skills freshness
 
-# Every skill under .claude/skills/ is vendored from somewhere else: the next-* ones from
-# vercel/next.js@canary/skills, and fondue from Frontify/fondue@main/packages/sdk/skills.
-# Nothing in the repo pulls on them, so they rot silently — this is the only thing that
-# looks. Drift arrives as a PR to review rather than as a silent swap, which is the same
-# bargain Dependabot makes for the npm deps.
+# Opens a PR when a skill under .claude/skills/ differs from its upstream.
+# scripts/sync-skills.mjs names the upstreams.
 #
-# Off the hour on purpose: GitHub queues cron runs at :00 and delays them under load.
-# GitHub also disables scheduled workflows after 60 days without repo activity, so a
-# long-quiet repo stops checking; workflow_dispatch is the manual way back.
+# The minute is not :00, because GitHub delays jobs then. GitHub disables a schedule after 60
+# days without activity in the repo, and workflow_dispatch restarts it.
 on:
   schedule:
     - cron: "17 6 * * 1"
@@ -83,11 +79,9 @@ jobs:
               --body "$(printf 'Upstream drift in the vendored skills. Reproduce locally with `pnpm skills:sync`.\n\n```\n%s\n```\n' "$REPORT")"
           fi
 
-      # A push made with github.token raises no pull_request event, so pr.yml never runs
-      # on the PR. Dispatching it on the branch runs it all the same, and the result shows
-      # in the Actions tab. GitHub neither counts a dispatched run's `check` toward the one
-      # branch protection requires nor shows it on the PR. Closing and reopening the PR by
-      # hand fires the events from a human actor, and that run counts.
+      # A push with github.token does not start pr.yml, so this starts it. The result shows
+      # only in the Actions tab, and does not count as the required `check`. To get a run that
+      # counts, close and reopen the PR by hand.
       - if: steps.drift.outputs.found == 'true'
         env:
           GH_TOKEN: ${{ github.token }}

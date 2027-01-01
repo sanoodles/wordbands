@@ -1,9 +1,8 @@
 #!/usr/bin/env node
-// Syncs the vendored skills under .claude/skills/ with their upstreams in SOURCES.
+// Updates the skills under .claude/skills/ from their upstreams in SOURCES.
 //
-// Which skills are vendored is read off the disk, not listed here: any directory in
-// .claude/skills/ that an upstream also has is synced from it. Vendoring a new one is a
-// `cp`, and un-vendoring one is an `rm`, with no edit to this file either way.
+// A directory there is synced if an upstream has one of the same name. To add a skill, create
+// its directory. To drop one, delete it.
 
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";

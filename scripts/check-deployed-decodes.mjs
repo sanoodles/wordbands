@@ -1,12 +1,8 @@
 #!/usr/bin/env node
-// Proves a deployment still decodes route params the way SPEC.md's table says.
+// Checks that a deployment decodes route params as the table in SPEC.md says.
 //
-// How many times a param is decoded is a property of where the code runs, not of the code:
-// Vercel's edge decodes the path before Next does, so a deployed param arrives decoded one
-// more time than it does under `next start`. Nothing in the suite can see that —
-// hostile-input.test.ts and routes.test.ts call handlers directly with params already
-// decoded, which is the right unit to test — so this is the only thing that would notice
-// the edge changing under us, or a rewrite or middleware changing it from our side.
+// Vercel decodes the path once before Next does, so a param is decoded once more there than
+// under `next start`. The tests cannot see this, because they call the handlers directly.
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -16,16 +12,9 @@ import { dirname, join } from "node:path";
 // with a 302 to a Vercel login, which would read here as every row having changed at once.
 const TARGET = process.argv[2] ?? process.env.WORDBANDS_URL ?? "https://wordbands.vercel.app";
 
-// The rows are read out of SPEC.md rather than restated here. They were written in both
-// places at first, and the script's own failure message tells you to go edit the table —
-// so a corrected table would leave this asserting the old values and still passing. One
-// source, and this parses it. Which is also what makes this file ROUTE-1 to ROUTE-6's
-// proof, and why check-spec.mjs finds the annotation below.
-//
-// It reads the Vercel column. `word` is asserted wherever a row answers 200, because the
-// point of %2577ater is not that it succeeds but that it lands on "water" two decodes
-// down.
-//
+// The script reads the rows from SPEC.md, so the table and the check cannot differ. It uses the
+// Vercel column. If a row answers 200, it checks the word too, because %2577ater has to open
+// "water".
 // @spec ROUTE-1, ROUTE-2, ROUTE-3, ROUTE-4, ROUTE-5, ROUTE-6
 const DOC = join(dirname(fileURLToPath(import.meta.url)), "..", "SPEC.md");
 const SECTION = "ROUTE";
@@ -48,7 +37,7 @@ function readRows() {
     if (!id || param === null || !status) continue;
     rows.push(word === undefined ? { id, param, status: Number(status) } : { id, param, status: Number(status), word });
   }
-  // A reformatted table must fail loudly rather than silently assert nothing.
+  // Fail if the table's format changed. Otherwise the script would check nothing and pass.
   if (rows.length < 2) throw new Error(`parsed ${rows.length} rows from the ${SECTION} table`);
   return rows;
 }

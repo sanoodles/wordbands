@@ -1,30 +1,20 @@
 #!/usr/bin/env node
-// Checks that every major we tell Dependabot to ignore is still actually blocked, and that
-// every peer range we accept in pnpm-workspace.yaml is still one the package declares.
+// Checks that each major version that Dependabot ignores is still blocked, and that each peer
+// range accepted in pnpm-workspace.yaml is still what the package declares. Nothing else would
+// say when an entry can go.
 //
-// An `ignore` entry is a decision to stop hearing about something, and nothing pulls on
-// it. Both of ours are blocked by a peer range in a package we do not control, so the day
-// that range widens the entry becomes a silent veto on an upgrade we now want — and no
-// PR, no build and no test would ever mention it again.
-//
-// So the entries state their reason in a form this can read:
+// Each entry states its reason in a comment that this script reads. In dependabot.yml:
 //
 //   # blocked-by: <blocker> peers <dependency> <range>
 //   - dependency-name: "<dependency>"
 //
-// The claim is read out of dependabot.yml rather than restated here, the same bargain
-// check-deployed-decodes.mjs makes with its table: one source, and this parses it.
-//
-// A peer range accepted in pnpm-workspace.yaml is the same kind of decision, so it states
-// its reason the same way, above its entry under `allowedVersions`:
+// In pnpm-workspace.yaml, under `allowedVersions`:
 //
 //   # accepted-over: <package> peers <dependency> <range>
 //   <package>><dependency>: "<accepted>"
 //
-// It compares each claim against pnpm-lock.yaml and fails when they disagree — which is
-// the moment to revisit the ignore, or to drop an accepted range the package now declares. Reading the installed lockfile is the right scope:
-// an upstream release we have not taken cannot unblock anything anyway, so this fires
-// exactly when the blocker is upgraded, which is when the answer can change.
+// It compares each reason with pnpm-lock.yaml, and fails if they differ. It does not look for
+// newer releases, because a release we have not installed changes nothing here.
 //
 //   node scripts/check-dependabot-ignores.mjs
 

@@ -1,25 +1,13 @@
 name: Deployed accessibility transcript
 
-# The other two checks each read one thing at a time. `jsx-a11y` reads one element, so a
-# name computed from two of them is invisible to it. The suite reads one component in
-# jsdom, so the assembled page, real CSS and Fondue's own markup are invisible to it. Both
-# also only catch what someone thought to assert, and the two real problems found so far
-# were both things nobody had thought of.
+# Compares what a screen reader would say on the deployed page with
+# scripts/a11y-transcript.txt. Any change fails, so someone has to read the difference.
 #
-# This asserts nothing. It writes the page down as what a screen reader would say and
-# fails when that changes, so the diff is the thing reviewed.
+# It runs after a production deploy, for our changes, and every week, for changes in the
+# browser. It does not run on a pull request, because a preview asks for a Vercel login.
 #
-# Two triggers, because the transcript can move from either side:
-#   - after a production deploy, for a change of ours
-#   - weekly, for a change of Fondue's or the browser's, which lands with no commit here
-#
-# Not on pull_request: this reads a deployed page, and a preview deployment sits behind
-# Deployment Protection, which answers with a 302 to a Vercel login. So it reports after
-# the deploy, like the decode check, and for the same reason.
-#
-# Off the hour, and away from deployed-decodes.yml's slot: GitHub queues cron runs at :00
-# and delays them under load, and disables a schedule after 60 days of repo quiet —
-# workflow_dispatch is the way back.
+# The minute is not :00, because GitHub delays jobs then. GitHub disables a schedule after 60
+# days without activity in the repo, and workflow_dispatch restarts it.
 on:
   deployment_status:
   schedule:

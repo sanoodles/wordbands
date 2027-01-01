@@ -17,9 +17,9 @@ const promise = <T>(v: T) => Promise.resolve(v);
 const q = (v: string) => encodeURIComponent(v);
 
 /**
- * Route params reach a handler already percent-decoded, so these are the decoded forms —
- * a bare "%" is what "%25" on the wire arrives as, and it is the one that finds a second
- * decode. Query values go in encoded, because that is how a caller sends them.
+ * Next decodes a route param before the handler sees it, so these are the decoded values. A
+ * bare "%" is the one that finds a second decode. Query values are encoded, as a caller sends
+ * them.
  */
 const HOSTILE = [
   "",

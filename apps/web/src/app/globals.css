@@ -2,16 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Accent used to mark the looked-up word: its chip, and its dot in the figure. */
+/* Marks the looked-up word: its chip, and its dot in the figure. */
 :root {
   --accent-focus: #f5c542;
 }
 
-/* Both quiet text tiers at WCAG 1.4.6 (Enhanced, AAA) 7:1, on every surface either one
-   lands on — a panel, the page, a chip fill. Light collapses the two into one value:
-   Fondue's secondary is 4.97:1 on a chip there, and neutral-80 is the step that clears
-   7:1 on all of them at once. Dark keeps both, since its secondary is 8.5:1 on a chip
-   already and darkening it would only flatten the page. */
+/* The two quiet text colours, at 7:1 (WCAG 1.4.6) on a panel, the page and a chip. In light
+   both are the same grey, because Fondue's secondary is too pale on a chip. Dark keeps both. */
 :root {
   --text-secondary-aaa: var(--color-neutral-30);
   --text-muted-aaa: var(--color-neutral-50);
@@ -40,11 +37,8 @@
   color: var(--text-error-aaa);
 }
 
-/* Border marking a selected control, at WCAG 1.4.11 (AA) 3:1 against both its own
-   fill and the surface behind it — the fills alone separate by only 1.07–1.54:1, so
-   without a shape cue the state is carried by colour (1.4.1, A). Split by theme the
-   way .text-muted-aaa is: neutral-50 holds on the dark surfaces (4.9:1 on the
-   selected fill), neutral-75 on the light ones (6.4:1). */
+/* The border of a selected control, at 3:1 or more against its fill and the surface behind it
+   (WCAG 1.4.11). The fills alone are too alike, so colour alone would show the state (1.4.1). */
 :root {
   --cue-line: var(--color-neutral-50);
 }
@@ -60,23 +54,17 @@
   --color-focus-default: var(--cue-line);
 }
 
-/* 2.5.5 Target Size (Enhanced, AAA): 44px pointer targets for the primary controls.
-   The Fondue parts own their className, so they are sized here, by structure — their
-   CSS-module classes are build hashes. The frame is the target the pointer has: the
-   native input inside it measures 42, which is the frame's 1px border top and bottom.
-   Its border comes at half alpha, 1.77:1 on the light panel, under the 3:1 of
-   1.4.11 (AA). Solid neutral-60 is the same grey at 3.61:1 light and 5.23:1 dark,
-   so it needs no split by theme. */
+/* The search field is 44px tall (WCAG 2.5.5). Fondue's border is too pale for the 3:1 of
+   1.4.11, so it gets a solid grey that holds in both themes. The selector uses the structure,
+   because Fondue's class names change with each build. */
 form[role="search"] [data-test-id="fondue-text-input"] {
   min-height: 44px;
   border-color: var(--color-neutral-60);
 }
 
-/* The view toggle's segments, 34px as Fondue ships them. Sized on the group, not on
-   the segments: the group is a grid whose row the segments and the selected-state
-   indicator both take, and sizing a segment leaves that indicator behind at 34. 46
-   rather than 44, because the group's own 1px border top and bottom is outside the
-   row — so the segments themselves land on 44. */
+/* The view toggle. The height is set on the group, because the segments and the marker of the
+   selected one share its row. 46px less the group's border of 1px leaves 44px for the segments
+   (WCAG 2.5.5). */
 [role="radiogroup"] {
   min-height: 46px;
 }
@@ -87,21 +75,15 @@ form[role="search"] [data-test-id="fondue-text-input"] {
   min-height: 44px;
 }
 
-/* Fondue marks the option under the keyboard with a fill change of 1.14:1 in light
-   and 1.54:1 in dark, under the 3:1 of 1.4.11 (AA). Draw it as a line instead, inset
-   so the row keeps its size. Matched by structure — the menu is portalled, and its
-   CSS-module class is a build hash. The ="true" is load-bearing: downshift writes
-   data-highlighted on every option, so a presence match outlines the whole menu. */
+/* Outlines the option under the keyboard, because Fondue's fill is too pale for the 3:1 of WCAG
+   1.4.11. The ="true" is necessary: every option has the attribute. */
 [data-radix-popper-content-wrapper] [role="option"][data-highlighted="true"] {
   outline: 2px solid var(--cue-line);
   outline-offset: -2px;
 }
 
-/* Fondue paints its own placeholder in a sibling div and leaves the native
-   ::placeholder transparent, so sizing the input alone leaves it at 14px.
-   Matched by structure — its CSS-module class is a build hash.
-   Its 36px line is Fondue's field height. Our field is 44px and centres the typed text,
-   so the line is centred too, or the placeholder sits 3px above where the text will. */
+/* Fondue draws the placeholder in its own div, so it needs the input's text size too. It is
+   centred, because our field is taller than Fondue's. */
 form[role="search"] div:has(> input) > div:first-child {
   font-size: var(--typography-font-size-x-large);
   align-self: center;
@@ -165,7 +147,7 @@ html[data-theme="light"] body {
   background-color: var(--color-neutral-05);
 }
 
-/* One focus indicator for the page (2.4.7), in two lines so no fill swallows both. */
+/* One focus ring for the whole page (2.4.7). It has two lines, so that it shows on any fill. */
 :focus-visible {
   outline: 2px solid var(--color-focus-default);
   outline-offset: 2px;

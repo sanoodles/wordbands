@@ -1,27 +1,16 @@
-// Build the per-language wordbands artifacts backing the app: for each source
-// language, a pure-frequency, lemma-merged word ranking plus the frequency- and
-// CEFR-band definitions the UI browses by. One artifact per language,
-// `data/wordbands.<code>.json`, all sharing the same band thresholds.
+// Builds `data/wordbands.<code>.json` for each source language except Latin: a word ranking by
+// frequency, and the limits of the frequency and CEFR bands.
 //
-// Each language's ranking is the mean of two sources, a subtitle word-frequency list and
-// wordfreq's list (see `WRITTEN`). A lemmatization list and Wiktionary merge inflections onto their base form (go/goes/going/went
-// -> "go"). Frequency ordering is the whole signal (it dominates AoA and the
-// definition graph for learn-order; we measured it on English). CEFR bands are
-// frequency-rank thresholds calibrated once against the CEFR-J Wordlist, English (median
-// rank per level: A1≈635, A2≈2275, B1≈4692, B2≈8394) and baked in below — an
-// English-derived heuristic reused for every language, with no CEFR list needed at build
-// time. The version used at calibration time was not recorded; docs/build-filters.md holds
-// the re-verification and the measured agreement.
+//   tsx scripts/build-bands.ts [lang]   # one language, or all if omitted
 //
-//   tsx scripts/build-bands.ts [lang]   # one language, or all when omitted
+// Each ranking is the mean of two sources: a subtitle list, and wordfreq (see `WRITTEN`). A
+// lemma list and Wiktionary merge each inflected form into its base word: go, goes, going, went
+// -> go.
 //
-// Sources. Subtitle frequency: en = SUBTLEX-US (Brysbaert & New 2009); es/fr/de/pt/it =
-// OpenSubtitles frequency lists (hermitdave/FrequencyWords, 2018). Written frequency:
-// wordfreq 3.1.1. Lemmatization lists
-// from github.com/michmech/lemmatization-lists. Display casing from the Leipzig Corpora
-// sentences files. The name gazetteer from github.com/smashew/NameDatabases. The
-// spell checkers from LibreOffice/dictionaries. CLAUDE.md tabulates which file
-// each language takes, and what is not recorded.
+// The CEFR limits come from the median ranks of the English CEFR-J Wordlist. Every language
+// uses the same limits. docs/build-filters.md holds the measured agreement.
+//
+// CLAUDE.md lists the input files of each language, and where each one comes from.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { gunzipSync } from "node:zlib";
@@ -49,14 +38,11 @@ const FREQ_BANDS: BandDef[] = [
   { key: "6", label: "10,001+", min: 10001, max: null },
 ];
 
-// CEFR view: rank thresholds calibrated to CEFR-J medians; C1/C2 extrapolate the
-// same frequency trend past CEFR-J's B2 cap. Each top roughly doubles the last
-// (1k, 3k, 6k, 12k, 25k, 50k), so C2 ends where the trend says it ends rather than
-// swallowing the rest of the list.
+// The limits up to B2 fit the median ranks of CEFR-J, which ends there. C1 and C2 continue the
+// trend: each limit is about twice the one before.
 //
-// `rare` is the open-ended last band, which is what lets `getWord` assert a band exists
-// at every rank. No list reaches it, because `LIST_END` is where C2 ends. Bands with no
-// words are filtered per language, so an unreached `rare` renders no empty tab.
+// No list reaches `rare`. It has no end, so every rank is in a band and `getWord` always finds
+// one.
 // @spec BAND-1, BAND-2
 const CEFR_BANDS: BandDef[] = [
   { key: "A1", label: "A1 · Beginner", min: 1, max: 1000 },
@@ -74,10 +60,8 @@ const CEFR_BANDS: BandDef[] = [
 // @spec FILTER-4
 const DICT_GATE = 25000;
 
-// The frequency floor for the OpenSubtitles lists, where below ~10 occurrences the tail
-// is mostly hapax noise. Stated in occurrences rather than rank so it means the same in
-// every language — which is also why it is one constant and not a per-language literal.
-// English has no entry: its SUBTLEX column is per-million, not a raw count.
+// Below about 10 occurrences, the OpenSubtitles lists are mostly noise. English does not use
+// this, because its SUBTLEX column is per million words, not a count.
 const MIN_COUNT = 10;
 
 interface FreqSource {
@@ -88,22 +72,17 @@ interface FreqSource {
   wordCol: string | number;
   freqCol: string | number;
   /**
-   * Drop surface forms occurring fewer than this many times, before lemma-merging.
-   * The OpenSubtitles lists run to ~800k entries of which nearly half are hapax —
-   * OCR debris, typos and foreign fragments — so the tail needs a floor. Set it in
-   * raw occurrences, not rank, so the cut means the same thing in every language.
-   * Omit where the column isn't a raw count (SUBTLEX's SUBTLWF is per-million).
+   * Drop a form that occurs fewer times than this, before the merge. Omit it if the list's
+   * column is not a count.
    */
   minCount?: number;
   /** The column is per million already, as SUBTLEX's SUBTLWF is. */
   perMillion?: boolean;
 }
 
-// The written half of the frequency signal. Subtitles are dialogue, so formal and technical
-// words hardly occur in them: 423M words of Spanish subtitles left C2 three-quarters
-// empty. wordfreq averages Wikipedia, subtitles, news, books, web text and social media
-// with a trimmed mean, and each word's rank here is the mean of the two per-million
-// frequencies. `docs/build-filters.md` holds what else was measured.
+// Subtitles are dialogue, so formal and technical words hardly occur in them. So each word's
+// rank comes from the mean of its subtitle frequency and its wordfreq frequency.
+// docs/build-filters.md holds what else was measured.
 // @spec FILTER-11
 const WRITTEN = (code: string) => `wordfreq-${code}.msgpack.gz`;
 // Where wordfreq's own large lists end, in occurrences per million.
@@ -214,9 +193,8 @@ function readSubtitles(cfg: LangConfig): { pm: Map<string, number>; floor: numbe
 }
 
 /**
- * Split a word at its apostrophes unless the language writes it whole, as SUBTLEX does.
- * With `keep` the left parts keep their apostrophe, so the word test rejects `l'` and
- * `dell'` as it rejects them in the subtitle lists.
+ * Split a word at its apostrophes, unless the language writes it whole. With `keep`, each left
+ * part keeps its apostrophe, so the word test rejects `l'` and `dell'`.
  */
 function splitApostrophes(pm: Map<string, number>, whole: Set<string>, keep: boolean): Map<string, number> {
   const out = new Map<string, number>();
@@ -247,11 +225,10 @@ function hunspellRefuses(asked: string[], dictBase: string | string[]): Set<stri
 }
 
 /**
- * Token -> the spelling the language writes it in. A token moves when the spell checker
- * refuses it and takes a spelling with one side of a `respell` pair swapped for the other:
- * Swiss `strasse` -> `straße`, pre-1996 `daß` -> `dass`. Both spellings of `Busse` and
- * `Buße` are words, so neither moves. Of several such spellings, the more frequent wins.
- * With `rarer`, a token moves only into a spelling written at least as often, or not at all.
+ * Maps a word to its standard spelling: Swiss `strasse` -> `straße`, pre-1996 `daß` -> `dass`.
+ * Only a word that the spell checker refuses moves. If several spellings fit, the most frequent
+ * wins. With `rarer`, a word moves only if the new spelling is at least as frequent, or never
+ * occurs.
  * @spec FILTER-15
  */
 function respellings(
@@ -301,7 +278,7 @@ interface Lexicon {
   invariable: string[];
 }
 
-// Pieces of web addresses that written text carries and no one learns.
+// Parts of web addresses, which are not vocabulary.
 const WEB_TOKENS = ["http", "https", "www", "html"];
 
 function readLexicon(code: string): Lexicon {
@@ -319,8 +296,8 @@ interface LangConfig {
   /** Multi-letter subtitle/contraction remnants this corpus lists as standalone "words". */
   fragments: Set<string>;
   /**
-   * Choose between the lemmas a form is filed under by how often each lemma is written, and
-   * let an invariable word keep its own entry (`FILTER-20`, `FILTER-21`). Absent = the lemma
+   * If a form has several lemmas, take the one that is written most often, and let an
+   * invariable word keep its own entry (`FILTER-20`, `FILTER-21`). Without this, the lemma
    * list's first lemma wins, which measured better for German and English.
    */
   lemmaByUse?: boolean;
@@ -334,23 +311,17 @@ interface LangConfig {
   /** Sample words for the build report (word -> rank spot-check). */
   spotChecks: string[];
   /**
-   * Optional casing oracle: a case-preserving Leipzig Corpora *sentences* file
-   * (`id<TAB>sentence`). We measure how often each word is capitalized *mid-sentence*
-   * (ignoring sentence-initial position, which capitalizes everything) and capitalize
-   * the word when that share clears a threshold. So German nouns/names ("Wasser",
-   * "Berlin") and proper nouns in any language come out capitalized while verbs,
-   * pronouns, and sentence-initial-heavy words ("wer", "doch") stay lowercase — no
-   * per-language rules. Absent = output stays lowercase.
+   * A Leipzig Corpora sentences file, one `id<TAB>sentence` a line. The build reads from it
+   * which words the language capitalizes in the middle of a sentence. Without it, every word is
+   * lowercase.
    */
   casingFile?: string;
   /** Determiners, for the name filter: a common noun follows one, a personal name rarely does. */
   determiners?: Set<string>;
   /**
-   * Pronouns this language hyphenates onto a verb ("diz-me", "donne-moi"). Every
-   * verb x pronoun pair spells a distinct surface form, none of which is vocabulary —
-   * pt spends 24% of its list on them — so they merge back into the verb. Matched a
-   * whole segment at a time, which is what spares real compounds: "guarda-chuva" ends
-   * in "chuva", not in "a". Absent = the language doesn't do this.
+   * Pronouns that this language joins to a verb with a hyphen: "diz-me", "donne-moi". The build
+   * merges such a form into the verb. It compares whole segments, so "guarda-chuva" stays a
+   * word.
    */
   clitics?: Set<string>;
   /** Verb endings that follow a mesoclitic pronoun ("contar-te-ia" = contar + te + ia). */
@@ -358,42 +329,28 @@ interface LangConfig {
   /** Compounds ending in something spelled like a clitic, kept whole. */
   cliticExceptions?: Set<string>;
   /**
-   * Rank past which the lemma list must know a word for it to stay. The subtitle
-   * tail is not rare vocabulary — past 25k only ~14% of it is in the language's own
-   * dictionary, the rest being character names, untranslated English, misspellings
-   * ("gerer", "règler") and OCR debris ("lslam", "arrãªtez"). The frequency list can't
-   * tell those from rare words, and neither can the name gazetteer, which has no entry
-   * for "ryûji" or "rrr"; the dictionary can. Costs the real words michmech happens to
-   * lack ("préventivement", "raticide"), which is the price of dropping ~9 in 10 junk.
-   * Every language sets it.
+   * Past this rank, a word stays only if the dictionaries know it, because most of the words
+   * there are names, foreign words and misspellings. It also drops some real words, such as
+   * "préventivement".
    */
   dictGate?: number;
   /**
-   * Hunspell dictionary basename in `data/` (a `.dic` plus an `.aff`), consulted below
-   * `DICT_GATE` — see `spellRejects`. Absent = the head of the list is not checked.
-   * Several where one orthography is not the whole language: Portuguese needs both the
-   * European and the Brazilian list, and English both en_US and en_GB, or the gate drops
-   * one side's spellings wholesale.
+   * The names of the Hunspell dictionaries in `data/`, which check the words before rank
+   * `DICT_GATE` (see `spellRejects`). Portuguese and English need two each, because each has
+   * two standard spellings.
    */
   spellDict?: string | string[];
   /**
-   * Pairs of letters one spelling of the language writes for the other: German `ss` for
-   * `ß`, in Switzerland and before 1996, and French `oe` for `œ`, which no keyboard has. A
-   * token the spell checker refuses moves its counts to the spelling it takes with the pair
-   * swapped (`respellings`).
+   * Pairs of letters that one spelling of the language writes for the other: `ss` for `ß`, `oe`
+   * for `œ`. See `respellings`.
    *
-   * `rarer` holds a token back unless the spelling it moves into is written at least as
-   * often, or not at all. German's other spellings are the rarer ones, so the name `Russ`
-   * stays out of `Ruß`. A spelling nobody writes is no other word, and Switzerland writes
-   * no `ß`: `korngrösse` has no `Korngröße` to outnumber it. French's other spelling need
-   * not be the rarer one: `belle-soeur` is written more often than `belle-sœur`.
+   * `rarer` is for German, where it keeps the name `Russ` out of `Ruß`. French cannot use it,
+   * because `belle-soeur` is written more often than `belle-sœur`.
    */
   respell?: { pairs: [string, string][]; rarer: boolean };
   /**
-   * Word-formation this language spells inside a single word, for `vouchMorphology`:
-   * the linking morphemes a compound joins with, and the prefixes and suffixes a
-   * derivation takes. Absent = past `dictGate` the lemma list is the only judge, which
-   * is right for the Romance five, whose compounds are phrasal ("arc-en-ciel").
+   * How this language builds a compound or a derived word inside one word, for
+   * `makeVouchMorphology`: the letters that join two parts, the prefixes and the suffixes.
    */
   morphology?: {
     links: string[];
@@ -662,10 +619,9 @@ function makeClean(cfg: LangConfig) {
 }
 
 /**
- * Strip hyphen-attached pronouns off a verb: "diz-me" -> "diz", "parte-se-me" -> "parte",
- * "a-t-il" -> "a". Portuguese mesoclisis wraps the pronoun inside the verb
- * ("contar-te-ia"), so a known verb ending trailing a clitic is stripped with it.
- * Returns null when there is nothing to strip — including every ordinary compound.
+ * Removes the pronouns joined to a verb: "diz-me" -> "diz", "a-t-il" -> "a". Portuguese can put
+ * the pronoun inside the verb ("contar-te-ia"), so the verb ending after it goes too. Returns
+ * null if there is nothing to remove.
  * @spec FILTER-1, FILTER-2
  */
 function declitic(w: string, cfg: LangConfig): string | null {
@@ -681,46 +637,31 @@ function declitic(w: string, cfg: LangConfig): string | null {
 // ("fazer" + "o" -> "fazê-lo"), so the bare stem needs it back to be a word again.
 const STEM_REPAIR: [RegExp, string][] = [[/á$/, "ar"], [/ê$/, "er"], [/ô$/, "or"]];
 
-// --- Casing: lowercase key -> its capitalized display form (absent = stays lowercase).
+// --- Casing: a lowercase word -> its capitalized spelling. A word that is absent stays
+// lowercase.
 //
-// The core below is language-agnostic; a language supplies only data. Two signals
-// combine:
+// Two sources decide, in this order:
 //
-//   1. Corpus (primary): mid-sentence capitalization share from a Leipzig sentences
-//      file. We ignore each sentence's first token — sentence-initial position
-//      capitalizes everything — so mid-sentence casing is the true signal. Wherever the
-//      corpus has evidence it is decisive, which resolves case-homographs ("Essen" the
-//      noun vs "essen" the verb, merged into one lemma) and captures proper nouns
-//      (Berlin) with no per-language rules.
-//   2. Dictionary (tail fallback): the michmech lemma list already carries each
-//      language's own casing (German nouns capitalized, Romance all-lowercase). For the
-//      rare tail the corpus barely sees, we trust it — but only when it is unambiguous
-//      (a single, non-ALL-CAPS spelling), so verbs/nouns homographs still defer to the
-//      corpus's frequency vote.
+//   1. The Leipzig sentences: how often the word has a capital in the middle of a sentence. The
+//      first word of a sentence does not count, because it always has one.
+//   2. The lemma list, for a word the sentences hardly hold, and only if the list has one spelling.
 //
-// Per language this is pure data: which corpus file (`casingFile`) plus the lemma list
-// it already uses. One threshold serves all languages (proper nouns sit near 1.0;
-// German nouns clear 0.7 too). Genuinely language-specific rules (e.g. Turkish dotless
-// i) would slot in as a small hook here.
+// One threshold serves every language.
 const CASING_MIN_SHARE = 0.7;
 const CASING_MIN_COUNT = 5;
 // \p{L}, not [^\W\d_]: JavaScript's \W is ASCII even under the u flag, so that class
 // splits `Mejía` into `Mej` and `a`, and every accented word went unmeasured.
 const CASING_TOKEN = /[\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*/gu;
 
-// Case-homograph: a lemma whose two casings are genuinely both used (German "Essen"
-// the noun vs "essen" the verb) — merged into one source entry, but worth translating
-// in both casings. Flagged when the minority casing occurs enough mid-sentence to be
-// real, not noise. The runtime backstops this: a casing whose translation adds nothing is
-// dropped from the card, so a loose gate here only costs a wasted lookup.
+// A word that is used with and without a capital, such as "Essen" (food) and "essen" (to eat),
+// is one entry, but the card translates both spellings. This is how often the rarer spelling
+// must occur. A low value only costs a lookup, because the card drops a line that adds nothing.
 const HOMOGRAPH_MIN_COUNT = 100;
 const HOMOGRAPH_MIN_SHARE = 0.1;
 
-// Personal names crowd subtitle corpora ("Ahmed", "Moretti", "Kendra") without being
-// vocabulary. All three signals are needed: the dictionary spares surnames that are also
-// words ("Koch", "Berg"), and mid-sentence casing spares lowercase function words that
-// collide with short names ("in", "von", "man"). Only languages with a casing corpus can
-// be filtered — without it the gazetteer would eat "que", "por", "he".
+// Subtitles hold many personal names. A name is dropped only if the other two signals agree:
+// the lemma list keeps surnames that are also words ("Koch"), and the casing keeps short words
+// that are also names ("von"). So the filter needs a casing file.
 const NAMES_FILE = "names.txt";
 // Above this rank a hit is far likelier to be a loanword noun missing from the lemma
 // list ("Boss", "Sheriff") than a name, so leave the head alone.
@@ -840,12 +781,8 @@ function buildCasing(pairs: [string, string][], corpus: Map<string, CorpusStat>)
 
 // --- Truncated lemma stems.
 //
-// michmech headwords some determiners and adjectives on a bare stem — "jed" for
-// jede/jedem/jeden/jeder, "ander" for andere — which is not a word in the language. The
-// own-entry rule then hands every inflection to it, so the stem lands high on the list
-// while the word itself goes missing: "jed" at rank 107 with no "jeder" anywhere. The
-// entry moves to whichever of its forms the corpus actually writes, which needs the
-// dictionary to say the headword is not a word — see the note in `stemRepairs`.
+// The lemma list files some words under a stem that is not a word: "jed" for jede, jeden and
+// jeder. The entry then moves to the form that the corpus writes.
 // @spec FILTER-8
 const STEM_MIN_FORM = 20;
 
@@ -870,27 +807,18 @@ function stemRepairs(
     if (seen(best) < STEM_MIN_FORM) continue;
     candidates.set(head, best);
   }
-  // The corpus cannot referee which of those headwords is a word, because a German
-  // adjective is nearly always written declined: bare "afrikanisch" occurs twice in a
-  // million sentences, where "jed" occurs three times. Only a dictionary separates them,
-  // so a headword is repaired only when the dictionary says it is not a word.
+  // Only a dictionary can tell which of these is not a word. The corpus cannot, because German
+  // adjectives nearly always have an ending: bare "afrikanisch" is as rare as "jed".
   const notWords = spellRejects([...candidates.keys()], dictBase);
   return new Map([...candidates].filter(([head]) => notWords.has(head)));
 }
 
 /**
- * The words below `DICT_GATE` a spell checker of the language rejects.
+ * The words before rank `DICT_GATE` that a spell checker rejects. Past that rank the checker is
+ * the wrong test, because it lacks many rare but real words.
  *
- * Past the gate this would be the wrong tool: a checker is thin on the colloquial verbs,
- * diminutives and superlatives the rare tail is made of, and rejects them wholesale. The
- * head of the list has the opposite problem — its junk is personal names the gazetteer
- * spared and untranslated English, which is exactly what the checker knows is not the
- * language. So the two gates split the list between them at the same rank.
- *
- * A word is refused only when neither casing is a word, since the dictionary capitalizes
- * nouns and a checker takes any word capitalized the way a sentence would. Without that,
- * German's capitalization would decide vocabulary questions. French's ligature is settled
- * before the gate: `respellings` sums `coeur` into `cœur`.
+ * A word is rejected only if the checker refuses it both with and without a capital, because
+ * the list may hold a German noun in lowercase.
  * @spec FILTER-9
  */
 function spellRejects(words: string[], dictBase: string | string[]): Set<string> {
@@ -911,8 +839,8 @@ function spellRejects(words: string[], dictBase: string | string[]): Set<string>
       encoding: "utf8",
       maxBuffer: 1 << 28,
     });
-    // ENOENT here is the binary missing, which is a broken toolchain rather than a
-    // language with nothing to check — say so instead of silently keeping every word.
+    // ENOENT means that hunspell is not installed. Without this error, the build would keep
+    // every word.
     if (r.error) throw new Error(`hunspell could not run: ${r.error.message}`);
     // It echoes the spelling it was given, so a casing's answer is read back by position.
     const bad = new Set(r.stdout.split(/\r?\n/).filter(Boolean));
@@ -930,32 +858,24 @@ function spellRejects(words: string[], dictBase: string | string[]): Set<string>
   return refused ?? new Set<string>();
 }
 
-// --- Morphology, the second way past `dictGate`.
+// --- Word formation, the second way past `dictGate`.
 //
-// The gate asks the lemma list to vouch for a word, and German loses most by it: the
-// language spells compounding inside a single word, and compounding is productive, so
-// "Bananenbrotrezept" is ordinary German that no list will ever hold. English writes the
-// same thing as three words and needs three entries; German needs one per combination,
-// forever. A list cannot enumerate an open set, so the rule is re-derived instead.
-//
-// Only German supplies `morphology`, because the other languages write most compounds as
-// separate or hyphenated words.
+// German writes compounds as one word and keeps making new ones, such as "Bananenbrotrezept",
+// so no list can hold them all. The build accepts a word if it can split it by the rules of
+// `morphology`.
 // @spec FILTER-10
 const MORPH_MIN_PART = 4;
 const MORPH_MAX_PARTS = 3;
 
 /**
- * Whether the language's own word-formation accounts for a word the lemma list lacks.
+ * Whether the language's word formation explains a word that the lemma list lacks.
  *
- * The head of a compound and the stem of a derivation must be a **lemma**, not merely a
- * known form. Without that, inflections walk in as though they were base words:
- * "rettungsbooten" splits on "booten" and "bundeskanzlers" on "kanzlers".
+ * The head of a compound and the stem of a derivation must be lemmas, or inflected forms would
+ * pass too: "rettungsbooten" splits on "booten".
  *
- * The split is a yes/no vouch and is never shown, so a wrong analysis of a real word costs
- * nothing — "gaststube" splits as gasts+tube rather than Gast+Stube and is admitted either
- * way. What it must not do is license a name, which German compounding otherwise does
- * freely: "carleton" is carl+ton and "paulchen" is paul+chen. So a part that the gazetteer
- * knows and the lemma list does not poisons the whole split.
+ * The split itself is never shown, so a wrong split of a real word does no harm. But names
+ * split too ("carleton" is carl+ton), so a part that is a name and not in the lemma list
+ * rejects the word.
  */
 function makeVouchMorphology(cfg: LangConfig, isHeadword: Set<string>, known: (w: string) => boolean) {
   const m = cfg.morphology;
@@ -997,21 +917,12 @@ function makeVouchMorphology(cfg: LangConfig, isHeadword: Set<string>, known: (w
 }
 
 /**
- * Inflected form -> the indexed word it belongs to, for every form the corpus writes that
- * the merge folded away. Without it "branched" and "jede" answer nothing, though the build
- * knew all along that they are "branch" and "jeder".
+ * Maps an inflected form to its entry in the list, for every form that the corpus writes:
+ * "branched" -> "branch", "jede" -> "jeder".
  *
- * It resolves with the merge's own `lemmaOf` — own-entry, then first-wins, then the stem
- * repairs — so a form lands on the entry its own frequency was summed into. A rank-based
- * tiebreak was measured instead and is worse: the merge sums every conjugation onto a
- * verb, so verbs outrank the nouns they collide with, and preferring the higher rank then
- * trusts an inflation the merge itself caused. It sends "traiciones" to "traicionar",
- * "opéras" to "opérer" and "rafles" to "rafler", losing about two words for every one it
- * fixes.
- *
- * The one thing on top is the **chase**: a lemma the gates dropped is followed to
- * whichever of its own forms survived, because pointing at michmech's headword would name
- * a word no longer in the list.
+ * It uses the merge's own `lemmaOf`, so a form opens the entry that its frequency was added to.
+ * If a filter dropped that entry, the form opens another form of the same word that is still in
+ * the list. CLAUDE.md says why the map does not choose by rank.
  * @spec FORM-1, FORM-2, FORM-3
  */
 function formsMap(
@@ -1134,10 +1045,9 @@ function buildLang(cfg: LangConfig) {
     }
   }
 
-  // A proper noun or an abbreviation keeps the subtitles' frequency, so Wikipedia's places
-  // and people rank as they do in dialogue rather than in B1. Wiktionary names them; outside
-  // German so do the build's own casing signal and a spell checker that takes a word no
-  // dictionary lists only capitalized.
+  // Names and abbreviations keep their subtitle frequency. Otherwise Wikipedia would put places
+  // and people in the first bands. Wiktionary says which words are names. Outside German, so do
+  // the casing and the spell checker, if it accepts the word only with a capital.
   // @spec FILTER-11
   const proper = new Set([...lex.names, ...lex.abbrev, ...WEB_TOKENS]);
   if (cfg.code !== "de") {
@@ -1272,8 +1182,8 @@ function buildLang(cfg: LangConfig) {
     ? stemRepairs(formsOf, loneTarget, cased.corpus, cfg.spellDict)
     : new Map<string, string>();
 
-  // The lemma list heads some words in a spelling its language no longer writes: `blaß`
-  // heads `blasse` and `blassen`. The entry moves to the spelling it does write.
+  // The lemma list files some words under an old spelling: `blasse` under `blaß`. The entry
+  // moves to the current spelling.
   // @spec FILTER-15
   const headRespelt = cfg.respell && cfg.spellDict
     ? respellings(isHeadword, cfg.respell, cfg.spellDict, (w) => (subs.get(w) ?? 0) + (written.get(w) ?? 0))
@@ -1283,8 +1193,8 @@ function buildLang(cfg: LangConfig) {
   const keepsOwn = new Set(byUse ? lex.invariable : []);
 
   // @spec FILTER-3, FILTER-8, FILTER-22
-  // A word heading its own entry keeps it — else first-wins silently swallows it. Where
-  // the headword is a bare stem, the entry moves to the form the corpus writes.
+  // A word that heads its own entry keeps it. Otherwise the list's first lemma would take it. If the
+  // headword is only a stem, the entry moves to the form that the corpus writes.
   const lemmaOf = (w: string) => {
     const filed = isHeadword.has(w) || keepsOwn.has(w) ? w : form2lemma.get(w) ?? w;
     const l = cfg.exceptions?.get(w) ?? folds.get(filed) ?? filed;
@@ -1323,7 +1233,8 @@ function buildLang(cfg: LangConfig) {
       base = s;
       declitMerged++;
     }
-    // `mangelnd` once had an entry through `mangelnde`, so it needs a redirect, written or not.
+    // `mangelnde` is filed under `mangelnd`, which folds into another word. So `mangelnd` needs
+    // a redirect even if the corpus never writes it.
     const filed = form2lemma.get(base);
     if (filed !== undefined && !isHeadword.has(base) && folds.has(filed)) attested.add(filed);
     const L = lemmaOf(base);
@@ -1337,10 +1248,8 @@ function buildLang(cfg: LangConfig) {
     .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
     .map(([w]) => w);
 
-  // Drop personal names (see NAMES_FILE above); needs the casing corpus, so this is a
-  // no-op for languages without one.
-  // The test asks the lemma list alone. Wiktionary files many surnames as rare words too
-  // (`granger`, `galloway`), which would spare them.
+  // Drop personal names (see `NAMES_FILE`). Only the lemma list can save a word here, because
+  // Wiktionary also files many surnames as rare words (`granger`, `galloway`).
   // @spec FILTER-14
   const names = cased ? loadNames() : null;
   // A place spares itself too: the surname list holds `España`, `Francia` and `England`.
@@ -1354,11 +1263,9 @@ function buildLang(cfg: LangConfig) {
   const namedKeys = rankedKeys.filter((w, i) => i < NAME_RANK_FLOOR || !isName(w));
   const dropped = rankedKeys.length - namedKeys.length;
 
-  // Past DICT_GATE the corpus stops being vocabulary, so the lemma list has to vouch
-  // for a word to stay (see `dictGate`). Applied on the post-name-filter ranking, so
-  // the gate rank means the rank a learner actually sees. Below the gate a spell checker
-  // of the language is the better judge, and answers the other half of the same list
-  // (see `spellRejects`).
+  // Past the gate a word must be in a dictionary (see `dictGate`). Before it, the spell checker
+  // decides (see `spellRejects`). The names are gone by now, so the gate counts the ranks a
+  // learner sees.
   const gate = cfg.dictGate ?? Infinity;
   // The spell gate stops at `DICT_GATE` even if a language sets a later `dictGate`,
   // because past that rank the checker rejects too many real words.
@@ -1370,12 +1277,10 @@ function buildLang(cfg: LangConfig) {
   // Past the gate the lemma list is not the only judge: a word the language's own
   // word-formation accounts for is vocabulary whether or not anyone listed it.
   const vouch = makeVouchMorphology(cfg, isHeadword, known);
+  // A Wiktionary headword also passes the gate, but only if the spell checker accepts it,
+  // because the French edition alone holds words such as `bucaille` and `tarla`. The same holds
+  // for a word that is known only through Wiktionary's inflected forms.
   // @spec FILTER-12
-  // Wiktionary's lemma headwords vouch too, where the spell checker agrees. The written
-  // source fills the tail with words the lemma list never held (`logicamente`,
-  // `rigoureusement`), and the French edition alone holds `bucaille`, `tarla` and `misson`.
-  // A word known only through Wiktionary's inflections counts as Wiktionary's too: listing
-  // `bucailles` makes `bucaille` a lemma, and would otherwise spare it the check.
   const byWiktionary = (w: string) => !listed.has(w) && (known(w) || wiktHeads.has(w));
   const wiktOnly = namedKeys.filter((w, i) => i >= gate && !vouch(w) && byWiktionary(w));
   const wiktRefused = cfg.spellDict ? spellRejects(wiktOnly, cfg.spellDict) : new Set(wiktOnly);

@@ -77,7 +77,7 @@ describe("LangSelect", () => {
     fireEvent.click(row);
     expect(onChange).toHaveBeenCalledWith("pt");
 
-    // fireEvent answers false where the default was prevented, which is what stops a link.
+    // fireEvent returns false if the default was prevented, and that is what stops a link.
     expect(fireEvent.click(beneath)).toBe(false);
     vi.advanceTimersByTime(499);
     expect(fireEvent.click(beneath)).toBe(false);

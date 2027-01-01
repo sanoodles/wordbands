@@ -262,16 +262,12 @@ const PICK =
   "tw-cursor-pointer tw-underline-offset-4 tw-decoration-dotted hover:tw-underline";
 
 /**
- * One reading's alternatives, each trailed by its own CEFR level where the target language
- * is one we index. The separators are plain text, so the line reads as the translation.
+ * One line of translations, each with its CEFR level if we index the target language. The
+ * separators are plain text, so a copied line is only the translation.
  *
- * A badged term is wrapped so its badge can point at it — see `CefrBadge`. Only a badged
- * one: the wrapper exists to be pointed at, and a span carries no text of its own either
- * way.
- *
- * That wrapper is a button where `onPick` is given. A level is the target language's own
- * list vouching for the term, so a badged term is a word that language has — which is
- * exactly the condition for studying it, and why nothing here has to ask first.
+ * A term with a level has an element of its own, so that its badge can point at it. With
+ * `onPick`, that element is a button. No check is needed first, because a level means that the
+ * language's list holds the term.
  */
 function Terms({
   terms,
@@ -333,8 +329,8 @@ function Terms({
 }
 
 /**
- * A dictionary's English definitions, a line per entry of the word. The part of speech leads
- * its line only where there is more than one, as on Google's lines.
+ * A dictionary's English definitions, one line for each entry of the word. A line starts with
+ * its part of speech only if there is more than one.
  * @spec WIKT-8
  */
 function Definitions({ lines, trailing }: { lines: Definition[]; trailing: ReactNode }) {
@@ -377,9 +373,8 @@ export default function WordCard({
    */
   level?: WordLevel | undefined;
   /**
-   * The word's casings, or null while the lookup is still in flight — which
-   * renders this exact frame with the translation pending, so the card is already
-   * its settled height on first paint and the page below it never jumps. Null with no word.
+   * The spellings of the word to translate. Null if there is no word, or while the lookup runs.
+   * The card then already has its final height, so the page below does not move.
    */
   forms: string[] | null;
   /** The word's meanings in English, in a language that shows them in place of translations. */
@@ -462,9 +457,8 @@ export default function WordCard({
     if (defined && !pending) onGloss?.(definedTerm);
   }, [defined, pending, definedTerm, onGloss]);
 
-  // A picked term's own button is removed by the re-render its pick causes, so focus
-  // falls to <body> (WCAG 2.4.3). Take it to the card, which is named for the word —
-  // and only once that word has landed, or the name announced is the one left behind.
+  // Picking a term removes its button, so focus falls to <body> (WCAG 2.4.3). Move it to the
+  // card once the new word is there, because the card's name holds the word.
   const cardRef = useRef<HTMLElement>(null);
   const picked = useRef<string | null>(null);
   const pickTerm = onPickTerm
@@ -475,8 +469,7 @@ export default function WordCard({
     : undefined;
   useEffect(() => {
     if (picked.current === null) return;
-    // A lookup that never landed on the picked word leaves the move unowed, and
-    // clearing here is what keeps a stale pick from taking focus later.
+    // If the lookup ended on another word, forget the pick, so that it cannot move focus later.
     const landed = picked.current.toLowerCase() === word.toLowerCase();
     picked.current = null;
     // Somewhere real already: a Tab in the meantime, or a browser that never focused
@@ -545,11 +538,8 @@ export default function WordCard({
         <div className={PANEL_LANG}>
           <TargetSelect value={target} onChange={onTargetChange} />
         </div>
-        {/* The card is only the meaning now — the word itself is in the search box
-            and spotlighted in the cloud, so printing it a third time said nothing. */}
-        {/* Padded so the first line sits level with the select's text, at any number of
-            lines, and a single line is the 44px of the field facing it. Google's pill
-            is 44px already, so it leads unpadded. */}
+        {/* The padding puts the first line level with the select's text. Google's button is 44px tall
+            already, so it needs none. */}
         <div className={`tw-min-w-0 tw-grow ${pillShows ? "" : "tw-py-2.5"}`}>
           {/* Announce translation state changes to assistive tech (WCAG 4.1.3). There even
               with no word, so the first word's translation is announced too. */}

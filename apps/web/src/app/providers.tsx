@@ -27,11 +27,8 @@ const writeCookie = (name: string, value: string) => {
   document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax${secure}`;
 };
 
-// Fondue's components ship without a "use client" directive, so the ThemeProvider
-// and its React context must live inside our own client boundary rather than being
-// imported straight into the server-rendered root layout. The provider element also
-// doubles as the page surface: it carries the theme (which re-points every colour
-// token) and fills the viewport.
+// Fondue's components lack a "use client" directive, so the ThemeProvider has to be inside a
+// client component of ours. Its element is also the page's background.
 export default function Providers({
   initialPreference,
   initialResolved,

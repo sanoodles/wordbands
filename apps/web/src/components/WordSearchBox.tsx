@@ -27,14 +27,9 @@ const SUGGEST_DEBOUNCE_MS = 500;
 const TEXT_INSET = 13;
 
 /**
- * Whether the reader is in forced colours (Windows High Contrast and its like).
- *
- * The badge overlay cannot survive it. Forced colours fill every box with `Canvas` at
- * paint time, so the overlay — which spans the field and exists only to put the badge
- * after the text — paints over the word itself, and `getComputedStyle` still reports the
- * transparent fill we asked for. Nothing author-side takes it back reliably, so the
- * overlay is not rendered there and the level goes where a word too long for the field
- * already sends it: beside the card's heading.
+ * Whether the reader has forced colours on, such as Windows High Contrast. They give the
+ * badge's overlay a solid fill, which would cover the word. So the overlay is not rendered
+ * then, and the card shows the level.
  */
 function useForcedColors() {
   const [forced, setForced] = useState(false);
@@ -50,10 +45,9 @@ function useForcedColors() {
 }
 
 /**
- * A word-lookup field with a debounced (500ms) typeahead dropdown backed by
- * /api/suggest. Controlled: the parent owns the text `value`; `onSubmit` fires
- * when a word is committed — a suggestion picked, Enter, the form submitted, or
- * typing that settles on a word the corpus already knows.
+ * The search field, with suggestions from /api/suggest. The parent owns the text. `onSubmit`
+ * fires on a picked suggestion, on Enter, on a form submit, and when the typed text is a word
+ * in the list.
  */
 export default function WordSearchBox({
   value,
@@ -92,12 +86,8 @@ export default function WordSearchBox({
   /** The value was typed before the page was ready, so the field carries on from it. */
   carriesOn?: boolean;
   /**
-   * Trailed just after the field's text, inside the box. Only pass it for something that
-   * describes *this* text — it is laid out against the current value, so a caller must
-   * withhold it while the two have drifted apart.
-   *
-   * Called with the id of the run holding the word, so a badge can point at it and say
-   * what it is a badge *of* when focus lands on it alone.
+   * Shown just after the field's text. Pass it only while it describes that text. It is called
+   * with the id of the element that holds the word, so that a badge can name its word.
    */
   badge?: ((describedBy: string) => ReactNode) | undefined;
   /** Whether that badge fits beside the word. A long word in a narrow field leaves no room. */
@@ -115,7 +105,7 @@ export default function WordSearchBox({
   const suggestSeq = useRef(0);
   const listboxId = useId();
   const optionId = (i: number) => `${listboxId}-opt-${i}`;
-  // The mirror below holds the word, which is what the badge beside it annotates.
+  // The id of the invisible copy of the word below, which the badge points at.
   const wordId = `${listboxId}-word`;
 
   // The badge is laid out after a hidden copy of the text, so it lands where the text
@@ -160,8 +150,7 @@ export default function WordSearchBox({
       ?.setAttribute("aria-hidden", "true");
   });
 
-  // The badge covers the few pixels just past the word — where a click means "put the
-  // caret at the end". Do that, rather than swallowing it.
+  // A click on the badge is a click just past the word, so it puts the caret at the end.
   const caretToEnd = () => {
     const input = wrapRef.current?.querySelector("input");
     if (!input) return;
@@ -169,11 +158,9 @@ export default function WordSearchBox({
     input.setSelectionRange(input.value.length, input.value.length);
   };
 
-  // Selected, not just focused: a field that opens on a link's word holds a word nobody
-  // typed, so the first keystroke means a new one. It re-selects while that word is still
-  // what the field holds, because the lookup echoes the corpus's casing back into it
-  // ("wasser" → "Wasser") and that collapses the selection. Once focus has been given
-  // away, or the text is no longer that word, the field is the user's — hands off.
+  // Select a link's word, so that the first key replaces it. Select it again after the lookup
+  // changes its casing ("wasser" → "Wasser"), which clears the selection. Stop once the reader
+  // types or leaves.
   const seeded = useRef(value);
   const grab = useRef<"pending" | "held" | "released">(carriesOn ? "released" : "pending");
   useEffect(() => {
@@ -240,10 +227,9 @@ export default function WordSearchBox({
         setSuggestions(words);
         setActiveIndex(-1);
         setOpen(words.length > 0);
-        // Typing has settled on a word the corpus knows, so look it up unasked —
-        // no button to press, and no failed lookup to report, since the suggestion
-        // is the proof it exists (an exact match leads the list, see getSuggestions).
-        // The dropdown stays up: it is also the way from "water" to "waterfall".
+        // The typed text is a word in the list, so look it up without waiting for Enter. The
+        // suggestions stay open, because the reader may be on the way from "water" to
+        // "waterfall".
         // @spec BAND-19, BAND-23
         if (words[0] && words[0].toLowerCase() === asListed(term, source).toLowerCase()) onSubmit(words[0]);
       } catch {
@@ -316,8 +302,8 @@ export default function WordSearchBox({
     closeSuggestions();
   }, [source, closeSuggestions]);
 
-  // Typing that began before the page was ready goes on as if the page had been there.
-  // After the effect above, which would otherwise cancel the debounce this starts.
+  // Text typed before the page was ready gets its suggestions now. This effect must come after
+  // the one above, which would cancel it.
   // @spec LOAD-4
   const carried = useRef(!carriesOn);
   useEffect(() => {

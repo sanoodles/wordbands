@@ -1,12 +1,7 @@
 #!/usr/bin/env node
-// Reports when the pinned Node or pnpm trails a major behind upstream, or when an advisory
-// affects the exact pnpm pinned.
-//
-// Dependabot moves the npm packages and the actions, and neither of these two: Node is in
-// .node-version, pnpm in package.json's `packageManager`. Dependabot raises no alert for
-// either. Nothing else proposes a newer one, so without this a pin stalls silently. It
-// changes nothing, because taking a major is a decision. It exits 1 on a trailing major or
-// an advisory, so the weekly run in versions-freshness.yml turns red and says which.
+// Reports if the pinned Node or pnpm is a major version behind, or if a security advisory
+// affects the pinned pnpm. Dependabot covers neither. It exits 1 in both cases and changes
+// nothing.
 //
 //   node scripts/check-versions.mjs
 

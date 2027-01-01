@@ -26,10 +26,8 @@ const CLOUD =
   "WordChips tw-relative tw-max-h-[15rem] tw-overflow-y-auto tw-overflow-x-hidden " +
   "min-[700px]:tw-max-h-[30rem]";
 
-// Floats over the cloud's bottom-right, clear of the scrollbar. A full border and
-// the big shadow, not the dropdown's subtler pair: this one sits over the chips
-// themselves, and on dark surface-default is *darker* than a chip. 44px target
-// (WCAG 2.5.5).
+// The "Back to" button, over the bottom right of the chips. It has a full border and a large
+// shadow, because in dark its fill is darker than a chip. 44px target (WCAG 2.5.5).
 const JUMP =
   "tw-absolute tw-bottom-3 tw-right-4 tw-z-10 tw-inline-flex tw-min-h-[44px] tw-max-w-[calc(100%-2rem)] " +
   "tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-border-line tw-bg-surface tw-px-4 " +
@@ -39,9 +37,8 @@ const JUMP =
 const JUMP_STRIP = 56;
 
 /**
- * Greedy line-break: pack chips into rows that fit `containerWidth`, always at
- * least one per row. Returns each row's start index; row r spans
- * [starts[r], starts[r + 1]).
+ * Packs the chips into rows that fit `containerWidth`, with at least one chip in each. Returns
+ * the index at which each row starts.
  */
 export function packRows(widths: number[], containerWidth: number, gap = GAP): number[] {
   const starts: number[] = [];
@@ -80,13 +77,9 @@ export function anchorOffscreen(
 }
 
 /**
- * Where the scroller has to land for row `[top, top + stride)` to be fully in view and
- * clear of the floating button, or null when it already is.
- *
- * A chip can sit under that button without being out of view at all, so the usable
- * bottom stops above it. Whether it shows is asked at the scroll this move is about to
- * make rather than the one it is leaving: stepping past the anchor is the very move
- * that summons the button over the chip landing there.
+ * How far to scroll so that the row at `top` is fully in view and not under the "Back to"
+ * button. Null if it already is. The move itself can make the button show, so the check uses
+ * the position after it.
  */
 export function scrollToRow(
   top: number,
@@ -101,8 +94,7 @@ export function scrollToRow(
   const bottom = top + stride;
   const next = Math.max(scrollTop, bottom - viewport);
   const shows = anchorOffscreen(anchorTop, stride, next, viewport) !== null;
-  // Never inset so far that the row itself no longer fits: a phone-height cloud is
-  // only a few rows tall to begin with.
+  // Always leave room for the row itself, because on a phone only a few rows fit.
   const usable = shows ? Math.max(viewport - jumpStrip, stride) : viewport;
   return bottom > scrollTop + usable ? bottom - usable : null;
 }
@@ -135,23 +127,16 @@ const sameMetrics = (a: Metrics, b: Metrics) =>
   a.font === b.font && a.chromeX === b.chromeX && a.height === b.height && a.letter === b.letter;
 
 /**
- * A scrollable word cloud that virtualizes its chips: a layer can hold tens of
- * thousands of words, far too many to keep in the DOM. Chip widths are measured
- * with a canvas, packed into fixed-height rows, and only the rows near the
- * viewport are rendered. `anchor` is scrolled into view when it changes.
+ * The word chips of a band, in a box that scrolls. A band can hold tens of thousands of words,
+ * so only the rows near the visible part are in the DOM. `anchor` is scrolled into view when it
+ * changes.
  *
- * Where there's no layout (SSR/jsdom), it falls back to a plain wrapping cloud
- * so tests and non-visual environments still see every chip.
+ * Without layout, as in jsdom, it renders every chip.
  *
- * Keyboard: the cloud is one composite tab stop (roving tabindex). Arrow keys
- * move between chips, Home/End jump to the ends. Because a chip that isn't near
- * the viewport isn't in the DOM, moving focus first scrolls the target into the
- * render window, and the active chip's row is always kept mounted — so keyboard
- * focus can never fall out of the cloud (WCAG 2.1.1 / 2.1.3).
+ * The box is one tab stop. The arrow keys, Home and End move between chips. The row of the
+ * active chip always stays in the DOM, so keyboard focus cannot get lost (WCAG 2.1.1).
  *
- * A listbox, not a group: that is what tells assistive tech the arrow keys are
- * there, and it gives each chip a place in the set — which matters when 276 of a
- * band's 1,000 chips are mounted and counting them is not an option.
+ * It is a listbox and not a group, because that tells a screen reader that the arrow keys work.
  */
 export default function WordChips({
   words,

@@ -300,8 +300,8 @@ describe("WordCard where Google has nothing", () => {
       Response.json({ translation: "", senses: [], groups: [], levels: {} }),
   };
 
-  // A word per case, since `glossCache` keeps an answer that landed. A failure reads as
-  // temporary, not as a word with no translation.
+  // Each case has its own word, because `glossCache` keeps every answer. The text for a failure
+  // must not read like the text for a word with no translation.
   it.each([
     ["fails", "Fernweh", "couldn’t translate"],
     ["answers with no translation", "Heimweh", "no translation"],
@@ -421,8 +421,7 @@ describe("WordCard levels", () => {
   });
 });
 
-// A level is the target language's own list vouching for the term, so a badged term is a
-// word that language has — which is exactly the condition for going and studying it.
+// A term with a level is in the target language's own list, so the reader can study it.
 describe("WordCard picking a translation", () => {
   it("offers each alternative the target language carries as a way into it", async () => {
     vi.stubGlobal(

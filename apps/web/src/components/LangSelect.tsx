@@ -4,11 +4,9 @@ import { Select } from "@frontify/fondue/components";
 import { PICK_ON_CLICK } from "@/components/select";
 
 /**
- * A language picker showing the ISO 639-1 code, so it costs a couple of characters of
- * width instead of "Português" and can sit on the row it governs rather than above it.
- * The endonym rides along in the markup either way: visible in the menu, and carried
- * into the trigger too, where globals.css hides it from sight but not from assistive
- * tech — which is what names the control's current value.
+ * A language picker that shows only the ISO 639-1 code, to save width. The menu shows each
+ * language's own name. The button holds that name too, hidden by globals.css, for screen
+ * readers.
  */
 export default function LangSelect<T extends string>({
   label,
