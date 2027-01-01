@@ -414,7 +414,7 @@ The comments in each component say why its markup is as it is. These rules hold 
 | A control that cannot be used now is `aria-disabled`, not `disabled` | A `disabled` button loses focus to the body, and its reason cannot be reached |
 | A live region is always in the DOM, even empty | Some screen readers ignore one that appears together with its text |
 | `lang` goes on the foreign word, never on the box around it (3.1.2) | The name of the box is English |
-| An English sentence names a language in English | `englishName` gives that name. `SOURCE_LANG_META` holds the language's own name, for the picker |
+| An English sentence names a language in English | `englishName` gives that name |
 | An abbreviation is expanded in the sentence (3.1.4) | Chrome puts the title of an `<abbr>` in no name at all, and neither touch nor the keyboard can reach it |
 
 ### The lint rule, and what it cannot see

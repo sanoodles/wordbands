@@ -66,8 +66,7 @@ export function isSourceLang(v: string): v is SourceLang {
 }
 
 export interface SourceLangMeta {
-  /** Name in the language's own tongue, for the picker. */
-  name: string;
+  nativeName: string;
   /** Where its frequency ranking comes from, credited beneath the browser. */
   corpus: { name: string; url: string };
 }
@@ -83,13 +82,13 @@ const opensubs = (path: string) => ({
 });
 
 export const SOURCE_LANG_META: Record<SourceLang, SourceLangMeta> = {
-  en: { name: "English", corpus: SUBTLEX_US },
-  es: { name: "Español", corpus: opensubs("es") },
-  fr: { name: "Français", corpus: opensubs("fr") },
-  de: { name: "Deutsch", corpus: opensubs("de") },
-  pt: { name: "Português", corpus: opensubs("pt") },
-  it: { name: "Italiano", corpus: opensubs("it") },
-  la: { name: "Latina", corpus: { name: "LatinISE corpus", url: "http://hdl.handle.net/11372/LRT-6140" } },
+  en: { nativeName: "English", corpus: SUBTLEX_US },
+  es: { nativeName: "Español", corpus: opensubs("es") },
+  fr: { nativeName: "Français", corpus: opensubs("fr") },
+  de: { nativeName: "Deutsch", corpus: opensubs("de") },
+  pt: { nativeName: "Português", corpus: opensubs("pt") },
+  it: { nativeName: "Italiano", corpus: opensubs("it") },
+  la: { nativeName: "Latina", corpus: { name: "LatinISE corpus", url: "http://hdl.handle.net/11372/LRT-6140" } },
 };
 
 /** A Latin word's section of its page in the English Wiktionary. */
@@ -192,9 +191,8 @@ export function lettersStoodIn(source: SourceLang, word: string, typed: string):
   return Object.keys(STAND_INS[source] ?? {}).filter((ch) => count(word, ch) > count(typed, ch));
 }
 
-/** A language's name in English. `SOURCE_LANG_META.name` is its name in the language itself. */
 export function englishName(code: string): string {
-  const fallback = isSourceLang(code) ? SOURCE_LANG_META[code].name : code;
+  const fallback = isSourceLang(code) ? SOURCE_LANG_META[code].nativeName : code;
   try {
     return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? fallback;
   } catch {

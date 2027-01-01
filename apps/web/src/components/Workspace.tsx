@@ -112,7 +112,7 @@ function storedTarget(): TargetLang | null {
 
 const SOURCE_OPTIONS = SOURCE_LANGS.map((code) => ({
   code,
-  name: SOURCE_LANG_META[code].name,
+  name: SOURCE_LANG_META[code].nativeName,
 }));
 
 // A dropdown, not a segmented control: the language is picked once and then left
@@ -147,7 +147,7 @@ const SWAP =
   "aria-disabled:tw-cursor-not-allowed aria-disabled:tw-opacity-40 " +
   "aria-disabled:hover:tw-border-line-subtle aria-disabled:hover:tw-text-secondary";
 
-const SOURCE_NAMES = SOURCE_LANGS.map((c) => SOURCE_LANG_META[c].name).join(", ");
+const SOURCE_NAMES = SOURCE_LANGS.map((c) => SOURCE_LANG_META[c].nativeName).join(", ");
 
 // Underlined standing, unlike a term on the card: this one is the only way out of the
 // message it sits in, so it has to read as something to press.

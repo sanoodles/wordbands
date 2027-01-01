@@ -21,10 +21,10 @@ describe("isSourceLang", () => {
 });
 
 describe("source-language metadata", () => {
-  it("covers every source language with a name and corpus", () => {
+  it("covers every source language with a native name and corpus", () => {
     for (const l of SOURCE_LANGS) {
       const meta = SOURCE_LANG_META[l];
-      expect(meta.name).toBeTruthy();
+      expect(meta.nativeName).toBeTruthy();
       expect(meta.corpus.url).toMatch(/^https?:\/\//);
     }
   });
