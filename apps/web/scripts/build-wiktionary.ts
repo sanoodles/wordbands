@@ -4,10 +4,11 @@
 //   tsx scripts/build-wiktionary.ts
 //
 // The source edition lists the translations of the source word. The target edition lists the
-// translations of its own words, and the build reads those backwards. A direction into Latin
-// has the source edition alone, and keeps only words that the LatinISE corpus holds.
+// translations of its own words, and the build reads those backwards, because either edition
+// alone lacks most of the words. A direction into Latin has the source edition alone, and keeps
+// only words that the LatinISE corpus holds.
 //
-// CLAUDE.md lists the input files and the measurements behind the choices.
+// CLAUDE.md lists the input files, and says why the card shows Wiktionary beside Google.
 import { createReadStream, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { resolve, dirname } from "node:path";
@@ -55,7 +56,10 @@ const STANDARD: Record<string, readonly string[]> = {
 };
 const NOT_STANDARD = new Set(["Alemannic-German", "dialectal", "archaic", "obsolete"]);
 
-/** The terms one translation string holds: notes stripped, variants split, phrases dropped. */
+/**
+ * The terms in one translation string, without notes, articles and phrases. The German edition
+ * writes `bolso (Handtasche), bolsa (Einkaufstasche)`, and whole proverbs.
+ */
 function termsOf(raw: string, lang: string): string[] {
   const bare = raw.replace(/\([^()]*\)|\[[^\]]*\]/g, " ");
   if (/[()[\]]/.test(bare)) return [];
@@ -195,7 +199,8 @@ function build(source: string, target: string, own: Edition, other: Edition): Ar
 
 /**
  * One direction into Latin, from the source edition alone. It drops a term that LatinISE hardly
- * holds, and keeps the order of the table, which starts from the main sense.
+ * holds, and keeps the order of the table, which starts from the main sense. By frequency,
+ * `dream` would start with `nox`.
  * @spec WIKT-4, WIKT-7
  */
 function buildLatin(source: string, own: Edition, count: (term: string) => number): Artifact {
@@ -238,7 +243,8 @@ function assemble(
     const key = w.toLowerCase();
     const candidates = found.get(key);
     if (!candidates) continue;
-    // The page the line links to: the entry its terms came from, where one did.
+    // The page the line links to: the entry its terms came from, where one did. The list shows
+    // `soler` as "Soler", the surname, but its translations are on the page `soler`.
     const casings = [w, key, anyCasing.get(key)].filter((t): t is string => t !== undefined);
     const title = casings.find((t) => ownTerms.has(t)) ?? casings.find((t) => own.heads.has(t)) ?? null;
     if (title !== w) titles[key] = title;

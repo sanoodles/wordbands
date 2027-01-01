@@ -485,7 +485,8 @@ export default function WordCard({
       Google
     </SourceLink>
   );
-  // A failure names no source: Google's own page still works.
+  // A failure is usually Google refusing our server for a while, so it must not read as a word
+  // without a translation. It names no source, because Google's own page still works.
   const googleStatus = status === "error" ? "couldn’t translate" : "no translation";
   // Nothing on the card translates the word, so Google's page is the way left.
   const pillShows = translate && settled && !googleShows && !wiktShows;

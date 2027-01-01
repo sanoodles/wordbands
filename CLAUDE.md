@@ -353,39 +353,22 @@ another word.
 
 ## Translating a word
 
-Every word card fetches `dict=1`, which adds Google's `dt=bd` dictionary block.
+`docs/translation.md` draws the order in which a lookup tries its sources. Change it with the code it
+draws. The `GATE` rules say what the route does, and the comments in `src/lib/translate.ts` say why it
+reads Google's answer as it does.
 
-`docs/translation.md` draws the order a lookup tries its sources in, and the variables each
-step reads. Change it with the code it draws.
-
-| Rule | Why |
-| --- | --- |
-| Translate from the dictionary terms, not the plain translation | The plain translation of a lone word is sometimes just wrong: "acqua" → "waterfall" |
-| Keep the block's part-of-speech groups (`parseSenseGroups`) | A word with more than one reading gets a labelled line each: it "solo" adj. "only" / adv. "just"; es "nada" pron./noun/adv. A single reading stays one line. `flattenSenses` collapses them for the per-casing lines |
-| One line per casing of a case-homograph | `dt=bd` is casing-sensitive, unlike the plain translation: "Essen" → food/meal, "essen" → eat/dine. Lines collapse to one when the meanings do not actually differ |
-| Flag a homograph only when both casings are used mid-sentence and the lemma list has a capitalized spelling | Filters surnames ("Klein") and quote-capitalized adjectives |
-| Cut senses relative to their group's best (`MIN_RELATIVE_SCORE`), not at a fixed rank | Senses trail off into noise: en→de "dog" runs Hund .51, Rüde .0018, then "Schreckschraube" (battle-axe) at 3e-6 |
-| Treat an unscored entry as no-confidence | It goes the same way |
+The card shows Google's dictionary terms before the plain translation, because the plain translation of
+a single word is sometimes wrong: "acqua" → "waterfall".
 
 ### What the route agrees to relay
 
-`/api/translate/[word]` is the one route that answers by calling someone else. It forwards what it
-receives to Google, on our quota. So before the call, it checks that the word card could have made the
-request. Without that check, anyone could use it as a general translation API. Google limits calls by
-IP address, and all our calls share ours. So a flood of such requests would block real lookups.
+`/api/translate/[word]` is the one route that answers by calling someone else, on our quota. So it
+refuses a request that the word card could not have made (`GATE-1` to `GATE-5`). Otherwise anyone could
+use it as a general translation API. Google limits calls by IP address, and all our calls share ours,
+so a flood of such requests would block real lookups.
 
-| Gate | Rule | Reason for the limit |
-| --- | --- | --- |
-| `isSingleWord` | `GATE-1`, `GATE-2` | The longest word in the six artifacts has about 30 characters, and none holds whitespace. Hyphens and apostrophes are ordinary vocabulary, as in `arc-en-ciel` and `quelqu'un`, and French alone has about 3,000 hyphenated headwords. So only whitespace splits a word |
-| `isSourceLang`, and not Latin | `GATE-3` | It is the language being studied, so it always is. The card shows definitions for Latin and asks for no translation |
-| `isLangCode` | `GATE-4` | The target is any language Google takes, not one of the six, so shape is all there is to check. It still separates `ja` and `haw` from a string to hand upstream |
-
-Every refusal answers 400, not the 404 that the other routes use for an unknown language. Those routes
-looked, and have no such word list. This one refuses to forward the request. The tests check above all
-that Google is never called.
-
-Both predicates live in `lib/translate.ts`, next to `gtxUrl`, so the gate sits with the
-call it guards.
+A refusal answers 400, and not the 404 that the other routes use for an unknown language. Those routes
+looked, and have no such word list. This one refuses to forward the request.
 
 ### The rate limit in front of it
 
@@ -447,21 +430,18 @@ refusal is per IP rather than per word.
 
 ### The data cache
 
-Every lookup is cached by Next's fetch cache, with `revalidate` at 180 days. That number
-is only how long an entry counts as fresh.
+Next's fetch cache keeps each answer of Google. `revalidate` in the route is only how long an entry
+counts as fresh.
 
 Measured on production in October 2026: nearly every entry was still there after 15 minutes,
 under a third after 50 minutes, and none after 40 hours. So the cache spares a repeat lookup
 within the hour, and rarely for longer.
 
 **Nothing may rely on it.** Vercel promises no retention: its docs call the cache ephemeral,
-and say another project's writes can evict our entries. A hit saves a Google call, and that
-is all it may do. No rule, check or design may depend on an entry being there, and why it
-drops one is not worth chasing.
+and say another project's writes can evict our entries. No rule, check or design may depend on an
+entry being there, and why it drops one is not worth chasing.
 
-| Detail to keep | Why |
-| --- | --- |
-| A failed lookup is never cached | Next writes to the data cache only on a 200 (`patch-fetch.js`), so a transient Google error 502s and is retried rather than sticking for the TTL. Only a 200 we cannot parse would stick |
+Next keeps only an answer with status 200 (`patch-fetch.js`), so a failed lookup is asked again.
 
 | To read the cache | How |
 | --- | --- |
@@ -476,48 +456,33 @@ drops one is not worth chasing.
 
 ### English is Google's hub
 
-Only pairs touching English have a dictionary at all.
+Google has a scored dictionary only for pairs with English. What it returns for the others:
 
-| Pair | What Google returns | What we do |
-| --- | --- | --- |
-| Touches English | A scored dictionary block | Use it |
-| es→de, de→es | An unscored reverse lookup that routinely omits the primary sense: "agua" gives Gänsewein/Urin/Neigung and no "Wasser"; "libro" gives only "Blättermagen" | `parseSenseGroups` drops it, because a wholly unscored response is not a dictionary |
-| Any other non-English pair | An empty block | Nothing to use |
-
-That leaves those pairs with the plain translation, which is weak for a single word. It gets
-the number wrong (es→de "mujer" → "Frauen"), the case wrong ("feliz" → "Glücklich") or the
-sense wrong ("noche" → "Abend", "casa" → "heim"). So when neither side is English
-(`needsPivot`) the route pivots through English, in the steps `docs/translation.md` draws.
-The fetches run in series, and the plain translation is asked for only if the pivot finds
-nothing (`GATE-9`). That makes two Google calls for most lookups, and three for a word the
-pivot misses.
-
-| Detail to keep | Why |
+| Pair | What Google returns |
 | --- | --- |
-| Follow Google's group order, not the top score across groups | "verde" scores adjective "green" and noun "green" identically, and the noun translates it as a lawn: Grün/Rasen/Wiese |
-| Require `MIN_PIVOT_SCORE` confidence | Google's "amigo" entry tops out at .004 with no "friend" in it, and there the plain translation ("Freund") is the better answer |
-| A part-of-speech miss yields nothing | Better than a translation of a different word: "escuela" is never the verb "to school" |
+| es→de, de→es | A list without scores that often lacks the main sense: "agua" gives Gänsewein, Urin and Neigung, and no "Wasser" |
+| Any other pair without English | No dictionary |
+
+The plain translation of a single word is weak there. It gets the number wrong (es→de "mujer" →
+"Frauen"), the case wrong ("feliz" → "Glücklich") or the sense wrong ("noche" → "Abend"). So the route
+goes through English first (`GATE-9`). It makes its calls one after the other, and a word needs at most
+three.
 
 ## Wiktionary's translations
 
-`WIKT-1` to `WIKT-7` are the rules. The last two parts of this section are about the ten directions
-with English, and the six into Latin.
+`WIKT-1` to `WIKT-7` are the rules.
 
-No pair among the other five languages has a scored Google dictionary, so the pivot above
-takes every one of them through English. Google's own plain es→de answer goes through English
-as well, on both endpoints a server can call (`gtx`, and `dict-chrome-ex`):
+Google's plain es→de answer goes through English as well, on both endpoints that a server can call
+(`gtx`, and `dict-chrome-ex`). So every translation between two of the other five languages can take the
+wrong sense of an English word:
 
-| Spanish | Google es→en | Google es→de | Right German |
+| Spanish | Through | German from Google | Right German |
 | --- | --- | --- | --- |
 | `letra` | letter | Brief, a mailed letter | Buchstabe |
-| `mujer` | women | Frauen | Frau |
-| `siesta` | snap | Schnapp | Siesta |
+| `siesta` | nap, also the pile of cloth | Flor and Strich, beside Nickerchen | Siesta |
+| `criar` | raise | erhöhen, which raises a price | aufziehen |
 
-The pivot above takes the same flaw from the English word it passes through. `siesta` goes
-through "nap", which is also the pile of cloth, so `Flor` and `Strich` arrive beside
-`Nickerchen`. `criar` goes through "raise" and comes back as `erhöhen`, which raises a
-price. `tiempo` goes through "time" and loses `Wetter`. Each language's own Wiktionary
-lists translations into the others, by sense, with no English between.
+Each language's own Wiktionary lists translations into the others, by sense, with no English between.
 
 Measured on 2026-10-09:
 
@@ -528,37 +493,10 @@ Measured on 2026-10-09:
 | Can an edition's entries for the other language's words serve? | No. The German edition defines 2,765 Spanish words in German: 32% of A1, 9% of B1 |
 | So | Show both, each named. The target is the reader's own language, so the reader can judge its words, and a second list beside the first makes a stray sense visible |
 
-A direction between two of the five covers from about 70% to over 95% of A1. The French
-edition is the richest and the Italian and Portuguese ones the thinnest, so it↔pt and es↔it
-are the weakest directions. If a direction
-has no entry for a word, the card shows Google's line.
+`build-wiktionary.ts` prints how much of each band a direction covers. The French edition is the richest,
+and the Italian and Portuguese ones the thinnest.
 
-One route reads the artifacts, one direction at a time, the first time that direction is asked
-for. The browser loads none of them.
-
-How `build-wiktionary.ts` builds one direction:
-
-| Step | Rule | Why |
-| --- | --- | --- |
-| Per-sense tables | Read the tables an entry files under each sense, as well as its own | English keeps most of its tables there: about 600,000 items into the five, against 40,000 on entries. The other five keep none there, so reading both changes none of their 20 directions |
-| The English edition's dialects | Drop an item whose language is a variety (`Bavarian German`, `Louisiana French`) or whose tags call it dialectal, archaic or obsolete (`Alemannic-German`). Regional standards stay: `Brazil`, `Mexico`, `Switzerland` | The edition files them under the standard language, so `not` came out as nicht, net, nit, nüt |
-| Both editions | The source edition's entry lists its translations. The target edition's entries list theirs back, and inverting them finds the target words whose translations include the source word | Either half alone leaves most of a list out. For es↔de the German edition carries most of both directions: about half of the Spanish list by inversion against a quarter from the Spanish edition, and a third of the German list against a seventh |
-| Clean every string | Drop notes in brackets. Split variants on `,` `;` `/`. Drop a leading article, as `ARTICLE` lists them: elisions such as `l'` count, and so does the `to` before an English verb. Drop a term with a digit or with more than two words | The German edition writes `bolso (Handtasche), bolsa (Einkaufstasche)`, and whole proverbs. A target headword passes the same cleaning, or `landauf, landab` arrives as one term |
-| Order (`WIKT-4`) | Terms both editions give first, then the more frequent in the target list, then table order | Two sets of editors reaching a term separately is the one signal Wiktionary has. Frequency puts `mordsmäßig` and `Blättermagen` last |
-| Cap (`WIKT-4`) | Four terms | Google's line holds four |
-| Titles | The page is the entry the terms came from, under its own casing. Stored only if it differs from the word as the list displays it | `soler` displays as "Soler", the surname, but its translations are on `soler`. |
-
-| Detail to keep | Why |
-| --- | --- |
-| A route of its own, `/api/wiktionary` | It reads committed data and calls no one, so its line shows when Google fails (`WIKT-5`). Folded into `/api/translate`, it would go down with Google's 502 |
-| The card waits for both | The lines land in one render, so the card changes height once. A pair with English asks for Wiktionary's line after Google's, and still lands both at once |
-| Hidden if it adds nothing (`WIKT-3`) | `agua` would show `Wasser` twice |
-| The source's name trails its line | The line is a translation first. Leading names would also start the two lists at different places |
-| The source's name is `select-none` | A copied line stays the translation, as with the badges |
-| A link only if the edition has a page | In es→de about a thousand Spanish words have no page under any casing, and in de→es a few dozen German ones. The name stays, as plain text |
-| If Google has nothing, its line says why | It says `couldn’t translate` if the lookup failed, and `no translation` if Google answered empty. A failure is usually Google refusing our server for a while, so it must not read as a word with no translation. It names no source, because Google's own page still works for the reader |
-| Its link becomes a pill if nothing on the card translates | **Google Translate**, in full. Google's page is then the only way left to a meaning. So it is louder than the etymology pill under the search field, with full-contrast text and a `line-strong` border. If Wiktionary's line translates, the link stays its source's quiet name |
-| If Google's line has nothing, Wiktionary's comes first (`WIKT-1`) | The meaning comes first, level with the select, and Google's status follows it. Otherwise the card would open with "couldn’t translate" above a translation |
+Wiktionary has a route of its own, because a part of `/api/translate` would go down with Google's 502.
 
 | Known cost | Detail |
 | --- | --- |
@@ -577,35 +515,22 @@ To add a language:
 
 ### English, when Google has nothing
 
-`WIKT-6` is the rule. A pair with English needs no pivot, since Google's dictionary for it is
-direct and scored. Google's line comes back empty or not at all in spells: see "When Google
-refuses our server".
+`WIKT-6` is the rule. Google's dictionary for a pair with English is direct and scored, so its line comes
+first. Sometimes it is empty, mostly while
+[Google refuses our server](#when-google-refuses-our-server).
 
-| Detail | Why |
-| --- | --- |
-| Asked for only once Google's line is empty | Google's refusals answer fast, so the line costs one request to committed data after them, and nothing on a lookup that works |
-| Built like the other twenty | A direction covers over 90% of A1. On 120 random A1 and B1 words, the leading term was wrong once, and weaker than the best choice about seven times |
-| `useWiktionary` keys its answer to the word | The hook keeps its last answer while switched off, and a pair with English switches it on within one word. Unkeyed, the previous word's line would show for a frame, inside the live region |
-| The credits say when they apply (`CREDIT-5`) | "and where it has none, from the translation tables of…". The sentence states the condition, so it needs nothing from the card |
+On 120 random A1 and B1 words, Wiktionary's leading term was wrong once, and weaker than the best choice
+about seven times.
 
 ### Into Latin
 
-`GATE-10`, `WIKT-6` and `WIKT-7` are the rules. `docs/translation.md` holds
-what Google's two answers were measured at.
+`GATE-10`, `WIKT-6` and `WIKT-7` are the rules. `docs/translation.md` holds what Google's two answers
+were measured at.
 
 | Detail | Why |
 | --- | --- |
-| The source edition alone | Wiktextract has no extractor for the Latin Wiktionary, so there is nothing to invert |
-| Terms LatinISE holds fewer than 10 times are dropped | They are mostly misspellings (`ordinatrum`), other words (`Odera` for German `oder`) and coinages (`autocinetum`). It costs a few points of coverage |
-| The table's order, not frequency | A table starts from the main sense. By frequency, `time` led with `dies` and `dream` with `nox` |
-| Italian by frequency | Its tables are alphabetical, so `esercito` led with `acies` |
-| No length marks | Only some tables write them, and Google's line never does |
-| An entry whose capital the list does not show is skipped | The river `Nahe` put `Nava` under `nahe`, near |
-| Coverage | From about 90% of A1 for English down to 20% for Spanish |
-
-| Known cost | Detail |
-| --- | --- |
-| Verbs come in two citation forms | English tables write `rogo`, and French and German ones mostly `rogare` |
+| The source edition alone | Wiktextract has no extractor for the Latin Wiktionary, so there is nothing to read backwards |
+| Verbs come in two forms, a known cost | English tables write `rogo`, and French and German ones mostly `rogare` |
 
 ## CEFR levels on the translation
 
