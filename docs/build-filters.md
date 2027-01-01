@@ -17,7 +17,6 @@ These terms appear throughout:
 | Term | Meaning |
 | --- | --- |
 | Subtitles | The subtitle frequency list: SUBTLEX-US for English, OpenSubtitles for the others |
-| Written source | wordfreq's frequency list. It covers web text, news, books and Wikipedia, and subtitles too |
 | Lemma | The base word that a form belongs to: `go` for `went` |
 | Lemma list | michmech's list of which form belongs to which lemma |
 | Headword | A word that has an entry of its own in a dictionary or in the lemma list. The list "heads" that word |
@@ -28,7 +27,7 @@ These terms appear throughout:
 
 | Filter | Symbol | Rule | Why it exists |
 | --- | --- | --- | --- |
-| Two sources | `WRITTEN` | `FILTER-11` | [Subtitles lack formal and technical words](#written-text) |
+| Two sources | `wordfreqFile` | `FILTER-11` | [Subtitles lack formal and technical words](#written-text) |
 | Frequency floor | `MIN_COUNT`, `FLOOR_PM` | | [Rarer entries are mostly junk](#why-the-floor-stays-at-10) |
 | Other spellings | `respellings` | `FILTER-15` | [One word would hold two entries](#spellings-of-another-orthography) |
 | Wiktionary's inflections | `FORM_MAX_RATIO` | `FILTER-13` | The lemma list lacks some forms, such as German `komm` |
@@ -62,7 +61,7 @@ The best filter found was Hunspell plus a test for the shape of a lemma:
 | Where would the new words rank? | Below every word with a higher count, so in C2 at best |
 
 So a lower floor would add one bad word for every three good ones, and only at the end of C2.
-The written source is the better answer. It gives such a word a second frequency, so the word
+wordfreq is the better answer. It gives such a word a second frequency, so the word
 can rank as high as C1.
 
 ## Written text
@@ -103,7 +102,7 @@ share of words whose band equals the graded level. A word that our list lacks co
 EFLLex, FLELex and ELELex give a word the level of the first textbook that uses it. Kelly's
 levels are groups of about 1,000 words by rank, so only its ρ is meaningful.
 
-Someone also read 40 random words a band from the words that the written source adds. In
+Someone also read 40 random words a band from the words that wordfreq adds. In
 English, German and Portuguese, they held about as much junk as the subtitles do. French C1,
 Italian C2 and Spanish C1 held more. Spanish's junk is mostly verbs with an attached pronoun,
 such as `retirándose`. The clitic filter does not catch those, because it looks for hyphens.

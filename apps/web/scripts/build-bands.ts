@@ -3,9 +3,8 @@
 //
 //   tsx scripts/build-bands.ts [lang]   # one language, or all if omitted
 //
-// Each ranking is the mean of two sources: a subtitle list, and wordfreq (see `WRITTEN`). A
-// lemma list and Wiktionary merge each inflected form into its base word: go, goes, going, went
-// -> go.
+// Each ranking is the mean of two sources: a subtitle list, and wordfreq. A lemma
+// list and Wiktionary merge each inflected form into its base word: go, goes, going, went -> go.
 //
 // The CEFR limits come from the median ranks of the English CEFR-J Wordlist. Every language
 // uses the same limits. docs/build-filters.md holds the measured agreement.
@@ -84,7 +83,7 @@ interface FreqSource {
 // rank comes from the mean of its subtitle frequency and its wordfreq frequency.
 // docs/build-filters.md holds what else was measured.
 // @spec FILTER-11
-const WRITTEN = (code: string) => `wordfreq-${code}.msgpack.gz`;
+const wordfreqFile = (code: string) => `wordfreq-${code}.msgpack.gz`;
 // Where wordfreq's own large lists end, in occurrences per million.
 const FLOOR_PM = 0.01;
 // The lists end where C2 ends. Written German's compounds would otherwise make its list several
@@ -143,9 +142,9 @@ function unpack(buf: Buffer): unknown {
  * wordfreq's large list, per million. Words share a bin of one hundredth of a Zipf unit:
  * bin `i` holds the words at 10^(-i/100) of all tokens.
  */
-function readWritten(code: string): Map<string, number> {
-  const file = input(WRITTEN(code));
-  if (!existsSync(file)) throw new Error(`${WRITTEN(code)} is missing from data/inputs/ (see README.md)`);
+function readWordfreq(code: string): Map<string, number> {
+  const file = input(wordfreqFile(code));
+  if (!existsSync(file)) throw new Error(`${wordfreqFile(code)} is missing from data/inputs/ (see README.md)`);
   const bins = unpack(gunzipSync(readFileSync(file))) as unknown[];
   const pm = new Map<string, number>();
   bins.forEach((words, i) => {
@@ -985,12 +984,12 @@ function buildLang(cfg: LangConfig) {
 
   // --- The two frequency sources, per million, before any word is merged.
   const subsIn = readSubtitles(cfg);
-  const writtenIn = readWritten(cfg.code);
+  const wordfreqIn = readWordfreq(cfg.code);
 
   // An apostrophe word stays whole where the lemma list holds it, or where the subtitles
   // write it often and it does not start with an elision. Anything else splits.
   const starts = new Map<string, number>();
-  for (const source of [subsIn.pm, writtenIn]) {
+  for (const source of [subsIn.pm, wordfreqIn]) {
     for (const w of source.keys()) {
       if (!w.includes("'")) continue;
       const left = w.split("'")[0]!;
@@ -1004,10 +1003,10 @@ function buildLang(cfg: LangConfig) {
   const subs = splitApostrophes(subsIn.pm, whole, true);
   // wordfreq strips the apostrophe off an elision (`l'homme` -> `l`, `homme`), so the
   // fragment arrives as a word. A word the subtitles write more often with an apostrophe is one.
-  const written = new Map<string, number>();
-  for (const [w, f] of splitApostrophes(writtenIn, whole, false)) {
+  const wordfreq = new Map<string, number>();
+  for (const [w, f] of splitApostrophes(wordfreqIn, whole, false)) {
     if ((subs.get(`${w}'`) ?? 0) > (subs.get(w) ?? 0)) continue;
-    written.set(w, (written.get(w) ?? 0) + f);
+    wordfreq.set(w, (wordfreq.get(w) ?? 0) + f);
   }
   // wordfreq case-folds, which turns ß into ss. Its frequency is split over the spellings
   // the subtitles and the casing corpus write, in proportion to how often they write them.
@@ -1015,7 +1014,7 @@ function buildLang(cfg: LangConfig) {
     let corpusTotal = 0;
     for (const s of corpus.values()) corpusTotal += s.tot;
     const seen = (w: string) => (subs.get(w) ?? 0) + ((corpus.get(w)?.tot ?? 0) * 1e6) / Math.max(corpusTotal, 1);
-    for (const [w, f] of [...written]) {
+    for (const [w, f] of [...wordfreq]) {
       const at = [...w.matchAll(/ss/g)].map((m) => m.index!);
       if (!at.length) continue;
       const spellings = new Set<string>();
@@ -1027,8 +1026,8 @@ function buildLang(cfg: LangConfig) {
       const weights = [...spellings].map((s) => [s, seen(s)] as const);
       const total = weights.reduce((a, [, x]) => a + x, 0);
       if (total === 0) continue;
-      written.delete(w);
-      for (const [s, x] of weights) if (x > 0) written.set(s, (written.get(s) ?? 0) + (f * x) / total);
+      wordfreq.delete(w);
+      for (const [s, x] of weights) if (x > 0) wordfreq.set(s, (wordfreq.get(s) ?? 0) + (f * x) / total);
     }
   }
 
@@ -1038,14 +1037,14 @@ function buildLang(cfg: LangConfig) {
   // @spec FILTER-15
   const respelt = cfg.respell && cfg.spellDict
     ? respellings(
-        [...new Set([...subs.keys(), ...written.keys()])].filter((w) =>
-          Math.max(subs.get(w) ?? 0, written.get(w) ?? 0) >= FLOOR_PM),
+        [...new Set([...subs.keys(), ...wordfreq.keys()])].filter((w) =>
+          Math.max(subs.get(w) ?? 0, wordfreq.get(w) ?? 0) >= FLOOR_PM),
         cfg.respell,
         cfg.spellDict,
-        (w) => (subs.get(w) ?? 0) + (written.get(w) ?? 0),
+        (w) => (subs.get(w) ?? 0) + (wordfreq.get(w) ?? 0),
       )
     : new Map<string, string>();
-  for (const source of [subs, written]) {
+  for (const source of [subs, wordfreq]) {
     for (const [from, to] of respelt) {
       const f = source.get(from);
       if (f === undefined) continue;
@@ -1062,9 +1061,9 @@ function buildLang(cfg: LangConfig) {
   if (cfg.code !== "de") {
     for (const [w, s] of corpus) if (s.tot >= NAME_MIN_OBS && s.cap / s.tot >= NAME_CAP_SHARE) proper.add(w);
     if (cfg.spellDict) {
-      const ask = [...new Set([...subs.keys(), ...written.keys()])].filter((w) =>
+      const ask = [...new Set([...subs.keys(), ...wordfreq.keys()])].filter((w) =>
         !listed.has(w) && !wiktHeads.has(w) && /^\p{L}+$/u.test(w) &&
-        Math.max(subs.get(w) ?? 0, written.get(w) ?? 0) >= FLOOR_PM);
+        Math.max(subs.get(w) ?? 0, wordfreq.get(w) ?? 0) >= FLOOR_PM);
       const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
       const refused = hunspellRefuses([...ask, ...ask.map(cap)], cfg.spellDict);
       for (const w of ask) if (refused.has(w) && !refused.has(cap(w))) proper.add(w);
@@ -1077,12 +1076,12 @@ function buildLang(cfg: LangConfig) {
     }
     // wordfreq splits a hyphenated word, so the subtitles alone know it.
     if (w.includes("-")) return subs.get(w) ?? 0;
-    return ((subs.get(w) ?? 0) + (written.get(w) ?? 0)) / 2;
+    return ((subs.get(w) ?? 0) + (wordfreq.get(w) ?? 0)) / 2;
   };
   // Written text numbers its chapters and centuries: `xiv`, `xviii`. Italian `ci` and `vi` stay.
   const roman = (w: string) => w.length > 1 && ROMAN.test(w) && !listed.has(w) && !wiktHeads.has(w);
   const blended = new Map<string, number>();
-  for (const w of new Set([...subs.keys(), ...written.keys()])) {
+  for (const w of new Set([...subs.keys(), ...wordfreq.keys()])) {
     const f = value(w);
     if (f >= FLOOR_PM && !roman(w)) blended.set(w, f);
   }
@@ -1098,7 +1097,7 @@ function buildLang(cfg: LangConfig) {
     if (!by) lemmasOf.set(lf, (by = new Map()));
     by.set(lemma.toLowerCase(), [lemma, form]);
   }
-  const pmOf = (w: string) => (subs.get(w) ?? 0) + (written.get(w) ?? 0);
+  const pmOf = (w: string) => (subs.get(w) ?? 0) + (wordfreq.get(w) ?? 0);
   const wiktPairs: [string, string][] = [];
   for (const [lf, by] of lemmasOf) {
     // The lemma list wins wherever it has the form. A form Wiktionary also lists as a lemma
@@ -1199,7 +1198,7 @@ function buildLang(cfg: LangConfig) {
   // moves to the current spelling.
   // @spec FILTER-15
   const headRespelt = cfg.respell && cfg.spellDict
-    ? respellings(isHeadword, cfg.respell, cfg.spellDict, (w) => (subs.get(w) ?? 0) + (written.get(w) ?? 0))
+    ? respellings(isHeadword, cfg.respell, cfg.spellDict, (w) => (subs.get(w) ?? 0) + (wordfreq.get(w) ?? 0))
     : new Map<string, string>();
 
   // @spec FILTER-21
