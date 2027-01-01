@@ -161,7 +161,7 @@ The "dictionary gate" is rank 25,000. Different filters apply on each side of it
 | FILTER-3 | A word that the lemma list gives an entry of its own keeps that entry. It does not merge into another word. `FILTER-22` and `FILTER-23` hold the exceptions |
 | FILTER-4 | The last word of every list is in a band. The band `rare` is offered only if a list goes past rank 50,000 |
 | FILTER-5 | A personal name that is also an ordinary word of the language stays in the list |
-| FILTER-6 | A word has a capital if it mostly has one in the middle of a sentence. So German nouns and all proper nouns have one. Spanish and Italian weekdays and months do not |
+| FILTER-6 | A word has a capital if it mostly has one in the middle of a sentence. So German nouns and all proper nouns have one. Spanish and Italian weekdays and months do not. A word too rare to tell has one if the spell checker demands it, except a German verb |
 | FILTER-7 | A word that is mostly lowercase in the middle of a sentence is stored in lowercase, in every language |
 | FILTER-8 | The lemma list files some forms under a base word that is not a word. Such a base word has no entry. Its frequency counts for a form that people write |
 | FILTER-9 | Before the dictionary gate, a list holds no word that the spell checker refuses both with a capital and without one |

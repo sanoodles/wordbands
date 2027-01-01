@@ -549,11 +549,13 @@ const STEM_REPAIR: [RegExp, string][] = [[/á$/, "ar"], [/ê$/, "er"], [/ô$/, "
 // --- Casing: a lowercase word -> its capitalized spelling. A word that is absent stays
 // lowercase.
 //
-// Two sources decide, in this order:
+// Three sources decide, in this order:
 //
 //   1. The Leipzig sentences: how often the word has a capital in the middle of a sentence. The
 //      first word of a sentence does not count, because it always has one.
 //   2. The lemma list, for a word the sentences hardly hold, and only if the list has one spelling.
+//   3. The spell checker, for a word that neither of them decides. It gets a capital if the checker
+//      accepts it only with one.
 //
 // One threshold serves every language.
 const CASING_MIN_SHARE = 0.7;
@@ -1203,6 +1205,15 @@ function buildLang(cfg: LangConfig) {
   const gated = namedKeys.filter((w, i) => i >= gate && !kept(w)).length;
   const vouched = namedKeys.filter((w, i) => i >= gate && !known(w) && vouch(w)).length;
 
+  if (cased && cfg.spellDict) {
+    // The checker takes any German infinitive as a noun too, and lacks some as a verb: "verbuddeln".
+    const verb = (w: string) => cfg.code === "de" && own.has(w) && w.endsWith("n");
+    const undecided = keptKeys.filter((w) =>
+      !cased.casing.has(w) && !verb(w) && (corpus.get(w)?.tot ?? 0) < CASING_MIN_COUNT);
+    const capital = (w: string) => w[0]!.toUpperCase() + w.slice(1);
+    const refused = hunspellRefuses([...undecided, ...undecided.map(capital)], cfg.spellDict);
+    for (const w of undecided) if (refused.has(w) && !refused.has(capital(w))) cased.casing.set(w, capital(w));
+  }
   const ranked = cased ? keptKeys.map((w) => cased.casing.get(w) ?? w) : keptKeys;
 
   // Case-homographs among the ranked words: lowercase key -> both casings to translate.

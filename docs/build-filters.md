@@ -42,7 +42,7 @@ These terms appear throughout:
 | Dictionary gate | `dictGate` | `FILTER-12` | [The rare junk is misspellings and noise](#the-dictionary-gate) |
 | Morphology | `makeVouchMorphology` | `FILTER-10` | [No list can hold every German compound](#morphology) |
 | List end | `LIST_END` | `BAND-16` | C2 ends there |
-| Display casing | `buildCasing` | `FILTER-6`, `FILTER-7` | The sources are in lowercase, and German nouns have a capital |
+| Display casing | `buildCasing` | `FILTER-6`, `FILTER-7` | The sources are in lowercase, and German nouns have a capital. The casing corpus and the lemma list lack many rare ones, so the spell checker decides those |
 
 For clitics, neither the lemma list nor the rank could make the decision. The lemma list holds no
 hyphenated word. And `peut-être` and `rendez-vous` rank among forms such as `avez-vous` and `dis-moi`.
@@ -422,6 +422,18 @@ shows definitions and not Google's translation.
 | The list mixes periods | LatinISE runs from antiquity to modern times and holds much Christian Latin, so `deus` ranks high |
 | A participle or a plural folds into its base word | `maiores` opens `maior`. Wiktionary's choice of headword decides, so `epistula` opens `epistola` |
 | A form of two words opens only one of them | It is the word that the corpus means more often |
+
+## Checking a rebuild
+
+`pnpm lists:diff` prints what a rebuild changed: the words that entered or left, the changes of
+capitals and of band, and the forms that open another word. Read it before the commit, because the
+tests hold only a few examples of each rule. Read a random sample of each list now and then too.
+
+| What is wrong | Do |
+| --- | --- |
+| A whole class of words, and one rule fixes it | Add the rule |
+| A common form opens an unrelated word | Add one exception |
+| Anything else | Leave it. A list of hand fixes has to be kept up for every language |
 
 ## Defining levels
 

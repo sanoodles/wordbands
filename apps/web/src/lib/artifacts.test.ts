@@ -172,6 +172,16 @@ describe("display casing", () => {
     expect(cased("pt", "lisboa")).toBe("Lisboa");
   });
 
+  // The sentences hardly hold these, and the lemma list gives them no capital.
+  it("takes a rare word's capital from the spell checker", () => {
+    for (const w of ["Schlichtheit", "Leberkäse", "Konsonant"]) expect(cased("de", w), w).toBe(w);
+    expect(cased("pt", "checoslováquia")).toBe("Checoslováquia");
+  });
+
+  it("leaves a rare German verb lowercase, though the checker takes it only as a noun", () => {
+    for (const w of ["verbuddeln", "verknittern"]) expect(cased("de", w), w).toBe(w);
+  });
+
   it("leaves weekdays and months lowercase, which is where a rule would get it wrong", () => {
     expect(cased("es", "lunes")).toBe("lunes");
     expect(cased("es", "enero")).toBe("enero");

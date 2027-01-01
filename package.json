@@ -24,6 +24,7 @@
     "versions:check": "node scripts/check-versions.mjs",
     "decode:check": "node scripts/check-deployed-decodes.mjs",
     "a11y:check": "node scripts/check-a11y-transcript.mjs",
+    "lists:diff": "node scripts/diff-lists.mjs",
     "lemmas:report": "pnpm --filter @wordbands/web lemmas:report",
     "load:check": "node scripts/check-load.mjs",
     "a11y:update": "node scripts/check-a11y-transcript.mjs --update",
