@@ -113,8 +113,8 @@ with `pnpm load:check`.
 ## Rebuild the data
 
 The word lists and the other data files in `apps/web/data/` are committed, so you need not build them
-to run the app. To rebuild them, first put these inputs in that directory. Git ignores the inputs. In
-the table, "all" means every language except Latin:
+to run the app. To rebuild them, first put these inputs in `apps/web/data/inputs/`. In the table, "all"
+means every language except Latin:
 
 | Input | Languages | Source |
 | --- | --- | --- |

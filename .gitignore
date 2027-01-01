@@ -14,15 +14,4 @@ out/
 # Claude Code local (personal) settings
 .claude/settings.local.json
 
-# wordbands build inputs (the derived wordbands.<lang>.json artifacts are committed)
-apps/web/data/subtlex.csv
-apps/web/data/freq-*.txt
-apps/web/data/lemma-*.txt
-apps/web/data/casing-*.txt
-apps/web/data/names.txt
-apps/web/data/*.dic
-apps/web/data/*.aff
-apps/web/data/wiktextract-*.jsonl.gz
-apps/web/data/wordfreq-*.msgpack.gz
-apps/web/data/lexicon.*.json
-apps/web/data/latinise-*.txt
+apps/web/data/inputs/

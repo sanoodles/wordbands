@@ -17,6 +17,7 @@ import { jsonLines } from "./json-lines";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const data = (f: string) => resolve(here, "../data", f);
+const input = (f: string) => resolve(here, "../data/inputs", f);
 
 // Every one into every other. Each extract is read once, since French's alone is 700MB.
 const LANGS = ["es", "de", "fr", "it", "pt", "en"];
@@ -86,7 +87,7 @@ interface Edition {
 async function harvest(lang: string): Promise<Edition> {
   const translations = new Map([...LANGS, LATIN].filter((l) => l !== lang).map((l) => [l, new Map<string, string[]>()]));
   const heads = new Set<string>();
-  for await (const line of jsonLines(data(`wiktextract-${lang}.jsonl.gz`))) {
+  for await (const line of jsonLines(input(`wiktextract-${lang}.jsonl.gz`))) {
     type Item = { word?: string; lang_code?: string; lang?: string; tags?: string[] };
     const e = JSON.parse(line) as {
       word?: string;
@@ -146,7 +147,7 @@ async function latinCounts(): Promise<(term: string) => number> {
     const key = latinKey(word);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   };
-  for await (const line of createInterface({ input: createReadStream(data("latinise-6.txt")), crlfDelay: Infinity })) {
+  for await (const line of createInterface({ input: createReadStream(input("latinise-6.txt")), crlfDelay: Infinity })) {
     // A token is form, tag and lemma. The rest is markup.
     const [form, , lemma] = line.split("\t");
     if (lemma === undefined) continue;

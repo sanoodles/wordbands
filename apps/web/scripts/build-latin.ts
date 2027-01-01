@@ -15,6 +15,7 @@ import { jsonLines } from "./json-lines";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const data = (f: string) => resolve(here, "../data", f);
+const input = (f: string) => resolve(here, "../data/inputs", f);
 
 // Where B2 ends. Below it the corpus's own lemma errors outnumber the rare words, and C1 and C2
 // would claim a precision that the counts lack.
@@ -118,11 +119,11 @@ function condense(glosses: string[]): string {
 }
 
 /**
- * The extract's Latin entries, cut to what this build reads. Kept in the gitignored
- * `lexicon.la.json`, one entry a line, because the extract is over 1GB of JSON.
+ * The extract's Latin entries, cut to what this build reads. Kept in
+ * `data/inputs/lexicon.la.json`, one entry a line, because the extract is over 1GB of JSON.
  */
 async function readEntries(): Promise<Entry[]> {
-  const from = data("wiktextract-la.jsonl.gz"), kept = data("lexicon.la.json");
+  const from = input("wiktextract-la.jsonl.gz"), kept = input("lexicon.la.json");
   if (!existsSync(kept) || statSync(kept).mtimeMs < statSync(from).mtimeMs) {
     const out: string[] = [];
     for await (const line of jsonLines(from)) {
@@ -204,7 +205,7 @@ async function main() {
 
   // Each distinct line once, since the corpus repeats a few hundred thousand of them.
   const tokens = new Map<string, number>();
-  const lines = createInterface({ input: createReadStream(data("latinise-6.txt"), "utf8"), crlfDelay: Infinity });
+  const lines = createInterface({ input: createReadStream(input("latinise-6.txt"), "utf8"), crlfDelay: Infinity });
   for await (const line of lines) if (line[0] !== "<") bump(tokens, line, 1);
 
   // Form, lemma and whether the tag is a word that takes no endings -> count.

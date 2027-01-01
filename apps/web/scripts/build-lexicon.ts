@@ -1,6 +1,6 @@
 // Reads each language's own Wiktionary into a small file for build-bands.ts, because the
-// extract is too large to read on every build. Input: `data/wiktextract-<code>.jsonl.gz`.
-// Output: `data/lexicon.<code>.json`.
+// extract is too large to read on every build. Input: `data/inputs/wiktextract-<code>.jsonl.gz`.
+// Output: `data/inputs/lexicon.<code>.json`.
 //
 //   tsx scripts/build-lexicon.ts [lang]   # one language, or all if omitted
 import { writeFileSync } from "node:fs";
@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { jsonLines } from "./json-lines";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const data = (f: string) => resolve(here, "../data", f);
+const input = (f: string) => resolve(here, "../data/inputs", f);
 
 const LANGS = ["en", "es", "fr", "de", "pt", "it"];
 
@@ -67,7 +67,7 @@ async function extract(lang: string): Promise<Lexicon> {
   const forms = new Map<string, [string, string]>();
   const invariable = new Set<string>();
   const place = new Set<string>(), person = new Set<string>(), country = new Set<string>();
-  for await (const line of jsonLines(data(`wiktextract-${lang}.jsonl.gz`))) {
+  for await (const line of jsonLines(input(`wiktextract-${lang}.jsonl.gz`))) {
     const e = JSON.parse(line) as Entry;
     const w = e.word?.trim();
     if (e.lang_code !== lang || !w || w.includes(" ")) continue;
@@ -124,7 +124,7 @@ async function main() {
   for (const lang of LANGS) {
     if (only && only !== lang) continue;
     const lex = await extract(lang);
-    writeFileSync(data(`lexicon.${lang}.json`), JSON.stringify(lex));
+    writeFileSync(input(`lexicon.${lang}.json`), JSON.stringify(lex));
     console.log(`[${lang}] heads ${lex.heads.length.toLocaleString()}, names ${lex.names.length.toLocaleString()},`,
       `abbreviations ${lex.abbrev.length.toLocaleString()}, forms ${lex.forms.length.toLocaleString()},`,
       `places ${lex.places.length.toLocaleString()}`);

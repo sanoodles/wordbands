@@ -104,8 +104,7 @@ link and the browser's history hold the whole page. `URL-1` to `URL-13` are the 
 ## Build inputs
 
 [README.md](README.md#rebuild-the-data) lists the inputs, where each one comes from, and the commands.
-They are gitignored and live in `apps/web/data/`. CI and Vercel read the committed artifacts and never
-run a build.
+CI and Vercel read the committed artifacts and never run a build.
 
 | Warning | Detail |
 | --- | --- |
@@ -121,7 +120,7 @@ To add a language:
 
 | Step | Do |
 | --- | --- |
-| 1 | Put its inputs in `data/` |
+| 1 | Put its inputs in `data/inputs/` |
 | 2 | Add it to `LANGS` in `build-lexicon.ts`, and run `build:lexicon <code>` |
 | 3 | Add an entry to `LANGS` in `build-bands.ts`, and run `build:bands <code>` |
 | 4 | Add it to `SOURCE_LANGS` in `languages.ts`. `pnpm typecheck` then names every table that lacks it |
@@ -331,7 +330,7 @@ To add a language:
 
 | Step | Do |
 | --- | --- |
-| 1 | Put its extract in `data/` |
+| 1 | Put its extract in `data/inputs/` |
 | 2 | Add it to `LANGS` in `build-wiktionary.ts` and to `WIKTIONARY_LANGS` in `languages.ts` |
 | 3 | Add its directions to `WIKTIONARY` in `bands.ts`, English's included. `bands.test.ts` fails if this and `WIKTIONARY_LANGS` disagree |
 | 4 | Run `build:wiktionary` |

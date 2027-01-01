@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const data = (f: string) => resolve(here, "../data", f);
+const input = (f: string) => resolve(here, "../data/inputs", f);
 
 interface BandDef {
   key: string;
@@ -143,8 +144,8 @@ function unpack(buf: Buffer): unknown {
  * bin `i` holds the words at 10^(-i/100) of all tokens.
  */
 function readWritten(code: string): Map<string, number> {
-  const file = data(WRITTEN(code));
-  if (!existsSync(file)) throw new Error(`${WRITTEN(code)} is missing from data/ (see README.md)`);
+  const file = input(WRITTEN(code));
+  if (!existsSync(file)) throw new Error(`${WRITTEN(code)} is missing from data/inputs/ (see README.md)`);
   const bins = unpack(gunzipSync(readFileSync(file))) as unknown[];
   const pm = new Map<string, number>();
   bins.forEach((words, i) => {
@@ -159,7 +160,7 @@ function readWritten(code: string): Map<string, number> {
 
 /** The subtitle list, per million, and its floor in the same unit. */
 function readSubtitles(cfg: LangConfig): { pm: Map<string, number>; floor: number } {
-  const lines = readFileSync(data(cfg.freq.file), "utf8").split(/\r?\n/);
+  const lines = readFileSync(input(cfg.freq.file), "utf8").split(/\r?\n/);
   let wCol: number, fCol: number, start: number;
   if (cfg.freq.format === "csv") {
     const [header] = lines;
@@ -214,7 +215,7 @@ function splitApostrophes(pm: Map<string, number>, whole: Set<string>, keep: boo
 
 /** The asked spellings hunspell refuses, in one call. */
 function hunspellRefuses(asked: string[], dictBase: string | string[]): Set<string> {
-  const dict = [dictBase].flat().map(data).join(",");
+  const dict = [dictBase].flat().map(input).join(",");
   const r = spawnSync("hunspell", ["-d", dict, "-l"], {
     input: asked.join("\n") + "\n",
     encoding: "utf8",
@@ -284,8 +285,8 @@ interface Lexicon {
 const WEB_TOKENS = ["http", "https", "www", "html"];
 
 function readLexicon(code: string): Lexicon {
-  const file = data(`lexicon.${code}.json`);
-  if (!existsSync(file)) throw new Error(`lexicon.${code}.json is missing from data/: run build:lexicon`);
+  const file = input(`lexicon.${code}.json`);
+  if (!existsSync(file)) throw new Error(`lexicon.${code}.json is missing from data/inputs/: run build:lexicon`);
   return JSON.parse(readFileSync(file, "utf8")) as Lexicon;
 }
 
@@ -337,7 +338,7 @@ interface LangConfig {
    */
   dictGate?: number;
   /**
-   * The names of the Hunspell dictionaries in `data/`, which check the words before rank
+   * The names of the Hunspell dictionaries in `data/inputs/`, which check the words before rank
    * `DICT_GATE` (see `spellRejects`). Portuguese and English need two each, because each has
    * two standard spellings.
    */
@@ -684,7 +685,7 @@ const NAME_DET_SHARE = 0.1;
 let namesCache: Set<string> | null = null;
 const loadNames = () =>
   (namesCache ??= new Set(
-    readFileSync(data(NAMES_FILE), "utf8")
+    readFileSync(input(NAMES_FILE), "utf8")
       .split(/\r?\n/)
       .map((l) => l.replace(/^﻿/, "").trim().toLowerCase())
       .filter(Boolean),
@@ -706,7 +707,7 @@ interface CorpusStat {
 
 function corpusCasing(file: string, determiners: Set<string>): Map<string, CorpusStat> {
   const stat = new Map<string, CorpusStat>();
-  for (const line of readFileSync(data(file), "utf8").split(/\r?\n/)) {
+  for (const line of readFileSync(input(file), "utf8").split(/\r?\n/)) {
     const tab = line.indexOf("\t");
     if (tab < 0) continue;
     const toks = line.slice(tab + 1).match(CASING_TOKEN);
@@ -833,13 +834,13 @@ function spellRejects(words: string[], dictBase: string | string[]): Set<string>
   const bases = [dictBase].flat();
   for (const base of bases) {
     for (const ext of [".dic", ".aff"]) {
-      if (existsSync(data(base) + ext)) continue;
-      throw new Error(`${base}${ext} is missing from data/ (see README.md)`);
+      if (existsSync(input(base) + ext)) continue;
+      throw new Error(`${base}${ext} is missing from data/inputs/ (see README.md)`);
     }
   }
   // hunspell takes several dictionaries comma-separated and accepts a word any of them
   // holds, which is how one language spans two orthographies.
-  const dict = bases.map(data).join(",");
+  const dict = bases.map(input).join(",");
   const ask = (spell: (w: string) => string) => {
     const asked = words.map(spell);
     const r = spawnSync("hunspell", ["-d", dict, "-l"], {
@@ -973,7 +974,7 @@ function buildLang(cfg: LangConfig) {
   // The lemma list as written, `lemma<TAB>form`, and every word it writes in either column.
   // The name filter and the numeral test consult it alone.
   const listPairs: [string, string][] = [];
-  for (const line of readFileSync(data(cfg.lemmaFile), "utf8").split(/\r?\n/)) {
+  for (const line of readFileSync(input(cfg.lemmaFile), "utf8").split(/\r?\n/)) {
     const [lemma, form] = line.replace(/^﻿/, "").split("\t");
     if (lemma && form) listPairs.push([lemma, form]);
   }
