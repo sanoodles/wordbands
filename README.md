@@ -42,6 +42,10 @@ checkers, a [list of names](https://github.com/smashew/NameDatabases) and the
 [Leipzig Corpora](https://wortschatz.uni-leipzig.de/en/download).
 [docs/build-filters.md](docs/build-filters.md) says why each filter exists, and what was measured.
 
+A test checks the Spanish merge against words whose base word was marked by people. They come from the
+[AnCora treebank](https://github.com/UniversalDependencies/UD_Spanish-AnCora) of Universal Dependencies,
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `pnpm lemmas:report` prints the result.
+
 ### CEFR levels
 
 A word's CEFR level comes from its frequency rank. Every language uses the same ranks:
@@ -128,6 +132,7 @@ means every language except Latin:
 | `<base>.dic` and `<base>.aff` | all | `LibreOffice/dictionaries`. `spellDict` in the `LANGS` table of `build-bands.ts` names each file, and a comment there names its directory |
 | `wiktextract-<code>.jsonl.gz` | all | kaikki.org's extract of the language's own Wiktionary. The six are about 2GB. The defining-vocabulary repo reads the same files, so a symlink to them works |
 | `wiktextract-la.jsonl.gz` | Latin | `kaikki.org-dictionary-Latin.jsonl.gz`, from https://kaikki.org/dictionary/Latin/ |
+| `ud-es-<part>.conllu` | es | `es_ancora-ud-<part>.conllu` for `train`, `dev` and `test`, from tag `r2.19` of `UniversalDependencies/UD_Spanish-AnCora`. Only `build:lemma-reference` reads them |
 | `latinise-6.txt` | Latin, as a source and as a target | The LatinISE corpus, version 6: `latin14.txt` at http://hdl.handle.net/11372/LRT-6140. Do not take version 4, whose license is non-commercial |
 
 `build:bands` also runs `hunspell`, so install that program. Then run:

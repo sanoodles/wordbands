@@ -259,6 +259,25 @@ show that French `nous` had gone to `le`.
 | English adjectives in `-ing` and `-ed` still merge | `interesting` counts for `interest` |
 | Some participles merge into another participle and not into the verb | Italian `finita` counts for `finito`, which the list heads as well as `finire` |
 
+### Lemma accuracy
+
+`lemma-accuracy.test.ts` looks up common Spanish forms and compares the entry that opens with the
+treebank's lemma (`FILTER-24`). `pnpm lemmas:report` prints the scores and the wrong forms.
+
+| To read it | Detail |
+| --- | --- |
+| Use it as a trend | The treebank has conventions of its own, and a form that belongs to several words is left out. So the score is not the share of lookups that are right |
+| Read the wrong forms before the score | Each one is an error to fix or a difference to accept. Accepting an error hides it |
+| Compare the two scores without accepted differences | One is for the forms that the report names, and one for those held back. If only the first rises, a fix helped the named forms and not the language |
+| The floors miss the loss of a single form | `FILTER-22` has its own test for the exceptions that matter most |
+| It runs only when the defining levels match the list | After a rebuild, emit them first, as for every other test that reads a list |
+| The held-back forms are not fully independent | The merge rules and some exceptions were chosen with the same treebank, before any form was held back |
+
+The reference is committed, so CI can compute the score. Run `build:lemma-reference` again only for a
+new treebank release. The treebanks for English, French, German and Portuguese are under CC BY-SA 4.0,
+so the same can be done there. The Italian one that was scored, ISDT, is under CC BY-NC-SA 3.0, so its
+extract does not belong in this public repo (read on 2027-01-01).
+
 ### German forms that the list heads
 
 michmech heads `gesagt`, `kleinere` and `versuchte` as well as `sagen`, `klein` and `versuchen`.

@@ -16,6 +16,8 @@
     "build:wiktionary": "tsx scripts/build-wiktionary.ts",
     "build:latin": "tsx scripts/build-latin.ts",
     "build:lexicon": "tsx scripts/build-lexicon.ts",
+    "build:lemma-reference": "tsx scripts/build-lemma-reference.ts",
+    "lemmas:report": "LEMMA_REPORT=1 vitest run --reporter=default --silent=false src/lib/lemma-accuracy.test.ts",
     "build:fondue-css": "tsx scripts/build-fondue-css.ts"
   },
   "dependencies": {
