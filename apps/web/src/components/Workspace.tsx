@@ -828,7 +828,9 @@ export default function Workspace({
               <NewTabHelp />
               {/* @spec ETYM-1, ETYM-4
                   Under the field and not on the card, because the target does not change a word's history.
-                  It is hidden while an error shows, because the field's word then has no entry. */}
+                  It is hidden while an error shows, because the field's word then has no entry.
+                  It does not name the dictionary, because DWDS, CNRTL and RAE are abbreviations,
+                  and each would need its full form (3.1.4). */}
               {(info || loading) && !error && (
                 // Flex, so the row is the pill's 44px with no line box under it.
                 <div className="tw-mt-3 tw-flex">

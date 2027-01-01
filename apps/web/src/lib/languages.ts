@@ -99,9 +99,11 @@ const bare = (w: string) => w.toLowerCase().normalize("NFD").replace(/\p{M}/gu, 
  */
 const ETYMOLOGY: Record<SourceLang, (word: string) => string> = {
   en: (w) => `https://www.etymonline.com/word/${encodeURIComponent(w)}`,
-  // The entry, not Pfeifer's own page: a compound he lacks still shows its parts there.
+  // The entry, not Pfeifer's own page: a compound he lacks still shows its parts there. The
+  // capital stays, because `essen` and `Essen` are two entries.
   de: (w) => `https://www.dwds.de/wb/${encodeURIComponent(w)}#etymwb-1`,
   fr: (w) => `https://www.cnrtl.fr/etymologie/${encodeURIComponent(w)}`,
+  // Lowercase, because the page is case-sensitive: `Dios` has no entry, and `dios` has one.
   es: (w) => `https://dle.rae.es/${encodeURIComponent(w.toLowerCase())}`,
   it: (w) => `https://dizionario.internazionale.it/parola/${encodeURIComponent(bare(w))}`,
   pt: (w) => `https://dicionario.priberam.org/${encodeURIComponent(w)}`,

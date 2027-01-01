@@ -263,7 +263,8 @@ const PICK =
 
 /**
  * One line of translations, each with its CEFR level if we index the target language. The
- * separators are plain text, so a copied line is only the translation.
+ * separators are plain text, so a copied line is only the translation. The order stays the
+ * source's, which puts the likeliest meaning first. The levels do not change it.
  *
  * A term with a level has an element of its own, so that its badge can point at it. With
  * `onPick`, that element is a button. No check is needed first, because a level means that the

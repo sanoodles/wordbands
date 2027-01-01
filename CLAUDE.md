@@ -534,66 +534,20 @@ were measured at.
 
 ## CEFR levels on the translation
 
-Google orders the alternatives by confidence, not by difficulty, so a three-to-four
-band spread arrives as a flat list of equals: "agua" A1 beside "abrevar" C2, "buddy" A1
-beside "cobber" C2. `/api/translate` annotates every dictionary term, and the plain
-translation, with its CEFR band and rank in the target language. The card trails each with a
-quiet `CefrBadge` carrying the band name and rank in its tooltip.
+Google orders the terms by confidence, not by difficulty. So "agua" gives an A1 word beside "abrevar",
+which is C2. The card shows the level of each term, so that a learner can pick one of their own level.
 
-| Rule | Detail |
-| --- | --- |
-| The order stays Google's | The badge lets a learner filter; it does not re-rank |
-| Annotate server-side | It happens in the route that already fetches the translation, so it costs no extra round trip |
-| `levels` is keyed by the term as Google spelled it | `getLevel` keys case-insensitively underneath |
-| Some terms go unbadged | Phrases ("de agua") and inflected forms the lemma merge folded away ("eating"): a few percent of terms |
-| The looked-up word gets the same badge inside the search field | In Frequency view that is the only place its CEFR level shows at all |
+`levelsOf` in `bands.ts` finds the levels, `Terms` in `WordCard.tsx` shows them, and `CefrBadge` draws
+each one. A phrase ("de agua") or an inflected form ("eating") is not in our lists, so it has no level
+and cannot be clicked.
 
-### Clicking an alternative
+The level of the looked-up word shows inside the search field. In the Frequency and Defining views that
+is the only place for it. An `<input>` cannot hold other elements, so `WordSearchBox` lays the badge over
+it, and its comments say how. If the badge does not fit, the card shows the level.
 
-A badged term is also a button. A click on it switches the source language to the language of that term,
-and looks the term up. The target becomes the language just left. `SwapButton` does the same with the
-first term.
-
-| Rule | Why |
-| --- | --- |
-| Only a badged term | The badge shows that the language's own list holds the term. The rest are phrases and inflected forms, which the list lacks |
-| So it needs no check first | `SwapButton` takes the first term, which the list may lack. So it asks `/api/word` first, and leaves the field empty if the new language lacks the term |
-| `Workspace` withholds the handler rather than the card refusing | Same gate as the button: only the six can be studied. A card given no way to pick renders the terms as it always did |
-| Underlined on hover only | Six standing underlines read as a row of links rather than as what the word means |
-| The button stays | It works even if the translation is a phrase, and it is always in the same place |
-
-### Markup
-
-| Rule | Why |
-| --- | --- |
-| Separators are bare text | Nothing but the badge sits between one term and the next |
-| A badged term is wrapped in a `<span id>`, or in the button if it can be picked | The badge's description points at it. A term without a badge needs no wrapper |
-| The badge is `select-none` | A copied line is then the translation and nothing else. The margin keeps a space out of it; without this the letters stayed, and "water, aqua" copied as "waterA1, aquaB2" |
-| A term and its badge sit in one `whitespace-nowrap` span | A wrap can never split the two. Leaving out the whitespace is not enough: a pickable term is a button, an atomic inline, which a line may break after |
-| `role="img"` carries the detail as the badge's accessible name | Hidden text would say the same thing but ride along into anything copied out of the translation |
-| The word the badge is for is its **description**, not part of its name | Reading the line, the word and its badge are already adjacent, so a name holding both would say the word twice. Tabbing lands on the badge alone, where the level has no subject. A description is announced on focus and not while reading, which is the split exactly |
-
-### The badge in the search field
-
-An `<input>` cannot hold other elements, so `WordSearchBox` lays one over it. That overlay is an
-absolutely-positioned run with an `invisible` copy of the value, followed by the badge. The copy has the
-same font as the field, so the badge sits where the text ends, and nothing is measured. When Diatype
-replaces the fallback font, the badge moves by itself.
-
-| Rule | Why |
-| --- | --- |
-| The run is inline, not a flex row | The badge takes the word's baseline instead of being centred against it |
-| `TEXT_INSET` mirrors where Fondue starts the text | 1px root border plus 12px input padding. That CSS module's class is a build hash, so it cannot be read |
-| Pass `badge` only while the field still holds the resolved word | Pressed against the text, a stale level reads as a claim about what is being typed |
-| Stand down whenever the spinner is up | They share that strip of the box, and mid-lookup the level is unknown anyway |
-| Hide it when the word leaves no room | 27-char German at a 250px phone field. `fits` compares the overlay's scroll and client widths, and re-measures on a resize as well as on a new value |
-| Hide with `visibility`, keeping the badge in the DOM | It keeps its slot, so the measurement cannot oscillate with its own answer |
-| Report `fits`, so the level lands somewhere | Hidden here it would show nowhere at all in Frequency and Defining view (1.4.10), so `Workspace` hands it to the card, which prints it beside its heading. Only then, so the level is never in both places |
-| Under forced colours the overlay is not rendered at all | Forced colours fill every box with `Canvas` **at paint time**, so the overlay would cover the word. `getComputedStyle` still reports the transparent fill that we asked for, so the cause is hard to see. No style of ours undoes it reliably. So `useForcedColors` drops the overlay and reports `fits` false, and the card then shows the level, as the row above says |
-| The overlay is `pointer-events-none` except the badge | Clicking the badge puts the caret at the end of the word, which is what a click just past the text means |
-| This badge alone is `padded` | At 15×14 it is under the 24px of 2.5.8. A badge on a translation's term is inline in a sentence, which 2.5.8 exempts, and padding would space the words apart. This one is not in a sentence. A negative margin takes back the padding on the right. The padding on the left is the gap between the word and the badge |
-
-Three ways of keeping the overlay under forced colours were measured, and none is good enough:
+Under forced colours the overlay is not rendered, because the browser fills every box with a solid colour
+when it paints, and the overlay would then cover the word. `getComputedStyle` still reports a transparent
+fill, so the cause is hard to see. Three ways of keeping the overlay were measured and rejected:
 
 | Instead of dropping it | Why not |
 | --- | --- |
@@ -622,17 +576,6 @@ all six:
 The misses are mostly what no dictionary headwords: clitic verb forms (`chantajearme`,
 `fraintendetemi`), names (`Lincoln`), and nonce compounds (`riesendeal`).
 
-| Detail to keep | Why |
-| --- | --- |
-| The DWDS entry with `#etymwb-1`, not Pfeifer's own page | Pfeifer's page has 32 of the 60. The DWDS has an entry for 55, and the anchor scrolls to his text if there is one |
-| German keeps its capital | `essen` and `Essen` are two DWDS entries |
-| The RAE's dictionary gets lowercase | It is case-sensitive: `Dios` has no entry and `dios` does |
-| The Nuovo De Mauro gets no diacritics either | Its URLs drop them: `/parola/caffè` is a 404 and `/parola/caffe` the entry |
-| Under the search field, not on the word card | It is the word's history, not its meaning, so no target changes it. On the card, a translation of two lines pushes it to a third row: es→de `siesta` at 1280px makes the hero row 190px there, against 164px under the field. If nothing translates, it would also be a second pill beside Google's |
-| It follows the card's word, in the language that word was found in (`ETYM-4`) | The field may hold a word still being typed. During a switch of language the card still shows the old word, and the new language's dictionary may lack it |
-| It goes while a lookup's error shows (`ETYM-4`) | Beside a word the dictionary does not hold, it would read as that word's link |
-| Visible text "Etymology", not the dictionary's name | DWDS, CNRTL and RAE are abbreviations, and each would owe an expansion (3.1.4). |
-
 | Measured and rejected | Why not |
 | --- | --- |
 | English Wiktionary for all six | It is in English like the page, and one URL fits every language. It has fewer etymologies everywhere but German, where the DWDS entry's parts still put it behind |
@@ -640,6 +583,8 @@ The misses are mostly what no dictionary headwords: clitic verb forms (`chantaje
 | Treccani for Italian | Its URLs number homographs (`quanto1`) and drop accents, and a miss redirects to the home page. Its search is full text: `barocca` finds `maiuscolo` first |
 | etimo.it for Italian | Pianigiani's 1907 dictionary, as scanned page images |
 | etimologias.dechile.net for Spanish | 40 of 60, against the RAE's 47 |
+| Pfeifer's own page for German | It has 32 of the 60 words. The DWDS has an entry for 55, and the link's anchor scrolls to Pfeifer's text if there is one |
+| The link on the word card | A translation of two lines pushes it to a third row, which makes the hero row taller. If nothing translates, it would also be a second pill beside Google's |
 
 ## Width on a phone
 
