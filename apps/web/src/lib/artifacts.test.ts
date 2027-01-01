@@ -96,14 +96,15 @@ describe("which word a form belongs to", () => {
   it("keeps the exceptions with the word nearly every use means", async () => {
     for (const [lang, form, lemma] of [
       ["fr", "soit", "être"], ["it", "fa", "fare"], ["it", "delle", "della"], ["pt", "quer", "querer"],
-      ["es", "he", "haber"], ["es", "sé", "saber"], ["it", "visto", "vedere"], ["it", "saluti", "saluto"],
+      ["es", "he", "haber"], ["es", "sé", "saber"], ["es", "son", "ser"], ["es", "era", "ser"],
+      ["it", "visto", "vedere"], ["it", "saluti", "saluto"],
       ["fr", "tue", "tuer"], ["es", "suele", "soler"], ["pt", "correta", "correto"],
       ["it", "migliori", "migliore"], ["de", "dachte", "denken"], ["de", "gedachten", "denken"],
       ["de", "gehört", "gehören"],
     ] as const) expect(await resolveForm(lang, form), `${lang} ${form}`).toBe(lemma);
     for (const [lang, ...words] of [
       ["fr", "nous", "vous", "fils", "cours", "sens"], ["de", "wegen", "trotz", "Nähe", "falls"],
-      ["en", "media", "data", "clothes", "thanks"], ["es", "gracias", "vacaciones"],
+      ["en", "media", "data", "clothes", "thanks"], ["es", "gracias", "vacaciones", "nos", "sones"],
       ["pt", "ato", "correto", "equipe"], ["it", "incinta", "sci", "ipotesi"],
     ] as const) for (const w of words) expect(held(lang, w), `${lang} ${w}`).toBe(true);
     // Their declined forms would otherwise hold an entry under each.

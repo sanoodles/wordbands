@@ -291,7 +291,7 @@ const LANGS: Record<string, LangConfig> = {
     lemmaFile: "lemma-es.txt",
     lemmaByUse: true,
     exceptions: pairsOf(`
-      un>uno esto>este he>haber des>dar sé>saber ven>venir ande>andar cabe>caber
+      un>uno nos>nos son>ser sones>sones era>ser esto>este he>haber des>dar sé>saber ven>venir ande>andar cabe>caber
       volando>volar sentado>sentar forzado>forzar temblando>temblar mamando>mamar tiritando>tiritar
       medido>medir abundo>abundar aposta>apostar zafo>zafar ganas>gana estados>estado compras>compra
       entradas>entrada llamadas>llamada heridas>herida gafas>gafas

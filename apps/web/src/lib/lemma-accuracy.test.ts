@@ -15,7 +15,7 @@ const pairs = (s: string) => s.trim().split(/\s+/);
  */
 const ACCEPTED: Record<string, string[]> = {
   "the treebank files every pronoun under `yo`, `tú` or `él`, and every article under `el`": pairs(`
-    la>la lo>lo se>se le>le mí>mí les>les ellos>ellos los>los las>la me>me
+    la>la lo>lo se>se le>le mí>mí les>les ellos>ellos los>los las>la me>me nos>nos
   `),
   "the treebank files a short form and its long form under one lemma, and not always the long one": pairs(`
     tan>tan buen>bueno buenos>bueno buenas>bueno primer>primer tercer>tercer mala>malo malos>malo
@@ -41,7 +41,7 @@ const ACCEPTED: Record<string, string[]> = {
 
 // A little under the scores of the day they were set, so that a rebuild may move a few rare forms.
 // Raise them after a fix. Lower one only for a loss that was read and accepted.
-const FLOORS = { uses: 98.3, forms: 97.9, heldBackForms: 94.4 };
+const FLOORS = { uses: 99.0, forms: 97.9, heldBackForms: 94.4 };
 
 interface Row {
   form: string;

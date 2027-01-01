@@ -400,7 +400,7 @@ describe("the defining view", () => {
     expect(none("pt")).toBe(9067);
     expect(none("it")).toBe(6027);
     expect(none("fr")).toBe(900);
-    expect(none("es")).toBe(8799);
+    expect(none("es")).toBe(8800);
     expect(none("de")).toBe(4474);
     expect(none("en")).toBe(1130);
   });
