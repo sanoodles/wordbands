@@ -142,8 +142,8 @@ export const wiktionaryHref = (title: string, source: SourceLang) =>
 
 /**
  * A typed word, spelled as the lists spell it: composed letters and a straight apostrophe,
- * because phones type `’`. Latin also loses its length marks, ligatures and `j`: `vīta`,
- * `cælum`, `jam`.
+ * because phones type `’`. Latin also loses its length marks, and its ligatures and `j` are
+ * respelled: `vīta` -> `vita`, `cælum` -> `caelum`, `jam` -> `iam`.
  * @spec BAND-19, BAND-23
  */
 export function asListed(s: string, source: SourceLang): string {

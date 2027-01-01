@@ -671,9 +671,9 @@ describe("full screen", () => {
   /** Where a rank label sits across and a row label sits down. Both stay in view at 2×. */
   const marks = (dialog: Element) => [labelsIn(dialog).at("6k"), labelsIn(dialog).top("D4")];
   /**
-   * Checks that a zoom by `k` moved the point at `from` to `to`, so each label is `k` times as
-   * far from it. jsdom puts the canvas at the window's corner, so pointer and label positions
-   * are the same.
+   * Checks that a zoom by `k` moved the point at `from` to `to`. Each label must now be `k`
+   * times as far from `to` as it was from `from`. jsdom puts the canvas at the window's corner,
+   * so pointer and label positions are the same.
    */
   const carried = (dialog: Element, before: number[], k: number, from: number[], to = from) => {
     const after = marks(dialog);

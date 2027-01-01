@@ -155,7 +155,7 @@ const NEAR_MATCH = "tw-cursor-pointer tw-font-medium tw-underline tw-underline-o
 
 /**
  * Swaps the source and the target. Only an indexed language can be a source. For any other
- * target the button stays, disabled, and says why.
+ * target the button stays, does nothing, and says why.
  */
 function SwapButton({ enabled, onSwap }: { enabled: boolean; onSwap: () => void }) {
   const reason = `Only ${SOURCE_NAMES} can be a source language`;

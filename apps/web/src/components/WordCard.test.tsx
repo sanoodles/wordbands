@@ -300,8 +300,8 @@ describe("WordCard where Google has nothing", () => {
       Response.json({ translation: "", senses: [], groups: [], levels: {} }),
   };
 
-  // Each case has its own word, because `glossCache` keeps every answer. The text for a failure
-  // must not read like the text for a word with no translation.
+  // Each case has its own word, because `glossCache` keeps each answer that arrives. The text
+  // for a failure must not read like the text for a word with no translation.
   it.each([
     ["fails", "Fernweh", "couldn’t translate"],
     ["answers with no translation", "Heimweh", "no translation"],

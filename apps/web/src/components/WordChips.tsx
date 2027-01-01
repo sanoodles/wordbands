@@ -80,9 +80,9 @@ export function anchorOffscreen(
 }
 
 /**
- * How far to scroll so that the row at `top` is fully in view and not under the "Back to"
- * button. Null if it already is. The move itself can make the button show, so the check uses
- * the position after it.
+ * The scroll position that puts the row at `top` fully in view and not under the "Back to"
+ * button. Null if the row is already there. The move itself can make the button show, so the
+ * check uses the position after the move.
  */
 export function scrollToRow(
   top: number,

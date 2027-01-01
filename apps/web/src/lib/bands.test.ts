@@ -101,7 +101,8 @@ describe("band definitions", () => {
   });
 });
 
-// Every list ends at rank 50,000, where C2 ends. `rare` starts after it, so no list reaches it.
+// C2 ends at rank 50,000, and no list goes past it. `rare` starts after it, so no list reaches
+// `rare`.
 // See `CEFR_BANDS` and `LIST_END` in scripts/build-bands.ts.
 describe("CEFR tail", () => {
   // @spec BAND-1
