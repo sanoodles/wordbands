@@ -169,6 +169,8 @@ interface Lexicon {
   abbrev: string[];
   forms: [string, string][];
   places: string[];
+  given: string[];
+  surnames: string[];
   invariable: string[];
 }
 
@@ -321,7 +323,7 @@ const LANGS: Record<string, LangConfig> = {
       busco>buscar muera>morir recibí>recibir calla>callar acepto>aceptar abra>abrir sobra>sobrar
       pega>pegar empiece>empezar basa>basar enseña>enseñar grita>gritar comparte>compartir
       miente>mentir salva>salvar rodea>rodear saluda>saludar conserva>conservar escriba>escribir
-      ve>ver llama>llamar habla>hablar espera>esperar escucha>escuchar gana>ganar busca>buscar
+      ve>ver dolar>dólar llama>llamar habla>hablar espera>esperar escucha>escuchar gana>ganar busca>buscar
       ganas>ganas sobras>sobras piensos>piensos tomos>tomos
     `),
     dictGate: DICT_GATE,
@@ -1266,12 +1268,12 @@ function buildLang(cfg: LangConfig) {
   const names = cased ? loadNames() : null;
   // A place spares itself too: the surname list holds `España`, `Francia` and `England`.
   const places = new Set(lex.places);
-  const isName = (w: string) => {
-    if (!names || !cased || listed.has(w) || places.has(w) || !names.has(w)) return false;
-    const s = cased.corpus.get(w);
-    if (!s || s.tot < NAME_MIN_OBS || s.cap / s.tot < NAME_CAP_SHARE) return false;
-    return s.det / s.tot < NAME_DET_SHARE;
+  const usedAsName = (w: string) => {
+    const s = cased?.corpus.get(w);
+    return !!s && s.tot >= NAME_MIN_OBS && s.cap / s.tot >= NAME_CAP_SHARE && s.det / s.tot < NAME_DET_SHARE;
   };
+  const isName = (w: string) =>
+    !!names && !listed.has(w) && !places.has(w) && names.has(w) && usedAsName(w);
   const namedKeys = rankedKeys.filter((w, i) => i < NAME_RANK_FLOOR || !isName(w));
   const dropped = rankedKeys.length - namedKeys.length;
 
@@ -1324,6 +1326,20 @@ function buildLang(cfg: LangConfig) {
   }
   const ranked = cased ? keptKeys.map((w) => cased.casing.get(w) ?? w) : keptKeys;
 
+  // The people among the ranked words. They keep their rank and a lookup finds them, but the page
+  // does not list them, because a learner gains nothing from "Michael". A name that is also a word
+  // needs the corpus to agree, and in German it always stays, because every noun has a capital.
+  // The English edition judges a name that the language's own edition lacks, such as `Jack`.
+  // @spec FILTER-27
+  const given = new Set(lex.given), surnames = new Set(lex.surnames), filedNames = new Set(lex.names);
+  const givenInEnglish = cfg.code === "en" ? given : new Set(readLexicon("en").given);
+  const isPerson = (w: string) => {
+    if (wiktHeads.has(w)) return cfg.code !== "de" && given.has(w) && usedAsName(w);
+    if (filedNames.has(w)) return given.has(w) || surnames.has(w);
+    return givenInEnglish.has(w) && usedAsName(w);
+  };
+  const people = ranked.filter((w) => isCapped(w) && isPerson(w.toLowerCase()));
+
   // Case-homographs among the ranked words: lowercase key -> both casings to translate.
   const variants: Record<string, string[]> = {};
   if (cased) for (const w of keptKeys) if (cased.variants.has(w)) variants[w] = cased.variants.get(w)!;
@@ -1339,7 +1355,7 @@ function buildLang(cfg: LangConfig) {
   const outPath = data(`wordbands.${cfg.code}.json`);
   writeFileSync(
     outPath,
-    JSON.stringify({ lang: cfg.code, ranked, variants, freqBands, cefrBands }),
+    JSON.stringify({ lang: cfg.code, ranked, people, variants, freqBands, cefrBands }),
   );
 
   const rankOf = new Map(keptKeys.map((w, i) => [w, i + 1]));
@@ -1402,6 +1418,7 @@ function buildLang(cfg: LangConfig) {
     console.log(`  spell gate: ${misspelt.size.toLocaleString()} dropped below rank`,
       `${spellGate.toLocaleString()}`, "e.g.", sample.join(" "));
   }
+  console.log(`  people not listed: ${people.length.toLocaleString()}`, "e.g.", people.slice(0, 8).join(" "));
   const chased = Object.entries(forms).filter(([f, t]) => lemmaOf(f) !== t).length;
   console.log(`  forms: ${Object.keys(forms).length.toLocaleString()} redirects ->`,
     `${formsPath} (${chased.toLocaleString()} chased past a dropped lemma)`, "e.g.",

@@ -463,7 +463,7 @@ describe("GET /api/band/[view]/[key]", () => {
     expect(res.status).toBe(200);
     const band = await res.json();
     expect(band.key).toBe("A1");
-    expect(band.words.length).toBe(1000);
+    expect(band.words.slice(0, 2)).toEqual(["the", "I"]);
   });
 
   // @spec ROUTE-9

@@ -131,7 +131,7 @@ describe("which word a form belongs to", () => {
       ["fr", "soit", "être"], ["it", "fa", "fare"], ["it", "delle", "della"], ["pt", "quer", "querer"],
       ["es", "he", "haber"], ["es", "sé", "saber"], ["es", "son", "ser"], ["es", "era", "ser"],
       ["es", "debe", "deber"], ["es", "debes", "deber"], ["es", "dije", "decir"], ["es", "ve", "ver"],
-      ["es", "llama", "llamar"], ["es", "habla", "hablar"],
+      ["es", "llama", "llamar"], ["es", "habla", "hablar"], ["es", "dolar", "dólar"],
       ["it", "visto", "vedere"], ["it", "saluti", "saluto"],
       ["fr", "tue", "tuer"], ["es", "suele", "soler"], ["pt", "correta", "correto"],
       ["it", "migliori", "migliore"], ["de", "dachte", "denken"], ["de", "gedachten", "denken"],
@@ -193,6 +193,29 @@ describe("German forms that the lemma list heads", () => {
 describe("personal names", () => {
   it("keeps a surname that is also an ordinary German noun", () => {
     for (const w of ["Koch", "Berg", "Kuss", "Fass", "Geduld"]) expect(cased("de", w), w).toBe(w);
+  });
+});
+
+// @spec FILTER-27
+describe("names left out of the bands", () => {
+  const people = (data: { people: string[] }) => new Set(data.people);
+  it("marks given names and surnames", () => {
+    for (const [data, ...names] of [
+      [rankedEn, "Michael", "Jack", "Beethoven"], [rankedEs, "Pablo", "Ana"], [rankedFr, "Robert", "Céline"],
+      [rankedDe, "Peter", "Jack", "Honecker"], [rankedPt, "Francisco", "John"], [rankedIt, "Sara", "Marco"],
+    ] as const) for (const n of names) expect(people(data).has(n), `${data.lang} ${n}`).toBe(true);
+  });
+
+  it("leaves places, months, nationalities, and names that are words", () => {
+    for (const [data, ...words] of [
+      [rankedEn, "London", "April", "Monday", "Russian", "Knight", "Prince", "Bishop", "Lake"],
+      [rankedEs, "Londres", "Francia", "Guerrero", "Valle"], [rankedFr, "Londres", "Moscou"],
+      [rankedDe, "Montag", "August", "Mark", "Koch", "Berlin", "Schmuck"], [rankedPt, "Lisboa", "França"],
+      [rankedIt, "Roma", "Francia"],
+    ] as const) for (const w of words) {
+      expect(data.ranked, `${data.lang} ${w}`).toContain(w);
+      expect(people(data).has(w), `${data.lang} ${w}`).toBe(false);
+    }
   });
 });
 

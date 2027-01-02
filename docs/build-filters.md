@@ -39,6 +39,7 @@ These terms appear throughout:
 | Clitics | `declitic` | `FILTER-1`, `FILTER-2` | Every pair of a verb and a pronoun makes another form, and none is a word to learn |
 | Joined pronouns | `joinedVerb` | `FILTER-25` | The same, in the languages that write no hyphen. Without `hosts`, real words such as `pasarela` would merge into a verb |
 | Personal names | `isName` | `FILTER-5`, `FILTER-14` | [Names are frequent in subtitles](#personal-names) |
+| Names left out of the bands | `isPerson` | `FILTER-27` | [Some names stay in the list](#names-that-the-bands-do-not-show) |
 | Spell gate | `spellRejects`, `spareUnless` | `FILTER-9`, `FILTER-26` | [The frequent junk is untranslated English and names](#the-spell-gate) |
 | Dictionary gate | `dictGate` | `FILTER-12` | [The rare junk is misspellings and noise](#the-dictionary-gate) |
 | Morphology | `makeVouchMorphology` | `FILTER-10` | [No list can hold every German compound](#morphology) |
@@ -352,6 +353,21 @@ English writes `France` without an article, so the determiner test cannot spare 
 | --- | --- |
 | A city that is also a person's name is dropped | `Jackson`, for example. Nothing in its entry says which meaning a list has |
 | Portuguese has no list of places | Its Wiktionary files names as ordinary nouns, so it does not separate them. The determiner test already spares the countries |
+
+### Names that the bands do not show
+
+`isPerson` marks the names that the filter above spared. They stay in the list, because a reader may
+look one up, and because removing them would move every rank below.
+
+| Measured and rejected | Why |
+| --- | --- |
+| Every word with a capital | It would hide `Monday`, `France` and `Spanish` |
+| Every name in `names.txt` | The file holds `April`, `Sydney` and `England`, and lacks many given names |
+| Any name that Wiktionary files as a person's | Most cities and months are also someone's name. So the first sense of the entry decides |
+| Surnames that are also words | It would hide `Knight`, `Potter` and `Valley` |
+
+Some names still show. Most are also words, such as English `Ray`, or are missing from Wiktionary. A
+few places are hidden, such as `Houston`, because Wiktionary lists the surname first.
 
 ## CEFR bands
 

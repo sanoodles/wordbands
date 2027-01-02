@@ -97,6 +97,8 @@ interface LangData {
   cefrBands: BandDef[];
   /** lowercased word -> 1-based frequency rank, built once per process. */
   rankOf: Map<string, number>;
+  /** Names of people, as `ranked` spells them. A lookup finds them, but no band lists them. */
+  people: Set<string>;
   /** lowercased key -> both casings of a case-homograph ("essen" -> ["Essen","essen"]). */
   variants: Record<string, string[]>;
   /** 1- and 2-char prefix, lowercased and folded -> `ranked` indices, frequency order. */
@@ -114,6 +116,7 @@ const fold = (s: string) => (/\P{ASCII}/u.test(s) ? s.normalize("NFD").replace(/
 function load(
   data: {
     ranked: string[];
+    people?: string[];
     variants?: Record<string, string[]>;
     freqBands: BandDef[];
     cefrBands: BandDef[];
@@ -153,6 +156,7 @@ function load(
     freqBands: data.freqBands,
     cefrBands: data.cefrBands,
     rankOf,
+    people: new Set(data.people),
     variants: data.variants ?? {},
     byPrefix,
     spelled,
@@ -174,6 +178,8 @@ const REGISTRY: Record<SourceLang, LangData> = {
 const defsFor = (d: LangData, view: BandView) => (view === "cefr" ? d.cefrBands : d.freqBands);
 const bandAtRank = (defs: BandDef[], rank: number) =>
   defs.find((b) => rank >= b.min && (b.max === null || rank <= b.max));
+/** The words that a band shows. @spec BAND-24 */
+const listed = (d: LangData, words: string[]) => (d.people.size ? words.filter((w) => !d.people.has(w)) : words);
 const lastRank = (d: LangData, b: BandDef) =>
   b.max === null ? d.ranked.length : Math.min(b.max, d.ranked.length);
 
@@ -438,13 +444,13 @@ export function getBandSummary(source: SourceLang, view: BandView): BandSummary[
       key: b.key,
       label: b.label,
       name: b.name,
-      count: def.byKey.get(b.key)?.length ?? 0,
+      count: listed(d, (def.byKey.get(b.key) ?? []).map((i) => d.ranked[i]!)).length,
     })).filter((b) => b.count > 0);
   }
   return defsFor(d, view).map((b) => ({
     key: b.key,
     label: b.label,
-    count: Math.max(0, lastRank(d, b) - b.min + 1),
+    count: listed(d, d.ranked.slice(b.min - 1, lastRank(d, b))).length,
   }));
 }
 
@@ -455,11 +461,11 @@ export function getBand(source: SourceLang, view: BandView, key: string): Band |
     const idx = d.defining?.byKey.get(key);
     const def = d.defining?.bands.get(key);
     if (!idx || !def) return null;
-    return { key: def.key, label: def.label, words: idx.map((i) => d.ranked[i]!) };
+    return { key: def.key, label: def.label, words: listed(d, idx.map((i) => d.ranked[i]!)) };
   }
   const b = defsFor(d, view).find((x) => x.key === key);
   if (!b) return null;
-  return { key: b.key, label: b.label, words: d.ranked.slice(b.min - 1, lastRank(d, b)) };
+  return { key: b.key, label: b.label, words: listed(d, d.ranked.slice(b.min - 1, lastRank(d, b))) };
 }
 
 // A letter typed without a diacritic also matches it with one; a typed diacritic must match.

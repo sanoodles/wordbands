@@ -76,12 +76,14 @@ describe("band definitions", () => {
     ["C1", 25000],
   ] as const;
 
-  // Asserted through the counts rather than the definitions, so this fails on a band
+  // Asserted through the words rather than the definitions, so this fails on a band
   // that is defined right and emitted wrong.
   const topsOf = (lang: (typeof LANGS)[number]) => {
-    const counts = new Map(getBandSummary(lang, "cefr").map((b) => [b.key, b.count]));
-    let top = 0;
-    return TOPS.map(([key]) => [key, (top += counts.get(key) ?? 0)] as const);
+    const { words } = getDefiningPoints(lang);
+    return TOPS.map(([key, top]) => [
+      key,
+      getWord(lang, words[top - 1]!)?.cefr.key === key && getWord(lang, words[top]!)?.cefr.key !== key ? top : null,
+    ]);
   };
 
   it("tops each CEFR band at its calibrated rank", () => {
@@ -116,8 +118,7 @@ describe("CEFR tail", () => {
   // @spec BAND-16
   it("ends every list by rank 50,000", () => {
     for (const lang of ["en", "es", "fr", "de", "pt", "it"] as const) {
-      const total = getBandSummary(lang, "cefr").reduce((n, b) => n + b.count, 0);
-      expect(total, lang).toBeLessThanOrEqual(50000);
+      expect(getDefiningPoints(lang).words.length, lang).toBeLessThanOrEqual(50000);
     }
   });
 
@@ -364,6 +365,25 @@ describe("Latin", () => {
   });
 });
 
+// @spec BAND-24
+describe("names of people", () => {
+  it("are in no band, and a lookup still finds them", () => {
+    for (const [lang, name] of [["en", "Michael"], ["de", "Peter"], ["es", "Pablo"]] as const) {
+      const word = getWord(lang, name)!;
+      for (const view of ["cefr", "freq", "defining"] as const)
+        expect(getBand(lang, view, word[view]!.key)!.words, `${name} ${view}`).not.toContain(name);
+      expect(getSuggestions(lang, name, 5)).toContain(name);
+      expect(getDefiningPoints(lang).words[word.rank - 1]).toBe(name);
+    }
+  });
+
+  it("are not in a band's count", () => {
+    for (const lang of SOURCE_LANGS) for (const view of ["cefr", "freq", "defining"] as const)
+      for (const { key, count } of getBandSummary(lang, view))
+        expect(count, `${lang} ${view} ${key}`).toBe(getBand(lang, view, key)!.words.length);
+  });
+});
+
 // A defining level says how heavily the dictionary leans on a word when defining others,
 // which is not a rank window and not a learning order.
 describe("the defining view", () => {
@@ -505,11 +525,12 @@ describe("the defining view", () => {
     for (const lang of SOURCE_LANGS.filter(hasDefining)) {
       const p = getDefiningPoints(lang);
       expect(p.levels, lang).toHaveLength(p.words.length);
-      // The bands and the figure say the same about every word.
+      // The bands and the figure say the same about every word that both show.
+      const shown = new Set(getBandSummary(lang, "freq").flatMap((b) => getBand(lang, "freq", b.key)!.words));
       for (const { key } of getBandSummary(lang, "defining")) {
         const digit = key === "none" ? "-" : Number(key.slice(1)).toString(36);
         expect(getBand(lang, "defining", key)!.words, `${lang} ${key}`)
-          .toEqual(p.words.filter((_, i) => p.levels[i] === digit));
+          .toEqual(p.words.filter((w, i) => p.levels[i] === digit && shown.has(w)));
       }
     }
   });

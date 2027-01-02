@@ -133,7 +133,7 @@ Wiktionary. The number of levels depends on that dictionary, so each language ha
 | BAND-9 | Only a word of an indexed language has a level |
 | BAND-10 | Typeahead offers the words that start with the typed letters, and ignores capitals. An exact match comes first, and the rest are in order of frequency. It offers no more words than the limit asks for |
 | BAND-11 | Every language but Latin offers the `defining` view. If that view is picked, Latin shows the `cefr` view instead. A switch to another language then shows the `defining` view again |
-| BAND-12 | In the `defining` view, every word is in a band. The words with no level are in the band `none` |
+| BAND-12 | In the `defining` view, every word is in a band. `BAND-24` holds the exception. The words with no level are in the band `none` |
 | BAND-13 | The data of the defining figure has one entry per word of the list, which is the word's level or says that it has none |
 | BAND-14 | In typeahead, a letter typed without a diacritic also matches that letter with any diacritic. A letter typed with a diacritic matches only itself. The exact match that comes first has the same diacritics as the typed word |
 | BAND-15 | The `defining` view offers every level of its language's dictionary, from D1 to the last. The figure draws one row per level. Each language has its own number of levels |
@@ -145,6 +145,7 @@ Wiktionary. The number of levels depends on that dictionary, so each language ha
 | BAND-21 | In French typeahead, `oe` and `ae` also match `œ` and `æ`. If the typed text ends with the first letter of such a pair, that letter matches too |
 | BAND-22 | Latin's list ends at rank 12,000, where B2 ends |
 | BAND-23 | In Latin, typeahead and a word lookup ignore length marks. They read `æ`, `œ` and `j` as `ae`, `oe` and `i`. A typed `u` also matches `v`, and a typed `v` matches only itself |
+| BAND-24 | No band lists or counts a name that `FILTER-27` marks, such as `Michael`. The name keeps its rank. Typeahead, a lookup and the defining figure still hold it |
 
 ## FILTER — what the artifacts hold
 
@@ -182,6 +183,7 @@ The "dictionary gate" is rank 25,000. Different filters apply on each side of it
 | FILTER-24 | In English, Spanish, French, German and Portuguese, nearly every common form opens the base word that people gave it in a treebank. Pronouns and articles are not checked |
 | FILTER-25 | In Spanish and Italian, a verb with a pronoun written onto it counts for the verb, such as `matarlos` for `matar`. It keeps its entry if Wiktionary heads it, such as `jactarse` |
 | FILTER-26 | In Spanish, a word that the spell checker refuses stays if the lemma list and Wiktionary both head it, such as `dislexia`. It does not stay if it is also an English word, or a more frequent word without its accent |
+| FILTER-27 | The build marks a name if Wiktionary files it first as a person. So places, months and nationalities are mostly not marked. A surname that is also an ordinary word is not marked either, and neither is a German name that is also a noun |
 
 ## FORM — looking a word up by an inflected form
 

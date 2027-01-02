@@ -17,7 +17,7 @@ import DefiningScatter, {
   uOf,
   zoomView,
 } from "./DefiningScatter";
-import { getBandSummary, getDefiningPoints } from "@/lib/bands";
+import { getBandSummary, getDefiningPoints, getWord } from "@/lib/bands";
 import { type DefiningLang, hasDefining, SOURCE_LANGS } from "@/lib/languages";
 
 // `paint` bails on the zero-size wrap that jsdom reports, before it reaches the context
@@ -1018,7 +1018,8 @@ describe("the bands the figure divides", () => {
   // @spec FIG-11
   it("are the CEFR view's own, in every language", () => {
     for (const source of SOURCE_LANGS.filter(hasDefining)) {
-      const total = getDefiningPoints(source).words.length;
+      const { words } = getDefiningPoints(source);
+      const total = words.length;
       const view = getBandSummary(source, "cefr");
       const stripes = stripesOf(total);
       expect(stripes.map((s) => s.name.toLowerCase()), source).toEqual(
@@ -1026,7 +1027,9 @@ describe("the bands the figure divides", () => {
       );
       stripes.forEach((s, i) => {
         const from = i === 0 ? 0 : stripes[i - 1]!.max!;
-        expect((s.max ?? total) - from, `${source} ${s.name}`).toBe(view[i]!.count);
+        // By rank, because a band's count leaves out the names of people.
+        for (const rank of [from + 1, s.max ?? total])
+          expect(getWord(source, words[rank - 1]!)?.cefr.key, `${source} ${rank}`).toBe(view[i]!.key);
       });
     }
   });

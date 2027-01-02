@@ -32,6 +32,10 @@ export interface Lexicon {
   forms: [string, string][];
   /** Lowercase names filed as a place and never as a person, or as a country or continent at all. */
   places: string[];
+  /** Lowercase given names. Some are words too, such as `grace`. */
+  given: string[];
+  /** Lowercase surnames and the like that are no other word and no given name. */
+  surnames: string[];
   /** Lowercase prepositions, conjunctions, adverbs and numerals, but for those filed as a form. */
   invariable: string[];
 }
@@ -46,10 +50,12 @@ const PLACE = /countr|\bcit(y|ies)\b|\bplaces\b|\bregions\b|continent|\bstates\b
 const COUNTRY = /countr|continent|países|continentes|\bpays\b|länder|staat|nazioni|stati\b/i;
 // Not "nomi propri": Italian files every proper noun there, `Italia` included.
 const PERSON = /given name|surname|antropónim|apellido|prénom|nom de famille|vorname|nachname|familienname|prenomi|cognomi|prenome|sobrenome/i;
-
+// The same for one sense, whose definition often says it better than its category does.
+const PERSON_SENSE = new RegExp(`${PERSON.source}|antropôn|nombre de pila|cognome|nome próprio|nome proprio (di persona|maschile|femminile)`, "i");
+const GIVEN = /given name|antropón|antropôn|nombre de pila|prénom|vorname|prenomi|prenome|nome proprio (di persona|maschile|femminile)/i;
 
 type Category = string | { name?: string };
-type Sense = { tags?: string[]; topics?: string[]; categories?: Category[]; form_of?: { word?: string }[]; alt_of?: unknown[] };
+type Sense = { glosses?: string[]; tags?: string[]; topics?: string[]; categories?: Category[]; form_of?: { word?: string }[]; alt_of?: unknown[] };
 type Entry = { word?: string; lang_code?: string; pos?: string; senses?: Sense[]; categories?: Category[] };
 
 // Everything an entry says about what kind of name it is, as one string to match against.
@@ -59,6 +65,8 @@ function nameSignals(e: Entry): string {
   return [...cats.map((c) => (typeof c === "string" ? c : c.name ?? "")), ...marks].join(" | ");
 }
 
+const senseSignals = (s: Sense) => `${nameSignals({ senses: [s] })} | ${s.glosses?.[0] ?? ""}`;
+
 async function extract(lang: string): Promise<Lexicon> {
   const lemmaSpelt = new Map<string, Set<string>>();
   const spelt = new Map<string, Set<string>>();
@@ -67,12 +75,24 @@ async function extract(lang: string): Promise<Lexicon> {
   const forms = new Map<string, [string, string]>();
   const invariable = new Set<string>();
   const place = new Set<string>(), person = new Set<string>(), country = new Set<string>();
+  // The first sense of a word's first name entry: `London` is a city before it is a surname.
+  const personFirst = new Map<string, boolean>();
+  const given = new Set<string>();
   for await (const line of jsonLines(input(`wiktextract-${lang}.jsonl.gz`))) {
     const e = JSON.parse(line) as Entry;
     const w = e.word?.trim();
     if (e.lang_code !== lang || !w || w.includes(" ")) continue;
     const lw = w.toLowerCase();
     (spelt.get(lw) ?? spelt.set(lw, new Set()).get(lw)!).add(w);
+    // Portuguese files its names as nouns.
+    const senseList = e.senses ?? [];
+    if (w !== lw && senseList.length && (e.pos === "name" || lang === "pt")) {
+      // English files each sense of a name on its own, so there the whole entry says less.
+      const whole = lang === "en" ? "" : nameSignals({ categories: e.categories ?? [] });
+      if (!personFirst.has(lw))
+        personFirst.set(lw, PERSON_SENSE.test(senseSignals(senseList[0]!)) || (senseList.length === 1 && PERSON_SENSE.test(whole)));
+      if (GIVEN.test(whole) || senseList.some((s) => GIVEN.test(senseSignals(s)))) given.add(lw);
+    }
     if (e.pos === "name") {
       named.add(lw);
       const signals = nameSignals(e);
@@ -105,12 +125,17 @@ async function extract(lang: string): Promise<Lexicon> {
   if (lang !== "de") for (const [lw, s] of spelt) if ([...s].every(capped)) names.add(lw);
   const heads = [...lemmaSpelt.keys()].filter((w) => !names.has(w));
   const headSet = new Set(heads);
+  // Nearly every English name is also a town in America, so there only a country counts as a place.
+  const somewhere = lang === "en" ? country : place;
+  const people = [...personFirst].filter(([w, first]) => first && !somewhere.has(w)).map(([w]) => w).sort();
   return {
     heads: heads.sort(),
     names: [...names].sort(),
     abbrev: [...abbrev].filter((w) => !plain.has(w) && !headSet.has(w)).sort(),
     forms: [...forms.values()].filter(([lemma]) => !names.has(lemma.toLowerCase())),
     places: [...place].filter((w) => country.has(w) || !person.has(w)).sort(),
+    given: people.filter((w) => given.has(w)),
+    surnames: people.filter((w) => !given.has(w) && !other.has(w)),
     invariable: [...invariable].filter((w) => headSet.has(w)).sort(),
   };
 }
@@ -127,7 +152,8 @@ async function main() {
     writeFileSync(input(`lexicon.${lang}.json`), JSON.stringify(lex));
     console.log(`[${lang}] heads ${lex.heads.length.toLocaleString()}, names ${lex.names.length.toLocaleString()},`,
       `abbreviations ${lex.abbrev.length.toLocaleString()}, forms ${lex.forms.length.toLocaleString()},`,
-      `places ${lex.places.length.toLocaleString()}`);
+      `places ${lex.places.length.toLocaleString()}, given names ${lex.given.length.toLocaleString()},`,
+      `surnames ${lex.surnames.length.toLocaleString()}`);
   }
 }
 
