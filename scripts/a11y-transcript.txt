@@ -42,8 +42,8 @@ TAB THROUGH THE PAGE
   14. C1 · Advanced · rank 18,422, img, — aqua
   15. Google Translate: Wasser in English, link, — Opens in a new tab.
   16. CEFR, radio, checked, — Common European Framework of Reference for Languages (CEFR) level
-  17. A1 · Beginner, 1,000 words, tab, selected
-  18. Wasser, option, selected, 377 of 1000
+  17. A1 · Beginner, # words, tab, selected
+  18. Wasser, option, selected, 377 of #
   19. OpenSubtitles frequencies, link
   20. wordfreq, link
   21. Google Books Ngram, link
@@ -64,9 +64,9 @@ TAB THROUGH THE PAGE
 
 THE WORD CLOUD — a listbox of the band's words
 ------------------------------------------------------------------------
-  on entry     Wasser, option, selected, 377 of 1000
-  ArrowRight   direkt, option, 378 of 1000
-  ArrowDown    reichen, option, 393 of 1000
+  on entry     Wasser, option, selected, 377 of #
+  ArrowRight   direkt, option, 378 of #
+  ArrowDown    reichen, option, 393 of #
 
 LOOKING UP AN INFLECTED FORM — the word answered for is not the one asked for
 ------------------------------------------------------------------------
@@ -85,10 +85,10 @@ TWO SOURCES — Spanish into German, with Wiktionary's line under Google's
 
 THE BAND TABS — one stop, arrows inside it
 ------------------------------------------------------------------------
-  on entry     A1 · Beginner, 1,000 words, tab, selected
-  ArrowRight   A2 · Elementary, 2,000 words, tab, selected
+  on entry     A1 · Beginner, # words, tab, selected
+  ArrowRight   A2 · Elementary, # words, tab, selected
                  cloud: Words in A2 · Elementary, most frequent first
-  End          C2 · Proficiency, 25,000 words, tab, selected
+  End          C2 · Proficiency, # words, tab, selected
                  cloud: Words in C2 · Proficiency, most frequent first
-  Home         A1 · Beginner, 1,000 words, tab, selected
+  Home         A1 · Beginner, # words, tab, selected
                  cloud: Words in A1 · Beginner, most frequent first

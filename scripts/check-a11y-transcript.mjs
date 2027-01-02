@@ -94,7 +94,8 @@ async function transcribe(send, on) {
 
   const V = (a) => (a ? a.value : undefined);
   const out = [];
-  const say = (s = "") => out.push(s);
+  // A band's size is written as "#", because every rebuild of a list can change it.
+  const say = (s = "") => out.push(s.replace(/\b[\d,]+ words\b/g, "# words").replace(/\b(\d+) of \d+\b/g, "$1 of #"));
   const rule = (t) => { say(); say(t); say("-".repeat(72)); };
 
   // Chrome computes the names and descriptions, so they come from Chrome.
